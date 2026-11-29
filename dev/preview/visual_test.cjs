@@ -227,7 +227,8 @@ const output = path.join(__dirname, '.screenshots');
         return images.every(img => img.naturalWidth > 0);
       });
       assert.equal(photosLoaded, true, 'The three supplied WebP images must load');
-      assert.equal(await invitationPage.locator('a[href="mailto:veiling@41lokeren.be"]').count(), 2);
+      assert.equal(await invitationPage.locator('a[href="mailto:veiling@41lokeren.be"]').count(), 1);
+      assert.equal(await invitationPage.getByRole("link", { name: "Maak hier en nu je kunstenaarspagina" }).getAttribute("href"), "/kunstenaarsformulier.php");
       const brochureWidth = await invitationPage.locator('.artist-invite-sample').evaluate(
         el => el.getBoundingClientRect().width);
       assert(brochureWidth <= 320, 'Example brochure must remain compact');

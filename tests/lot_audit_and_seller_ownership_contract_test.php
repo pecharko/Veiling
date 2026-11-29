@@ -17,7 +17,7 @@ foreach(compact('lotEditor','lotAudit','lotMigration','lotForm','auction','aucti
   if(!is_string($source)) throw new RuntimeException('Missing source: '.$name);
 foreach(['ADD COLUMN last_edited_by_admin_id','ADD COLUMN last_edited_at'] as $term)
   if(!str_contains($lotMigration,$term))throw new RuntimeException('Lot audit migration missing '.$term);
-foreach(['last_edited_by_admin_id','last_edited_at','41lokeren-v8-catalog-only'] as $term)
+foreach(['last_edited_by_admin_id','last_edited_at','41lokeren-v9-catalog-only'] as $term)
   if(!str_contains($snapshot,$term))throw new RuntimeException('Snapshot missing '.$term);
 foreach(['lot_effective_fields_changed($lot,$values)','lot_audit_touch($pdo,$id',
   'Laatste wijziging:','Aangemaakt door:','lot_audit_label('] as $term)
@@ -26,7 +26,7 @@ if(!str_contains($lotForm,'function lot_effective_fields_changed('))
   throw new RuntimeException('No-op comparison missing');
 if(!str_contains($auction,'function auction_apply_order(PDO $pdo, array $ids, int $actorId)')
   || !str_contains($auction,'lot_audit_touch($pdo,(int)$id,$actorId)')
-  || !str_contains($auctionPage,"auction_apply_order($pdo, $ordered, (int)\$_SESSION['admin_id'])"))
+  || !str_contains($auctionPage,"auction_apply_order(\$pdo, \$ordered, (int)\$_SESSION['admin_id'])"))
   throw new RuntimeException('Changed auction numbers must record an authenticated last editor');
 if(!str_contains($lotAudit,'UTC_TIMESTAMP()'))
   throw new RuntimeException('Explicit audit timestamp missing');

@@ -5,6 +5,7 @@ require_auth();
 require_once dirname(__DIR__, 2) . '/private/lot_permissions.php';
 require_once dirname(__DIR__, 2) . '/private/catalog_mutex.php';
 require_once dirname(__DIR__, 2) . '/private/lot_audit.php';
+require_once dirname(__DIR__, 2) . '/private/lot_sellers.php';
 $pdo = db();
 $s = settings();
 // Status updates use the same server-side permissions and publication constraints
@@ -116,7 +117,7 @@ $w = $where ? 'WHERE '.implode(' AND ',$where) : '';
 $count=$pdo->prepare('SELECT COUNT(*) FROM lots l '.$w);$count->execute($p);
 $filtered=(int)$count->fetchColumn();
 $pages=max(1,(int)ceil($filtered/$perPage));$page=min($page,$pages);
-$st=$pdo->prepare('SELECT l.*, seller.name AS seller_name, ('.$bankDetailsMissing.') AS seller_bank_details_missing, (SELECT COUNT(*) FROM lot_images li WHERE li.lot_id=l.id) AS photo_count, (SELECT li.path FROM lot_images li WHERE li.lot_id=l.id ORDER BY li.sort_order, li.id LIMIT 1) AS cover FROM lots l LEFT JOIN lot_sellers seller ON seller.id=l.seller_id '.$w.' ORDER BY l.lot_number LIMIT ? OFFSET ?');
+$st=$pdo->prepare('SELECT l.*, seller.name AS seller_name, seller.seller_type, seller.artist_published, seller.created_by_admin_id AS seller_creator_id, ('.$bankDetailsMissing.') AS seller_bank_details_missing, (SELECT COUNT(*) FROM lot_images li WHERE li.lot_id=l.id) AS photo_count, (SELECT li.path FROM lot_images li WHERE li.lot_id=l.id ORDER BY li.sort_order, li.id LIMIT 1) AS cover FROM lots l LEFT JOIN lot_sellers seller ON seller.id=l.seller_id '.$w.' ORDER BY l.lot_number LIMIT ? OFFSET ?');
 $i=1;foreach($p as $val)$st->bindValue($i++,$val);
 $st->bindValue($i++,$perPage,PDO::PARAM_INT);$st->bindValue($i,($page-1)*$perPage,PDO::PARAM_INT);$st->execute();$rows=$st->fetchAll();
 /** Profielgereedheid, onafhankelijk van de feitelijke publicatiestatus. */
@@ -164,7 +165,7 @@ admin_top('Kaveloverzicht');
       <?php if ($mine): ?><input type="hidden" name="mine" value="1"><?php endif; ?>
       <button class="primary" type="submit">Zoeken</button>
     </form>
-    <div class="dashboard-table-scroll"><table class="dashboard-table"><thead><tr><th scope="col">Nr.</th><th scope="col">Foto</th><th scope="col">Titel</th><th scope="col">Categorie</th><th scope="col">Verkoper</th><th scope="col">Verkoopplaats</th><th scope="col">Publicatie</th><th scope="col">Klaar om te publiceren</th><th scope="col">Bank Nr.</th><th scope="col">Acties</th></tr></thead><tbody>
+    <div class="dashboard-table-scroll"><table class="dashboard-table"><thead><tr><th scope="col">Nr.</th><th scope="col">Foto</th><th scope="col">Titel</th><th scope="col">Categorie</th><th scope="col">Verkoper</th><th scope="col">Verkoopplaats</th><th scope="col">Publicatie</th><th scope="col">Klaar om te publiceren</th><th scope="col">Bank</th><th scope="col">Acties</th></tr></thead><tbody>
     <?php foreach($rows as $row): ?><tr id="dashboard-lot-<?=(int)$row['id']?>">
       <td><strong><?=e(str_pad((string)$row['lot_number'],3,'0',STR_PAD_LEFT))?></strong></td>
       <td class="dashboard-cover-cell"><?php if(!empty($row['cover'])): ?><img class="dashboard-cover" src="<?=e(url($row['cover']))?>" alt="" loading="lazy" width="52" height="52"><?php else: ?><span class="dashboard-cover-empty" aria-label="Geen foto">▧</span><?php endif; ?></td>
@@ -184,7 +185,23 @@ admin_top('Kaveloverzicht');
         ];
       ?>
       <td><span class="seller-readiness lot-readiness is-<?=e($readiness)?>" title="<?=e($readinessTips[$readiness])?>"><?=e($readinessLabels[$readiness])?></span></td>
-      <td><?php if ((int)$row['seller_bank_details_missing']): ?><strong class="seller-readiness dashboard-bank-missing">Missing</strong><?php endif; ?></td>
+      <td>
+        <?php if ((int)$row['seller_bank_details_missing']): ?>
+          <?php
+            $canEditBankSeller=$row['seller_type']!==null && seller_can_edit(effective_admin_role(),(int)$_SESSION['admin_id'],[
+              'seller_type'=>$row['seller_type'],
+              'artist_published'=>$row['artist_published'],
+              'created_by_admin_id'=>$row['seller_creator_id'],
+            ]);
+          ?>
+          <?php if ($canEditBankSeller): ?>
+            <?php $bankEditor=$row['seller_type']==='kunstenaar'?'admin/kunstenaar-bewerken.php':'admin/verkoper.php'; ?>
+            <a class="seller-readiness dashboard-bank-missing" href="<?=e(url($bankEditor,['id'=>(int)$row['seller_id']]))?>#verkoper-bankgegevens" aria-label="Missing — bankgegevens aanvullen">Missing</a>
+          <?php else: ?>
+            <strong class="seller-readiness dashboard-bank-missing">Missing</strong>
+          <?php endif; ?>
+        <?php endif; ?>
+      </td>
       <td><div class="seller-row-actions dashboard-lot-row-actions">
         <?php if (lot_can_change_publication(effective_admin_role())): ?>
           <form class="dashboard-lot-status-form" method="post" action="<?=e(url('admin/index.php',array_intersect_key($_GET,array_flip(['q','category','status','sale_location','photos','bank_details','mine','per_page','pagina']))))?>">

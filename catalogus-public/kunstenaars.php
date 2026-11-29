@@ -2,6 +2,7 @@
 declare(strict_types=1);
 require dirname(__DIR__) . '/private/bootstrap.php';
 require_once dirname(__DIR__) . '/private/public_social_footer.php';
+require_once dirname(__DIR__).'/private/lot_artist.php';
 require_public_site_online();
 $settings = settings();
 $published = (int)($settings['is_published'] ?? 0) === 1 || admin_preview_active();
@@ -65,7 +66,7 @@ $artists = $stmt->fetchAll(PDO::FETCH_ASSOC);
         $validFixture = getenv('LOCAL_PREVIEW_ISOLATED') === '1'
           && cfg('setup_key') === 'local-preview-only-nonproduction'
           && preg_match('~^uploads/preview-fixtures/artist-[1-3]-portrait-1\\.webp$~D', $portrait) === 1;
-        $portrait = ($validUpload || $validFixture) ? $portrait : '';
+        $portrait = ($validUpload || $validFixture || artist_submission_photo_path($portrait)) ? $portrait : '';
       ?>
       <a class="artists-overview-card" href="<?=e(url('kunstenaar.php',['id'=>(int)$artist['id'], 'van'=>'kunstenaars']))?>" aria-label="Ontdek kunstenaar <?=e($name)?>">
         <span class="artists-overview-image">

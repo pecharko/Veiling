@@ -178,13 +178,14 @@ if (is_post() && $editId!==null && in_array(($_POST['action']??''),['upload-phot
 }
 $audit=null;
 if ($editId!==null) {
-  $auditStmt=$pdo->prepare("SELECT s.created_at,s.updated_at,COALESCE(NULLIF(s.created_by_name,''),NULLIF(creator.name,''),creator.email) AS creator_name,COALESCE(NULLIF(s.updated_by_name,''),NULLIF(editor.name,''),editor.email) AS editor_name FROM lot_sellers s LEFT JOIN admins creator ON creator.id=s.created_by_admin_id LEFT JOIN admins editor ON editor.id=s.updated_by_admin_id WHERE s.id=?");
+  $auditStmt=$pdo->prepare("SELECT s.created_at,s.updated_at,s.submission_hash,s.creator_role,COALESCE(NULLIF(s.created_by_name,''),NULLIF(creator.name,''),creator.email) AS creator_name,COALESCE(NULLIF(s.updated_by_name,''),NULLIF(editor.name,''),editor.email) AS editor_name FROM lot_sellers s LEFT JOIN admins creator ON creator.id=s.created_by_admin_id LEFT JOIN admins editor ON editor.id=s.updated_by_admin_id WHERE s.id=?");
   $auditStmt->execute([$editId]);
   $audit=$auditStmt->fetch(PDO::FETCH_ASSOC);
 }
 $photos=$editId!==null?seller_image_rows($pdo,$editId):[];
 $photoByKey=[];
 foreach($photos as $photo)$photoByKey[$photo['image_kind'].'_'.$photo['slot']]=$photo;
+$bankDetailsMissing=$editId!==null && !seller_bank_fields_complete($values) && seller_has_payout_lots($pdo,$editId);
 admin_top($editId===null?'Nieuwe '.$screenLabel:ucfirst($screenLabel).' bewerken');
 ?>
 <div class="seller-manager seller-editor-page">
@@ -197,6 +198,12 @@ admin_top($editId===null?'Nieuwe '.$screenLabel:ucfirst($screenLabel).' bewerken
     </div>
   </div>
   <?php if ($error): ?><div class="alert error" role="alert"><?=e($error)?></div><?php endif; ?>
+  <?php if ($bankDetailsMissing): ?>
+    <div class="alert warning" role="alert">
+      Bankgegevens ontbreken voor een gekoppeld kavel met een verkoperspercentage van 30% of 60%.
+      <a href="#verkoper-bankgegevens">Bankgegevens aanvullen</a>
+    </div>
+  <?php endif; ?>
   <section class="lot-editor-card seller-editor-card" id="seller-form" aria-labelledby="seller-editor-heading">
     <div class="lot-editor-card-header"><span class="lot-editor-step" aria-hidden="true">01</span><div><h2 id="seller-editor-heading"><?=$editId!==null?ucfirst($screenLabel).' bewerken':'Nieuwe '.$screenLabel?></h2><p>Algemene gegevens zijn verplicht. Bankgegevens blijven optioneel. Het type kan na aanmaak niet worden gewijzigd.</p></div></div>
     <?php if ($editId!==null && $values['seller_type']==='kunstenaar'): ?>
@@ -242,11 +249,12 @@ admin_top($editId===null?'Nieuwe '.$screenLabel:ucfirst($screenLabel).' bewerken
           <label>Gemeente <span class="seller-optional">(optioneel)</span><input name="municipality" maxlength="120" value="<?=e((string)$values['municipality'])?>"></label>
         </div>
       </div>
-      <div class="seller-fields-section" id="verkoper-bankgegevens">
+      <?php $focusIban=trim((string)$values['bank_account_name'])!=='' && trim((string)$values['bank_account_iban'])===''; ?>
+      <div class="seller-fields-section" id="seller-bank-fields">
         <h3>Bankgegevens <span class="seller-private-label">Privé</span></h3>
         <div class="seller-fields-grid">
-          <label>Naam bankrekeningnummer <span class="seller-optional">(optioneel)</span><input name="bank_account_name" maxlength="100" autocomplete="off" value="<?=e((string)$values['bank_account_name'])?>"></label>
-          <label>IBAN <span class="seller-optional">(optioneel)</span><input name="bank_account_iban" maxlength="42" autocomplete="off" spellcheck="false" value="<?=e((string)$values['bank_account_iban'])?>" placeholder="BE68 5390 0754 7034"></label>
+          <label>Naam bankrekeningnummer <span class="seller-optional">(optioneel)</span><input <?=$focusIban?'':'id="verkoper-bankgegevens"'?> name="bank_account_name" maxlength="100" autocomplete="off" value="<?=e((string)$values['bank_account_name'])?>"></label>
+          <label>IBAN <span class="seller-optional">(optioneel)</span><input <?=$focusIban?'id="verkoper-bankgegevens"':''?> name="bank_account_iban" maxlength="42" autocomplete="off" spellcheck="false" value="<?=e((string)$values['bank_account_iban'])?>" placeholder="BE68 5390 0754 7034"></label>
         </div>
         <p class="lot-editor-help">Bankgegevens mogen leeg blijven. Een ingevuld IBAN wordt bij het opslaan gecontroleerd en verschijnt niet in de publieke catalogus.</p>
       </div>
@@ -320,7 +328,7 @@ admin_top($editId===null?'Nieuwe '.$screenLabel:ucfirst($screenLabel).' bewerken
     </form>
 
   </section>
-    <?php if($audit): ?><div class="seller-audit-summary"><strong>Aangemaakt door:</strong> <?=e($audit['creator_name'] ?: 'Onbekend')?> · <?=e($audit['created_at'] ? seller_audit_time((string)$audit['created_at']).' (Brussel)' : 'Niet geregistreerd')?><div><strong>Laatste wijziging:</strong> <?=e($audit['editor_name'] ?: 'Onbekend')?> · <?=e($audit['updated_at'] ? seller_audit_time((string)$audit['updated_at']).' (Brussel)' : 'Niet geregistreerd')?></div></div><?php endif; ?>
+    <?php if($audit): ?><div class="seller-audit-summary"><?php if ($sellerScreen==='kunstenaar'): ?><?=e(artist_origin_description($audit))?><?php else: ?><strong>Aangemaakt door:</strong> <?=e($audit['creator_name'] ?: 'Onbekend')?><?php endif; ?> · <?=e($audit['created_at'] ? seller_audit_time((string)$audit['created_at']).' (Brussel)' : 'Niet geregistreerd')?><div><strong>Laatste wijziging:</strong> <?=e($audit['editor_name'] ?: 'Onbekend')?> · <?=e($audit['updated_at'] ? seller_audit_time((string)$audit['updated_at']).' (Brussel)' : 'Niet geregistreerd')?></div></div><?php endif; ?>
 </div>
 <script>
 (function () {

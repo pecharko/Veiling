@@ -15,7 +15,7 @@ class V8ReviewTests(unittest.TestCase):
     def setUpClass(cls):
         cls.source = SOURCE.read_text(encoding="utf-8")
 
-    def test_valid_v8_snapshot(self):
+    def test_current_catalog_snapshot(self):
         review_source(self.source)
 
     def test_unknown_version_and_missing_table_fail_closed(self):
@@ -23,7 +23,7 @@ class V8ReviewTests(unittest.TestCase):
             self.source.replace(FORMAT, "41lokeren-v9-unknown"),
             self.source.replace("'lot_categories'=>['id','name'],", ""),
             self.source.replace("'lot_categories','lot_sellers'", "'lot_sellers'"),
-            self.source.replace("'41lokeren-v8-catalog-only'", "'41lokeren-v7-lot-audit'", 1),
+            self.source.replace(repr(FORMAT), "'41lokeren-v7-lot-audit'", 1),
         ):
             with self.subTest(version=changed[:25]), self.assertRaises(ValueError):
                 review_source(changed)
@@ -39,6 +39,7 @@ class V8ReviewTests(unittest.TestCase):
     def test_restore_order_and_checksum_gates_fail_closed(self):
         for marker in (
             "foreach(['lot_images','seller_images','lots','lot_sellers','lot_categories','settings'] as $table)",
+            "snap_check_artist_refusals(",
             "snap_require_referenced_photos(",
             "restore_journal_",
         ):

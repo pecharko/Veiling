@@ -15,9 +15,9 @@ foreach ([
 }
 // Keep the entire address/contact/bank profile out of the general lots overview.
 $presenceExpression = "AND TRIM(bank_seller.bank_account_name)<>'' AND TRIM(bank_seller.bank_account_iban)<>''";
-if (substr_count($source,$presenceExpression)!==1 || !str_contains($source,'<th scope="col">Bank Nr.</th>')
+if (substr_count($source,$presenceExpression)!==1 || !str_contains($source,'<th scope="col">Bank</th>')
     || !str_contains($source,'AS seller_bank_details_missing')) {
-  throw new RuntimeException('Bank Nr. must use only the bank-details presence flag.');
+  throw new RuntimeException('Bank must use only the bank-details presence flag.');
 }
 $source=str_replace($presenceExpression,'',$source);
 foreach (['seller.email','seller.street','bank_account_iban','bank_account_name'] as $private) {

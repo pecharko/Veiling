@@ -11,6 +11,7 @@
 .artist-invite-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(280px,.74fr);gap:clamp(26px,4vw,58px);align-items:stretch}
 .artist-invite-copy{display:flex;flex-direction:column;min-width:0;max-width:710px;padding-top:3px}
 .artist-invite-copy p{font:400 16px/1.85 Inter,Arial,sans-serif;color:#4c453e;margin:0 0 23px}
+.artist-invite-copy > .front-btn + p{margin-top:1rem}
 .artist-invite-copy strong{font-weight:800;color:#5d2330}
 .artist-invite-copy a:not(.front-btn){color:#850015;text-decoration:underline;text-underline-offset:3px;overflow-wrap:anywhere}
 .artist-invite-contact{margin-top:auto;align-self:flex-start}

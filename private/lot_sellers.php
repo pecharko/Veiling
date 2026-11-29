@@ -14,6 +14,11 @@ function seller_can_publish_artist(string $role): bool {
 }
 /** Only a stored, safe, physically available artist portrait permits publication. */
 function seller_artist_has_portrait_path(string $path): bool {
+  if (artist_submission_photo_path($path)) {
+    $check=db()->prepare('SELECT 1 FROM seller_images WHERE path=? AND submission_webp IS NOT NULL');
+    $check->execute([$path]);
+    return (bool)$check->fetchColumn();
+  }
   return preg_match('~^uploads/[0-9]{4}/[0-9]{2}/[a-f0-9]{32}\\.(?:webp|jpg|png)$~D',$path)===1
     && is_file(dirname(__DIR__).'/catalogus-public/'.$path);
 }
@@ -231,8 +236,16 @@ function seller_clean(mixed $input): array {
   return ['seller_type'=>$type]+$fields;
 }
 
+function artist_origin_description(array $seller): string {
+  if (!empty($seller['submission_hash'])) return 'Ingediend via kunstenaarsformulier';
+  $label=match ($seller['creator_role']??'') { 'assistant'=>'assistent', 'administrator'=>'administrator', 'veilingmeester'=>'veilingmeester', default=>'beheerder' };
+  return 'Aangemaakt door '.$label.' · '.($seller['creator_name'] ?: 'Onbekend');
+}
+
 function seller_list(PDO $pdo): array {
-  return $pdo->query("SELECT s.*, COALESCE(NULLIF(s.created_by_name,''),NULLIF(creator.name,''),creator.email) AS creator_name, COALESCE(NULLIF(s.updated_by_name,''),NULLIF(editor.name,''),editor.email) AS editor_name, (SELECT COUNT(*) FROM lots l WHERE l.seller_id=s.id) AS lot_count FROM lot_sellers s LEFT JOIN admins creator ON creator.id=s.created_by_admin_id LEFT JOIN admins editor ON editor.id=s.updated_by_admin_id ORDER BY s.name,s.id")->fetchAll(PDO::FETCH_ASSOC);
+  return $pdo->query("SELECT s.*, EXISTS(SELECT 1 FROM lot_sellers other WHERE other.seller_type='kunstenaar' AND s.seller_type='kunstenaar'
+    AND other.id<>s.id AND (other.submission_hash IS NULL)<>(s.submission_hash IS NULL)
+    AND BINARY LOWER(TRIM(other.email))=BINARY LOWER(TRIM(s.email))) AS duplicate_profile, COALESCE(NULLIF(s.created_by_name,''),NULLIF(creator.name,''),creator.email) AS creator_name, COALESCE(NULLIF(s.updated_by_name,''),NULLIF(editor.name,''),editor.email) AS editor_name, (SELECT COUNT(*) FROM lots l WHERE l.seller_id=s.id) AS lot_count, EXISTS(SELECT 1 FROM lots payout WHERE payout.seller_id=s.id AND payout.seller_percentage>0) AS has_payout_lots FROM lot_sellers s LEFT JOIN admins creator ON creator.id=s.created_by_admin_id LEFT JOIN admins editor ON editor.id=s.updated_by_admin_id ORDER BY s.name,s.id")->fetchAll(PDO::FETCH_ASSOC);
 }
 
 function seller_choices(PDO $pdo): array {
@@ -249,6 +262,16 @@ function seller_valid_id(PDO $pdo, ?int $id): bool {
 function seller_has_bank_details(PDO $pdo, int $id): bool {
   $stmt=$pdo->prepare("SELECT 1 FROM lot_sellers WHERE id=? AND TRIM(bank_account_name)<>'' AND TRIM(bank_account_iban)<>''");
   $stmt->execute([$id]);
+  return $stmt->fetchColumn()!==false;
+}
+
+function seller_bank_fields_complete(array $seller): bool {
+  return trim((string)($seller['bank_account_name']??''))!=='' && trim((string)($seller['bank_account_iban']??''))!=='';
+}
+
+function seller_has_payout_lots(PDO $pdo, int $sellerId): bool {
+  $stmt=$pdo->prepare('SELECT 1 FROM lots WHERE seller_id=? AND seller_percentage>0 LIMIT 1');
+  $stmt->execute([$sellerId]);
   return $stmt->fetchColumn()!==false;
 }
 
@@ -293,6 +316,7 @@ function seller_save(PDO $pdo, ?int $id, array $input, int $actorId, string $rol
       }
     } else {
       // Status 2 means 'Nieuw'. Existing statuses 0 and 1 remain unchanged.
+      $data['creator_role']=$role;
       $data['artist_published']=$data['seller_type']==='kunstenaar' ? 2 : 0;
       $keys=array_keys($data);
       $stmt=$pdo->prepare('INSERT INTO lot_sellers ('.implode(',',$keys).',created_by_admin_id,created_by_name,created_at,updated_by_admin_id,updated_by_name,updated_at) VALUES ('.implode(',',array_fill(0,count($keys),'?')).',?,?,UTC_TIMESTAMP(),?,?,UTC_TIMESTAMP())');
@@ -320,6 +344,7 @@ function seller_delete(PDO $pdo, int $id, string $role, int $actorId): void {
         && !seller_can_publish_artist($role)) {
       throw new InvalidArgumentException('Enkel veilingmeester of administrator kan een gepubliceerde kunstenaar verwijderen.');
     }
+    if (!empty($record['submission_hash']) && (int)$record['artist_published']!==1) throw new InvalidArgumentException('Gebruik Aanvraag weigeren voor een externe aanvraag.');
     $used=$pdo->prepare('SELECT COUNT(*) FROM lots WHERE seller_id=?');
     $used->execute([$id]);
     if ((int)$used->fetchColumn()>0) throw new InvalidArgumentException('Deze verkoper is gekoppeld aan kavels. Verwijder eerst de koppeling.');

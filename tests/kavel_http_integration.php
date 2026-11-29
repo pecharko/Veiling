@@ -419,15 +419,44 @@ try {
   claim($payoutStatus===200 && str_contains($payoutPage,'0%, 30% of 60%')
     && (int)by_number(876571)['seller_percentage']===30,'Forged percentage is rejected without changing the lot');
   [$payoutStatus,$payoutPage]=request_page('/admin/index.php?q=876571');
-  claim($payoutStatus===200 && str_contains($payoutPage,'class="seller-readiness dashboard-bank-missing">Missing</strong>'),
-    'Overview flags missing bank details for a nonzero percentage');
+  $bankLink='/admin/verkoper.php?id='.$noBankSeller.'#verkoper-bankgegevens';
+  claim($payoutStatus===200 && str_contains($payoutPage,'<th scope="col">Bank</th>')
+    && str_contains($payoutPage,'href="'.$bankLink.'" aria-label="Missing'),
+    'Lot overview links to the editable seller bank details for a nonzero percentage');
+  [$sellerBankStatus,$sellerBankPage]=request_page('/admin/verkopers.php?q=Testverkoper');
+  claim($sellerBankStatus===200 && str_contains($sellerBankPage,'<th scope="col">Bank</th>')
+    && str_contains($sellerBankPage,'href="'.$bankLink.'" aria-label="Missing'),
+    'Private seller overview exposes the same missing-bank shortcut');
+  [$sellerEditorStatus,$sellerEditorPage]=request_page('/admin/verkoper.php?id='.$noBankSeller);
+  claim($sellerEditorStatus===200 && str_contains($sellerEditorPage,'Bankgegevens ontbreken voor een gekoppeld kavel')
+    && str_contains($sellerEditorPage,'href="#verkoper-bankgegevens"'),
+    'Private seller editor warns when bank details are missing for a payout lot');
   [$filterStatus,$filteredPayouts]=request_page('/admin/index.php?bank_details=missing&mine=1');
   claim($filterStatus===200 && str_contains($filteredPayouts,'id="dashboard-lot-'.$payoutId.'"')
     && substr_count($filteredPayouts,'id="dashboard-lot-')===1
     && str_contains($filteredPayouts,'name="bank_details" value="missing"'),
     'Missing bank details tile restricts results and preserves the filter with my lots');
 
+  db()->exec("INSERT INTO lot_sellers (seller_type,name,artist_name) VALUES ('kunstenaar','Testartiest zonder IBAN','Banktest Kunstenaar')");
+  $noBankArtist=(int)db()->lastInsertId();
+  db()->prepare('UPDATE lots SET seller_id=? WHERE id=?')->execute([$noBankArtist,$payoutId]);
+  $artistBankLink='/admin/kunstenaar-bewerken.php?id='.$noBankArtist.'#verkoper-bankgegevens';
+  [$artistLotStatus,$artistLotPage]=request_page('/admin/index.php?q=876571');
+  [$artistBankStatus,$artistBankPage]=request_page('/admin/kunstenaars.php?q=Banktest');
+  claim($artistLotStatus===200 && $artistBankStatus===200
+    && str_contains($artistBankPage,'<th scope="col">Bank</th>')
+    && str_contains($artistLotPage,'href="'.$artistBankLink.'" aria-label="Missing')
+    && str_contains($artistBankPage,'href="'.$artistBankLink.'" aria-label="Missing'),
+    'Lot and artist overviews link to bank details in the dedicated artist editor');
+  [$artistEditorStatus,$artistEditorPage]=request_page('/admin/kunstenaar-bewerken.php?id='.$noBankArtist);
+  claim($artistEditorStatus===200 && str_contains($artistEditorPage,'Bankgegevens ontbreken voor een gekoppeld kavel'),
+    'Artist editor warns when bank details are missing for a payout lot');
+  db()->prepare('UPDATE lots SET seller_percentage=0 WHERE id=?')->execute([$payoutId]);
+  [$artistEditorStatus,$artistEditorPage]=request_page('/admin/kunstenaar-bewerken.php?id='.$noBankArtist);
+  claim($artistEditorStatus===200 && !str_contains($artistEditorPage,'Bankgegevens ontbreken voor een gekoppeld kavel'),
+    'A zero-percent lot does not require bank details');
   db()->prepare('DELETE FROM lots WHERE id=?')->execute([$payoutId]);
+  db()->prepare('DELETE FROM lot_sellers WHERE id=?')->execute([$noBankArtist]);
   db()->prepare('DELETE FROM lot_sellers WHERE id=?')->execute([$noBankSeller]);
   [$titleStatus, $tooLongTitlePage] = request_page('/admin/kavel.php', [
     'csrf' => token($html), 'action' => 'save',
@@ -1330,7 +1359,7 @@ try {
   db()->prepare("UPDATE admins SET role='administrator' WHERE id=?")->execute([$actor]);
   [$adminOverviewStatus, $adminOverviewPage] = request_page('/admin/index.php?mine=1&pagina=1');
   claim($adminOverviewStatus===200
-      && str_contains($adminOverviewPage, '<th scope="col">Publicatie</th><th scope="col">Klaar om te publiceren</th><th scope="col">Bank Nr.</th><th scope="col">Acties</th>')
+      && str_contains($adminOverviewPage, '<th scope="col">Publicatie</th><th scope="col">Klaar om te publiceren</th><th scope="col">Bank</th><th scope="col">Acties</th>')
       && str_contains($adminOverviewPage, 'dashboard-lot-publication')
       && str_contains($adminOverviewPage, 'seller-row-actions dashboard-lot-row-actions')
       && str_contains($adminOverviewPage, 'dashboard-lot-status-form')

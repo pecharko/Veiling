@@ -22,25 +22,33 @@ function seller_image_upload(PDO $pdo,int $sellerId,string $kind,int $slot,array
       || !is_uploaded_file($file['tmp_name'])) {
     throw new RuntimeException('Selecteer een geldige foto om te uploaden.');
   }
-  $st=$pdo->prepare('SELECT seller_type FROM lot_sellers WHERE id=?');
+  $st=$pdo->prepare('SELECT seller_type,submission_hash FROM lot_sellers WHERE id=?');
   $st->execute([$sellerId]);
-  if ($st->fetchColumn()!=='kunstenaar') throw new InvalidArgumentException('Foto’s zijn alleen voor kunstenaars.');
-  $path=store_image($file['tmp_name'],(string)($file['name']??'foto'));
+  $seller=$st->fetch(PDO::FETCH_ASSOC);
+  if (($seller['seller_type']??'')!=='kunstenaar') throw new InvalidArgumentException('Foto’s zijn alleen voor kunstenaars.');
+  $encoded=null;
+  if (!empty($seller['submission_hash'])) {
+    require_once __DIR__.'/artist_submissions.php';
+    $encoded=artist_private_webp($file['tmp_name']);
+    $path='kunstenaarsfoto.php?ref='.bin2hex(random_bytes(16));
+  } else {
+    $path=store_image($file['tmp_name'],(string)($file['name']??'foto'));
+  }
   $previous=null;
   try {
     $pdo->beginTransaction();
     $find=$pdo->prepare('SELECT path FROM seller_images WHERE seller_id=? AND image_kind=? AND slot=? FOR UPDATE');
     $find->execute([$sellerId,$kind,$slot]);
     $previous=$find->fetchColumn();
-    $save=$pdo->prepare('INSERT INTO seller_images (seller_id,image_kind,slot,path) VALUES (?,?,?,?)
-      ON DUPLICATE KEY UPDATE path=VALUES(path)');
-    $save->execute([$sellerId,$kind,$slot,$path]);
+    $save=$pdo->prepare('INSERT INTO seller_images (seller_id,image_kind,slot,path,submission_webp) VALUES (?,?,?,?,?)
+      ON DUPLICATE KEY UPDATE path=VALUES(path),submission_webp=VALUES(submission_webp)');
+    $save->execute([$sellerId,$kind,$slot,$path,$encoded]);
     if ($actorId!==null) $pdo->prepare('UPDATE lot_sellers SET updated_by_admin_id=?,updated_by_name=?,updated_at=UTC_TIMESTAMP() WHERE id=?')->execute([$actorId,seller_actor_name($pdo,$actorId),$sellerId]);
     seller_queue_artist_profile_update($pdo,$sellerId);
     $pdo->commit();
   } catch (Throwable $ex) {
     if ($pdo->inTransaction()) $pdo->rollBack();
-    @unlink(dirname(__DIR__).'/catalogus-public/'.$path);
+    if ($encoded===null) catalog_safe_unlink_photo($path,dirname(__DIR__).'/catalogus-public');
     throw $ex;
   }
   if (is_string($previous) && $previous!==$path) {

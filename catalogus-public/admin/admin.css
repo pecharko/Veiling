@@ -497,6 +497,15 @@ hr {border:0;border-top:1px solid var(--line);margin:24px 0}
 .lot-editor-percentage-ticks{display:flex;justify-content:space-between;font-size:13px}
 .lot-editor-seller-percentage p{margin:0;font-size:13px}
 .dashboard-bank-missing{background:#fde7e7;color:#9b1c1c}
+a.dashboard-bank-missing:hover{background:#f9d3d3;color:#801515}
+a.dashboard-bank-missing:focus-visible{outline:2px solid #9b1c1c;outline-offset:2px}
+#verkoper-bankgegevens{scroll-margin-top:110px}
 .dashboard-lot-stats .dashboard-stat-extra{grid-column:span 2}
 .dashboard-lot-stats .dashboard-stat[aria-current="page"]{border-color:var(--wine);background:#fdf0ef}
 @media(max-width:1100px){.dashboard-lot-stats .dashboard-stat-extra{grid-column:auto}}
+
+.seller-readiness.artist-origin-internal { background:#edf0ef; color:#414b48 }
+.seller-readiness.artist-origin-external { background:#e1efff; color:#184974 }
+.seller-table td small { display:block; margin-top:.3rem }
+
+.seller-table [hidden] { display:none !important }

@@ -264,7 +264,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          if grep -Fq '41lokeren-v8-catalog-only' private/snapshots.php; then
+          if grep -Fq '41lokeren-v9-catalog-only' private/snapshots.php; then
             python3 -B -m unittest discover -s tests -p snapshot_v8_review_test.py -v
             python3 -B -m scripts.snapshot_v8_review
           elif grep -Fq '41lokeren-v7-lot-audit' private/snapshots.php; then

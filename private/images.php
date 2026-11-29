@@ -4,6 +4,19 @@ require_once __DIR__ . '/bootstrap.php';
 
 /** Controleer bestanden op echte afbeeldingsinhoud en bewaar ze onder een nieuwe naam. */
 function store_image(string $inputFile, string $origName): string {
+  $relativeDir = 'uploads/' . date('Y/m');
+  $absoluteDir = dirname(__DIR__) . '/catalogus-public/' . $relativeDir;
+  if (!is_dir($absoluteDir) && !mkdir($absoluteDir, 0755, true) && !is_dir($absoluteDir)) {
+    throw new RuntimeException('Kan de fotomap niet maken.');
+  }
+  $filename = bin2hex(random_bytes(16));
+  $dest = $absoluteDir . '/' . $filename . '.webp';
+
+  write_optimized_webp($inputFile, $dest);
+  return $relativeDir . '/' . $filename . '.webp';
+}
+
+function write_optimized_webp(string $inputFile, string $dest): void {
   if (!is_file($inputFile)) throw new RuntimeException('Het fotobestand ontbreekt.');
   $size = filesize($inputFile);
   if (!$size || $size > 16 * 1024 * 1024) throw new RuntimeException('Foto groter dan 16 MB of leeg.');
@@ -55,18 +68,13 @@ function store_image(string $inputFile, string $origName): string {
       if (!imagecopyresampled($output, $source, 0, 0, 0, 0, $width, $height, $info[0], $info[1])) {
         throw new RuntimeException('De foto kan niet worden verkleind.');
       }
-      $relativeDir = 'uploads/' . date('Y/m');
-      $absoluteDir = dirname(__DIR__) . '/catalogus-public/' . $relativeDir;
-      if (!is_dir($absoluteDir) && !mkdir($absoluteDir, 0755, true) && !is_dir($absoluteDir)) {
-        throw new RuntimeException('Kan de fotomap niet maken.');
-      }
-      $filename = bin2hex(random_bytes(16));
-      $dest = $absoluteDir . '/' . $filename . '.webp';
-      if (!imagewebp($output, $dest, 83) || !is_file($dest) || filesize($dest) === 0) {
+      $written=imagewebp($output, $dest, 83);
+      clearstatcache(true,$dest);
+      if (!$written || !is_file($dest) || filesize($dest) === 0) {
         @unlink($dest);
         throw new RuntimeException('Foto-optimalisatie mislukt; het originele bestand is niet opgeslagen.');
       }
-      return $relativeDir . '/' . $filename . '.webp';
+
     } finally {
       imagedestroy($output);
     }
