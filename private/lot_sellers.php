@@ -79,6 +79,23 @@ function seller_artist_publication_mail_enabled(PDO $pdo): bool {
   return $enabled===false || (int)$enabled===1;
 }
 
+/** Apply the explicit notification choice while saving the directory settings. */
+function seller_apply_artist_overview_mail_choice(PDO $pdo, bool $send): void {
+  if (!$send) {
+    $pdo->exec('DELETE FROM artist_publication_mail_queue WHERE is_profile_update=0');
+    return;
+  }
+
+  $published="SELECT s.id FROM lot_sellers s
+    WHERE s.seller_type='kunstenaar' AND s.artist_published=1
+      AND TRIM(s.artist_name)<>'' AND TRIM(s.email)<>''";
+  // One notification per artist. The publication message links to the latest profile.
+  $pdo->exec("UPDATE artist_publication_mail_queue SET is_profile_update=0
+    WHERE is_profile_update=1 AND seller_id IN ($published)");
+  $pdo->exec("INSERT INTO artist_publication_mail_queue (seller_id)
+    $published AND NOT EXISTS (SELECT 1 FROM artist_publication_mail_queue q WHERE q.seller_id=s.id)");
+}
+
 /** Queue a profile change inside its transaction, under the catalogue lock. */
 function seller_queue_artist_profile_update(PDO $pdo, int $sellerId): void {
   // A pending publication takes precedence. Any pending mail links to the latest profile.

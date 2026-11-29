@@ -1,0 +1,20 @@
+{
+  "schema": 1,
+  "files": [
+    {
+      "path": "private/lot_sellers.php",
+      "source_sha256": "a810b918c511de5c77013ce10a648faa7b30950862854936c4fd25b8e9473c1d",
+      "remote_sha256": "caba7894b184efcb3ae2b2229d62044d11e9bf00b55a8c0557c6b276d58f579d"
+    },
+    {
+      "path": "catalogus-public/admin/instellingen.php",
+      "source_sha256": "9e0e8ebd4c0175cc8cfcb44002aca5b2b9299d6ece319b10dd7e83f68dd33c3b",
+      "remote_sha256": "76a0f5213ff68c1e25053ed6235cffbe587e63bb490f63e9b4971e109ff786d9"
+    },
+    {
+      "path": "catalogus-public/assets/catalogus.js",
+      "source_sha256": "2d6955c4d5a0bac13906063742e592d630a85fb72c72ddb41bebeec3928002a3",
+      "remote_sha256": "55f015f1595a2fde0e9337655e074d54efa82d4d8cc064368ec6aa403619ddeb"
+    }
+  ]
+}
