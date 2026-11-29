@@ -14,6 +14,13 @@ const { chromium } = require('playwright');
         contentType:'application/javascript', body:"window.turnstile={render(sel){const x=document.createElement('input');x.type='hidden';x.name='cf-turnstile-response';x.value='XXXX.DUMMY.TOKEN.XXXX';document.querySelector(sel).append(x);return 1;},reset(){}}"
       }));
       if (width===390) {
+        // Some browsers fall back to PNG when canvas encoding is requested as WebP.
+        await page.addInitScript(() => {
+          const toBlob = HTMLCanvasElement.prototype.toBlob;
+          HTMLCanvasElement.prototype.toBlob = function (callback, type, quality) {
+            return toBlob.call(this, callback, type === 'image/webp' ? 'image/png' : type, quality);
+          };
+        });
         const network=await page.context().newCDPSession(page);
         await network.send('Network.enable');
         await network.send('Network.emulateNetworkConditions',{offline:false,latency:180,downloadThroughput:180000,uploadThroughput:85000});
@@ -30,6 +37,9 @@ const { chromium } = require('playwright');
       assert.equal(await page.locator(':focus').getAttribute('name'),'artist_name');
       await page.getByLabel('Kunstenaarsnaam').fill('Testatelier');
       await page.getByLabel('Introductie').fill('Fictieve atelierstudie.');
+      for (const id of ['portrait','work1','work2','work3']) {
+        assert.equal(await page.locator('#'+id).getAttribute('accept'), 'image/*');
+      }
       const fixture=path.resolve(__dirname,'../../catalogus-public/assets/voorbeeld-elise-van-acker-portret.webp');
       for (const id of ['portrait','work1','work2','work3']) await page.locator('#'+id).setInputFiles(fixture);
       // Synthetic 4032×3024 phone photo with EXIF orientation 6 (clockwise portrait).
@@ -45,6 +55,9 @@ const { chromium } = require('playwright');
       await page.getByRole('button',{name:'Verder bewerken'}).waitFor();
       assert.equal(await page.locator('[data-photo="work3"] img').getAttribute('hidden'),null,await page.locator('[data-photo="work3"] small').textContent());
       assert.equal(await page.locator('.proposal-photo img:visible').count(),4,JSON.stringify(await page.locator('[data-photo]').evaluateAll(nodes=>nodes.map(n=>[n.hidden,n.querySelector('small').textContent,n.querySelector('img').naturalWidth]))));
+      const preparedType=await page.locator('[data-photo="work1"] img').evaluate(async img =>
+        (await (await fetch(img.src)).blob()).type);
+      assert.equal(preparedType,width===390?'image/png':'image/webp');
       const portrait=await page.locator('[data-photo="portrait"] img').evaluate(async im=>{await im.decode();return [im.naturalWidth,im.naturalHeight]});
       assert.deepEqual(portrait,[1350,1800]);
       assert.equal(await page.locator('.artist-brochure-subheading:visible').count(),0);
@@ -62,7 +75,12 @@ const { chromium } = require('playwright');
       await page.getByLabel('Privé-e-mailadres').fill('ATELIER-DUBBEL@example.invalid');
       const token=page.locator('[name="cf-turnstile-response"]');
       await token.evaluate(el=>{el.value='';});
-      await page.getByRole('button',{name:'Stuur ter beoordeling'}).click();
+      const [request] = await Promise.all([
+        page.waitForRequest(req => req.method()==='POST' && req.url()===base+'/kunstenaarsformulier.php'),
+        page.getByRole('button',{name:'Stuur ter beoordeling'}).click(),
+      ]);
+      const extension=width===390?'png':'webp';
+      assert(request.postDataBuffer().includes(Buffer.from('filename="work1.'+extension+'"')));
       await page.getByRole('alert').filter({hasText:'verlopen'}).waitFor();
       await token.evaluate(el=>{el.value='XXXX.DUMMY.TOKEN.XXXX';});
       await page.getByRole('button',{name:'Stuur ter beoordeling'}).click();

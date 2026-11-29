@@ -53,7 +53,7 @@
     if (photoUpload.isHeif(file)) {
       converting = true;
       input.disabled = true;
-      status.textContent = 'Foto wordt omgezet naar WebP…';
+      status.textContent = 'Foto wordt verwerkt…';
       try {
         file = await photoUpload.convertHeif(file);
         photoUpload.replaceSelectedFile(input, file);

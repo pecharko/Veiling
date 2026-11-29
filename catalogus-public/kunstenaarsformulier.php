@@ -52,7 +52,7 @@ $sitekey=artist_local_preview()?'1x00000000000000000000AA':(string)cfg('artist_t
 $photoField=static function(string $key,string $label): void { ?>
     <figure class="<?=$key==='portrait'?'artist-profile-portrait':'artist-brochure-artwork'?> proposal-photo" data-photo="<?=e($key)?>">
       <img hidden alt="<?=e($label)?>">
-      <div class="edit-only"><label><?=e($label)?><input type="file" id="<?=e($key)?>" accept="image/jpeg,image/png,image/webp,image/heic,image/heif,.heic,.heif"></label>
+      <div class="edit-only"><label><?=e($label)?><input type="file" id="<?=e($key)?>" accept="image/*"></label>
         <button type="button" class="back-link" data-remove hidden>Verwijderen</button><small role="status"></small></div>
     </figure>
 <?php };

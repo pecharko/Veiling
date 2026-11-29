@@ -107,7 +107,7 @@
     error('Je voorstel wordt verstuurd…');
     try {
       const data=new FormData(form);
-      for (const [key,blob] of photos) data.append(key,blob,key+'.webp');
+      for (const [key,blob] of photos) data.append(key,blob,photoUpload.uploadName(key,blob));
       const response=await fetch(form.action,{method:'POST',headers:{'X-Artist-Proposal':'1'},body:data});
       const result=await response.json();
       if (result.ok) {

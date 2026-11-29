@@ -1,0 +1,45 @@
+{
+  "schema": 1,
+  "files": [
+    {
+      "path": "catalogus-public/assets/photo-upload.js",
+      "source_sha256": "5ffd739868ce1a53316267686d102b3aedfb60e52f7d17c990097af7c8481eca",
+      "remote_sha256": "94ccc246feb37f1e19c54c7b531a4cee044c514c040ee57684cff5b230f24a16"
+    },
+    {
+      "path": "catalogus-public/admin/lot-new-photo-preview.js",
+      "source_sha256": "7aa46e9161146a379f05d92cba4cd744f4dd11df00076e97734a27c79706f0d3",
+      "remote_sha256": "02934a90cf38651edeefd4b29a006577e50ade54bac0df9c4914d930e6749a03"
+    },
+    {
+      "path": "catalogus-public/admin/lot-photo-preview.js",
+      "source_sha256": "30da8ed32f2c0eed82efec111eff70a0cad3053cb597e543ce6f40d9cd2ce031",
+      "remote_sha256": "9d899527e47f03abe9f8ecb460ef22456e7fa4c86933f764b6c4095c623bce09"
+    },
+    {
+      "path": "catalogus-public/admin/seller-photo-preview.js",
+      "source_sha256": "558499bf60a1a07455888d4b87fe3914e35e19bc13037b303a783915b140cffd",
+      "remote_sha256": "201cc5a1695ed6a417a3476d0f7923b0f76c85a98fcb44f5f7c6d9c1bd3f2456"
+    },
+    {
+      "path": "catalogus-public/assets/kunstenaarsformulier.js",
+      "source_sha256": "87d0056c8ddc767ba31bf2b4051e055c3e598fbef622fac68a61901358383eb6",
+      "remote_sha256": "6c196b4dd9089d7baf0775e7681c29920e854e79d974c0d1a1430103799efffb"
+    },
+    {
+      "path": "catalogus-public/admin/kavel.php",
+      "source_sha256": "e9739c66ae4b422cc5b931209baaa65eca1ba00d9890d2c6947019b495c8373e",
+      "remote_sha256": "e656f698159359af008f6378c59a7b6b14896646f11a1de8df1712b9d0c98778"
+    },
+    {
+      "path": "catalogus-public/admin/verkoper.php",
+      "source_sha256": "decae0316ecdb98fc31961181cf609002c13a67cac46b6b9344b89df4d0d4615",
+      "remote_sha256": "e1c3de93e7d3d4cfb077bf353a4ea8e12483ef94e16a3e179c8a6f0834573486"
+    },
+    {
+      "path": "catalogus-public/kunstenaarsformulier.php",
+      "source_sha256": "7438562a70b06d86f786bfcb1ed772f32099358393ddfc01c0de3e2d4e8dddf7",
+      "remote_sha256": "2b12a797ea2c30c35d4ec4f3e4fa1947090e0403d45f3ed264fa476a441dbc42"
+    }
+  ]
+}
