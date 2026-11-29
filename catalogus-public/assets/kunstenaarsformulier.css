@@ -1,0 +1,22 @@
+.proposal [hidden], .proposal .preview-only, .proposal .previewing .edit-only { display:none !important }
+.proposal .previewing .preview-only { display:revert !important }
+.proposal .previewing .artist-brochure-subheading.preview-only { display:flex !important }
+.proposal .previewing [hidden].preview-only { display:none !important }
+.proposal .proposal-help, .proposal #review, .proposal #receipt { max-width:48rem; margin:1.5rem auto; line-height:1.6 }
+.proposal label { display:block; font-weight:650; color:#29473e; text-align:left }
+.proposal input:not([type=hidden]), .proposal textarea { display:block; width:100%; box-sizing:border-box; margin:.4rem 0 1rem; padding:.7rem; font:inherit; background:white; border:1px solid #adab9c; border-radius:.4rem }
+.proposal .proposal-photo { margin:0 }
+.proposal .proposal-photo .edit-only { padding:.8rem; border:1px dashed #bba994; background:#fffaf4 }
+.proposal .proposal-photo img { max-width:100%; height:auto }
+.proposal .proposal-actions { display:flex; justify-content:center; padding:1.5rem }
+.proposal .artist-profile-intro { white-space:pre-line }
+.proposal #feedback,.proposal small[role=status] { color:#850015 }
+.proposal #human { margin:1rem 0 }
+.proposal button { cursor:pointer }
+@media (max-width:700px) {
+ .proposal .artist-brochure-columns { display:grid; grid-template-columns:minmax(0,1fr) }
+ .proposal .artist-brochure-links { flex-direction:column; align-items:stretch }
+}
+
+
+#profile-fields { margin:0; padding:0; border:0; min-width:0 }

@@ -146,7 +146,7 @@ verify(count($snapshot['tables']['lots'])===1 && !isset($snapshot['tables']['adm
       static fn($cat)=>(int)$cat['id']===$categoryId && $cat['name']==='CI Eenmalige categorie'))===1
     && !str_contains(json_encode($snapshot),'ci-admin@example.invalid'),
     'V8 snapshot exports catalog categories and excludes administrator and login records');
-verify($snapshot['format']==='41lokeren-v8-catalog-only' && count(array_filter($snapshot['tables']['lot_sellers'],static fn($s)=>(int)$s['id']===$sellerId && $s['artist_intro']==='Fictieve maker uit Lokeren' && $s['artist_slogan']==='Kunst met karakter' && $s['artist_instagram_url']==='https://www.instagram.com/testmaker/' && (int)$s['artist_published']===1))===1
+verify($snapshot['format']==='41lokeren-v9-catalog-only' && count(array_filter($snapshot['tables']['lot_sellers'],static fn($s)=>(int)$s['id']===$sellerId && $s['artist_intro']==='Fictieve maker uit Lokeren' && $s['artist_slogan']==='Kunst met karakter' && $s['artist_instagram_url']==='https://www.instagram.com/testmaker/' && (int)$s['artist_published']===1))===1
   && count(array_filter($snapshot['tables']['seller_images'],static fn($row)=>(int)$row['seller_id']===$sellerId && $row['image_kind']==='work'))===1
   && (int)$snapshot['tables']['lots'][0]['seller_id']===$sellerId
   && (int)$snapshot['tables']['lots'][0]['seller_percentage']===30
@@ -259,7 +259,7 @@ foreach (['v7', 'v8 without seller percentage', 'v8 with invalid seller percenta
         if(!unlink($legacyPath))throw new RuntimeException('Cannot delete disposable legacy fixture');
     }
 }
-verify(snap_verified($name)[0]['format']==='41lokeren-v8-catalog-only',
+verify(snap_verified($name)[0]['format']==='41lokeren-v9-catalog-only',
     'Rejected snapshots do not modify the current v8 snapshot');
 
 

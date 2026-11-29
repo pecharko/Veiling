@@ -27,7 +27,7 @@ $required=[
   "seller_artist_has_portrait_path((string)\$workPhoto['path'])",
   "'readiness'=>\$filterReadiness",
   "'q','status','readiness','per_page'",
-  "\$groupType==='kunstenaar'?6:3",
+  "\$groupType==='kunstenaar'?9:4",
 ];
 foreach($required as $needle) {
   if (!str_contains($list,$needle)) throw new RuntimeException('Artist readiness list contract missing: '.$needle);

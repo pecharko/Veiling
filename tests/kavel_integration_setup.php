@@ -157,6 +157,7 @@ $pdo->exec($artistMailSettingsSql);
 $artistMailUpdateSql = file_get_contents($dir . '/database/migrations/20261127_artist_publication_mail_update_kind.sql');
 if ($artistMailUpdateSql === false) throw new RuntimeException('Artist profile update mail migration missing.');
 $pdo->exec($artistMailUpdateSql);
+$pdo->exec(file_get_contents(dirname(__DIR__).'/database/migrations/20261129_artist_submissions.sql'));
 foreach (['artist_publication_mail_queue_id', 'artist_publication_mail_history'] as $migration) {
   $sql = file_get_contents($dir . "/database/migrations/20261127_$migration.sql");
   if ($sql === false) throw new RuntimeException('Artist mail management migration missing.');

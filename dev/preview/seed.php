@@ -356,6 +356,7 @@ function preview_seed_popularity(PDO $pdo): void {
         echo "Fictieve populaire kavels voorbereid voor de lokale preview.\n";
     }
 }
+require __DIR__.'/artist-submissions.php';
 if ((int)$pdo->query('SELECT COUNT(*) FROM lots')->fetchColumn() !== 0) {
     preview_seed_public_artist($pdo);
     preview_seed_artist_gallery($pdo);

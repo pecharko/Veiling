@@ -48,7 +48,7 @@ foreach ($photosStmt->fetchAll(PDO::FETCH_ASSOC) as $photo) {
   $syntheticPreview = getenv('LOCAL_PREVIEW_ISOLATED') === '1'
     && cfg('setup_key') === 'local-preview-only-nonproduction'
     && preg_match('~^uploads/preview-fixtures/artist-[1-3]-(?:portrait-1|work-[1-3])\\.webp$~D', $path) === 1;
-  if (!$normalUpload && !$syntheticPreview) continue;
+  if (!$normalUpload && !$syntheticPreview && !artist_submission_photo_path($path)) continue;
   if ($photo['image_kind']==='portrait') $portrait = $path;
   elseif ($photo['image_kind']==='work') $works[] = $path;
 }

@@ -42,7 +42,7 @@ const browserPath = process.env.PREVIEW_BROWSER_EXECUTABLE ||
       }
       const sampleWidth = await page.locator('.artist-invite-sample').evaluate(el=>el.getBoundingClientRect().width);
       assert(sampleWidth <= 320,'Example brochure should be visibly compact');
-      assert.equal(await page.locator('a[href="mailto:veiling@41lokeren.be"]').count(),2);
+      assert.equal(await page.locator('a[href="mailto:veiling@41lokeren.be"]').count(),1);
       assert.match(await page.textContent('body'),/Je bepaalt bovendien helemaal zelf welk deel van de verkoopprijs/);
       assert.match(await page.textContent('body'),/Samen geven we kunst een podium én maken we het verschil/);
       assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth),true,

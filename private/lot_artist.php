@@ -1,6 +1,10 @@
 <?php
 declare(strict_types=1);
 
+function artist_submission_photo_path(string $path): bool {
+  return preg_match('~^kunstenaarsfoto\.php\?ref=[a-f0-9]{32}$~D',$path) === 1;
+}
+
 /** Validate optional artist metadata before storing it on a lot. */
 function lot_artist_validate(string $name, string $link): array {
   $name = trim($name);

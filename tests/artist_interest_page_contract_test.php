@@ -85,7 +85,7 @@ if (!str_contains($css, '@media(max-width:600px)')
     || !str_contains($homeCss, '.front-recruit-button:hover')) {
     throw new RuntimeException('Missing responsive design or enabled CTA styling.');
 }
-if (substr_count($page, 'href="mailto:veiling@41lokeren.be"') !== 2) {
+if (substr_count($page, 'href="mailto:veiling@41lokeren.be"') !== 1) {
     throw new RuntimeException('Artist participation contact must use the specified mail address.');
 }
 
@@ -104,7 +104,7 @@ foreach ([
         throw new RuntimeException('Missing artist example alignment rule: ' . $expectedAlignmentRule);
     }
 }
-if (!str_contains($page, "assets/kunstenaar-interesse.css'))?>?v=5")) {
+if (!str_contains($page, "assets/kunstenaar-interesse.css'))?>?v=6")) {
     throw new RuntimeException('Artist interest page must refresh the sample alignment CSS cache.');
 }
 // The heading now belongs inside the left grid column, so the right-side
