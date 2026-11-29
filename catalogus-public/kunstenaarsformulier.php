@@ -69,7 +69,7 @@ $photoField=static function(string $key,string $label): void { ?>
 <form id="proposal" method="post" enctype="multipart/form-data" data-sitekey="<?=e($sitekey)?>">
 <div class="proposal-help edit-only"><h1>Maak je kunstenaarspagina</h1>
 <p>Vul je naam in en stel jezelf voor. Alleen je kunstenaarsnaam en je privé-e-mailadres zijn verplicht bij inzending. Voor publicatie hebben we ook een portret nodig.</p>
-<p>Foto’s worden vóór verzending verkleind tot maximaal 1.800 pixels en 1,5 MB per foto.</p></div>
+<p>Je kunt JPG, PNG, WebP, HEIC of HEIF kiezen. Foto’s worden vóór verzending verkleind tot maximaal 1.800 pixels en 1,5 MB per foto.</p></div>
 <fieldset id="profile-fields" disabled><legend class="sr-only">Profielgegevens</legend>
 <article class="artist-brochure-sheet">
 <header class="artist-brochure-heading"><p class="eyebrow">Ontmoet de kunstenaar</p>
@@ -100,4 +100,5 @@ $photoField=static function(string $key,string $label): void { ?>
 <p role="alert" id="feedback"></p>
 <noscript>Schakel JavaScript in om je profiel te maken, of mail ons.</noscript>
 <p>Hulp nodig? Mail het veilingteam op <a href="mailto:veiling@41lokeren.be">veiling@41lokeren.be</a>.</p>
-</form></main><script src="<?=e(url('assets/kunstenaarsformulier.js'))?>" defer></script></body></html>
+</form></main><script src="<?=e(url('assets/photo-upload.js', ['v'=>substr((string)hash_file('sha256', __DIR__ . '/assets/photo-upload.js'), 0, 12)]))?>" defer></script>
+<script src="<?=e(url('assets/kunstenaarsformulier.js', ['v'=>substr((string)hash_file('sha256', __DIR__ . '/assets/kunstenaarsformulier.js'), 0, 12)]))?>" defer></script></body></html>

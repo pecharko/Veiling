@@ -369,6 +369,7 @@ if ($error === $cancelAuctionWarning) {
     <?php endif; ?>
   </div>
 <?php endif; ?>
+<script src="<?=e(url('assets/photo-upload.js', ['v'=>substr((string)hash_file('sha256', __DIR__ . '/../assets/photo-upload.js'), 0, 12)]))?>" defer></script>
 <?php if ($error === $cancelAuctionWarning): ?>
 <dialog id="lot-cancel-warning" class="lot-cancel-dialog" aria-labelledby="lot-cancel-title" aria-describedby="lot-cancel-description">
   <div class="lot-cancel-dialog-content">
@@ -478,8 +479,8 @@ if ($error === $cancelAuctionWarning) {
         <label class="lot-editor-photo-add-picker">
           <span class="lot-editor-upload-icon" aria-hidden="true">＋</span>
           <strong>Foto toevoegen</strong>
-          <span class="lot-editor-photo-add-help">JPG, PNG of WebP · max. 16 MB</span>
-          <input type="file" name="photos[]" form="lot-editor-form" accept="image/jpeg,image/png,image/webp" aria-label="Foto selecteren">
+          <span class="lot-editor-photo-add-help">JPG, PNG, WebP, HEIC of HEIF · max. 16 MB</span>
+          <input type="file" name="photos[]" form="lot-editor-form" accept="image/jpeg,image/png,image/webp,image/heic,image/heif,.heic,.heif" aria-label="Foto selecteren">
         </label>
       </div>
     </div>
@@ -491,8 +492,8 @@ if ($error === $cancelAuctionWarning) {
         <label class="lot-editor-photo-add-picker">
           <span class="lot-editor-upload-icon" aria-hidden="true">＋</span>
           <strong>Foto toevoegen</strong>
-          <span class="lot-editor-photo-add-help">JPG, PNG of WebP · max. 16 MB</span>
-          <input type="file" name="photos[]" form="lot-editor-form" accept="image/jpeg,image/png,image/webp" aria-label="Foto selecteren">
+          <span class="lot-editor-photo-add-help">JPG, PNG, WebP, HEIC of HEIF · max. 16 MB</span>
+          <input type="file" name="photos[]" form="lot-editor-form" accept="image/jpeg,image/png,image/webp,image/heic,image/heif,.heic,.heif" aria-label="Foto selecteren">
         </label>
       </div>
     </template>
@@ -519,8 +520,8 @@ if ($error === $cancelAuctionWarning) {
         <label class="lot-editor-photo-add-picker">
           <span class="lot-editor-upload-icon" aria-hidden="true">＋</span>
           <strong>Foto toevoegen</strong>
-          <span class="lot-editor-photo-add-help">JPG, PNG of WebP · max. 16 MB</span>
-          <input type="file" name="photos[]" form="lot-photo-upload-form" accept="image/jpeg,image/png,image/webp" aria-label="Foto selecteren">
+          <span class="lot-editor-photo-add-help">JPG, PNG, WebP, HEIC of HEIF · max. 16 MB</span>
+          <input type="file" name="photos[]" form="lot-photo-upload-form" accept="image/jpeg,image/png,image/webp,image/heic,image/heif,.heic,.heif" aria-label="Foto selecteren">
         </label>
       </div>
       <?php endif; ?>
@@ -534,8 +535,8 @@ if ($error === $cancelAuctionWarning) {
         <label class="lot-editor-photo-add-picker">
           <span class="lot-editor-upload-icon" aria-hidden="true">＋</span>
           <strong>Foto toevoegen</strong>
-          <span class="lot-editor-photo-add-help">JPG, PNG of WebP · max. 16 MB</span>
-          <input type="file" name="photos[]" form="lot-photo-upload-form" accept="image/jpeg,image/png,image/webp" aria-label="Foto selecteren">
+          <span class="lot-editor-photo-add-help">JPG, PNG, WebP, HEIC of HEIF · max. 16 MB</span>
+          <input type="file" name="photos[]" form="lot-photo-upload-form" accept="image/jpeg,image/png,image/webp,image/heic,image/heif,.heic,.heif" aria-label="Foto selecteren">
         </label>
       </div>
     </template>

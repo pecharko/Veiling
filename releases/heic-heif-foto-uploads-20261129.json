@@ -1,0 +1,55 @@
+{
+  "schema": 1,
+  "files": [
+    {
+      "path": "catalogus-public/assets/heic-to-1.6.7.LICENSE.html",
+      "source_sha256": "9d049d5fc8c022e082f597cf3b23b4f4918d3c658009ad98be360e446a3f5065",
+      "remote_sha256": "ABSENT"
+    },
+    {
+      "path": "catalogus-public/assets/heic-to-1.6.7.js",
+      "source_sha256": "e0a515585872c319c601c33551925c9d5fee31746caf0311291ed7e6364c592c",
+      "remote_sha256": "ABSENT"
+    },
+    {
+      "path": "catalogus-public/assets/photo-upload.js",
+      "source_sha256": "94ccc246feb37f1e19c54c7b531a4cee044c514c040ee57684cff5b230f24a16",
+      "remote_sha256": "ABSENT"
+    },
+    {
+      "path": "catalogus-public/admin/kavel.php",
+      "source_sha256": "e656f698159359af008f6378c59a7b6b14896646f11a1de8df1712b9d0c98778",
+      "remote_sha256": "cb7bb1bd6c3a5b13ce48c582069b81b2e8355d2d1b33b8fc64b4f3e77ea26f66"
+    },
+    {
+      "path": "catalogus-public/admin/verkoper.php",
+      "source_sha256": "e1c3de93e7d3d4cfb077bf353a4ea8e12483ef94e16a3e179c8a6f0834573486",
+      "remote_sha256": "e6d4c5fa6a6be70941b3622ad1cb03adf2175520564e2e826a6bd634b8869dbc"
+    },
+    {
+      "path": "catalogus-public/kunstenaarsformulier.php",
+      "source_sha256": "2b12a797ea2c30c35d4ec4f3e4fa1947090e0403d45f3ed264fa476a441dbc42",
+      "remote_sha256": "e635e38c4b3800d520cfa08c90173183e0230d96a4663efeb18fcc94832273a6"
+    },
+    {
+      "path": "catalogus-public/admin/lot-new-photo-preview.js",
+      "source_sha256": "02934a90cf38651edeefd4b29a006577e50ade54bac0df9c4914d930e6749a03",
+      "remote_sha256": "4eb714bcd8c6954bb64351961c0f5adfa756b147986b013992ebd34b9117d8a9"
+    },
+    {
+      "path": "catalogus-public/admin/lot-photo-preview.js",
+      "source_sha256": "9d899527e47f03abe9f8ecb460ef22456e7fa4c86933f764b6c4095c623bce09",
+      "remote_sha256": "26270ec14512e47f22f29c62e7ecaf6b9399640cd5dc53ca53bcaa0b86b9144d"
+    },
+    {
+      "path": "catalogus-public/admin/seller-photo-preview.js",
+      "source_sha256": "201cc5a1695ed6a417a3476d0f7923b0f76c85a98fcb44f5f7c6d9c1bd3f2456",
+      "remote_sha256": "ee8e4471de30b734bc4ed8fd04424eb469e18800c88d43fdb889d014d28afc59"
+    },
+    {
+      "path": "catalogus-public/assets/kunstenaarsformulier.js",
+      "source_sha256": "6c196b4dd9089d7baf0775e7681c29920e854e79d974c0d1a1430103799efffb",
+      "remote_sha256": "dc1a111b75e404ffe40aca6aa4b0182dab9c6bc8ec91e14d43d3c10ca08d4a98"
+    }
+  ]
+}

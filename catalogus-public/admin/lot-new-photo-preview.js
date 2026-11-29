@@ -9,7 +9,6 @@
   if (!grid || !template || !status || !form) return;
 
   const maximum = Number(grid.dataset.maxPhotos);
-  const supported = new Set(['image/jpeg', 'image/png', 'image/webp']);
   const selectedTiles = () => [...grid.querySelectorAll('.lot-editor-photo-add.is-selected')];
   const emptyTile = () => grid.querySelector('.lot-editor-photo-add:not(.is-selected)');
 
@@ -25,15 +24,24 @@
       : 'Foto\'s worden opgeslagen wanneer je op Kavel opslaan klikt.';
   };
 
-  grid.addEventListener('change', event => {
+  let converting = false;
+  let queuedSave = false;
+  form.addEventListener('submit', event => {
+    if (!converting) return;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    queuedSave = true;
+  }, true);
+
+  grid.addEventListener('change', async event => {
     const input = event.target;
-    if (!(input instanceof HTMLInputElement) || input.type !== 'file') return;
+    if (!(input instanceof HTMLInputElement) || input.type !== 'file' || converting) return;
     const tile = input.closest('.lot-editor-photo-add:not(.is-selected)');
-    const file = input.files && input.files[0];
+    let file = input.files && input.files[0];
     if (!tile || !file) return;
-    if (!supported.has(file.type) || file.size === 0 || file.size > 16 * 1024 * 1024) {
+    if (!photoUpload.validAdminPhoto(file)) {
       input.value = '';
-      status.textContent = 'Kies een JPG-, PNG- of WebP-foto van maximaal 16 MB.';
+      status.textContent = 'Kies een JPG-, PNG-, WebP-, HEIC- of HEIF-foto van maximaal 16 MB.';
       return;
     }
     if (selectedTiles().length >= maximum) {
@@ -42,6 +50,23 @@
       return;
     }
 
+    if (photoUpload.isHeif(file)) {
+      converting = true;
+      input.disabled = true;
+      status.textContent = 'Foto wordt omgezet naar WebP…';
+      try {
+        file = await photoUpload.convertHeif(file);
+        photoUpload.replaceSelectedFile(input, file);
+      } catch {
+        input.value = '';
+        queuedSave = false;
+        status.textContent = 'Deze HEIC- of HEIF-foto kon niet verwerkt worden. Kies een andere foto.';
+        return;
+      } finally {
+        input.disabled = false;
+        converting = false;
+      }
+    }
     const objectUrl = URL.createObjectURL(file);
     const photo = document.createElement('img');
     photo.src = objectUrl;
@@ -61,6 +86,10 @@
     });
     tile.append(remove);
     sync();
+    if (queuedSave) {
+      queuedSave = false;
+      form.requestSubmit();
+    }
   });
   sync();
 })();

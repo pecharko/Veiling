@@ -35,24 +35,6 @@
     document.head.append(script);
   }
   retry.onclick = loadCheck;
-  async function optimize(file) {
-    const url = URL.createObjectURL(file);
-    const img = new Image();
-    try {
-      img.src = url;
-      await img.decode(); // Image rendering includes EXIF orientation.
-      const scale = Math.min(1,1800/Math.max(img.naturalWidth,img.naturalHeight));
-      const canvas=document.createElement('canvas');
-      canvas.width=Math.max(1,Math.round(img.naturalWidth*scale));
-      canvas.height=Math.max(1,Math.round(img.naturalHeight*scale));
-      canvas.getContext('2d').drawImage(img,0,0,canvas.width,canvas.height);
-      for (const quality of [.88,.75,.6,.45]) {
-        const blob = await new Promise(resolve => canvas.toBlob(resolve,'image/webp',quality));
-        if (blob && blob.size<=1500000) return blob;
-      }
-      throw new Error();
-    } finally { URL.revokeObjectURL(url); }
-  }
   document.querySelectorAll('[data-photo]').forEach(slot => {
     const key=slot.dataset.photo, picker=slot.querySelector('input'), img=slot.querySelector('img');
     const remove=slot.querySelector('[data-remove]'), status=slot.querySelector('small');
@@ -65,15 +47,15 @@
       status.textContent='Foto verkleinen…';
       processing=processing.then(async () => {
         try {
-          if (!/\.(jpe?g|png|webp|heic|heif)$/i.test(file.name) && !['image/jpeg','image/png','image/webp','image/heic','image/heif'].includes(file.type)) throw new Error();
-          const blob=await optimize(file);
+          if (!/\.(jpe?g|png|webp)$/i.test(file.name) && !['image/jpeg','image/png','image/webp'].includes(file.type) && !photoUpload.isHeif(file)) throw new Error();
+          const blob=await photoUpload.optimize(file, 1500000);
           if (rev!==revisions.get(key)) return;
           if (photos.has(key)) URL.revokeObjectURL(img.src);
           photos.set(key,blob);
           img.src=URL.createObjectURL(blob);
           img.hidden=false; remove.hidden=false; status.textContent='Foto klaar.';
         } catch {
-          if (rev===revisions.get(key)) status.textContent='Foto niet verwerkt. Kies JPG, PNG of WebP. Deel een HEIC-foto als JPG wanneer je browser ze niet kan openen.';
+          if (rev===revisions.get(key)) status.textContent='Foto niet verwerkt. Kies een geldige JPG-, PNG-, WebP-, HEIC- of HEIF-foto.';
         }
       });
     };

@@ -288,8 +288,8 @@ admin_top($editId===null?'Nieuwe '.$screenLabel:ucfirst($screenLabel).' bewerken
               <label class="lot-editor-photo-add-picker">
                 <span class="lot-editor-upload-icon" aria-hidden="true">＋</span>
                 <strong>Foto toevoegen</strong>
-                <span class="lot-editor-photo-add-help">JPG, PNG of WebP · max. 16 MB</span>
-                <input type="file" accept="image/jpeg,image/png,image/webp" data-seller-new-file aria-label="Foto van werk toevoegen">
+                <span class="lot-editor-photo-add-help">JPG, PNG, WebP, HEIC of HEIF · max. 16 MB</span>
+                <input type="file" accept="image/jpeg,image/png,image/webp,image/heic,image/heif,.heic,.heif" data-seller-new-file aria-label="Foto van werk toevoegen">
               </label>
             </div>
           </div>
@@ -306,13 +306,13 @@ admin_top($editId===null?'Nieuwe '.$screenLabel:ucfirst($screenLabel).' bewerken
               <label class="lot-editor-photo-add-picker">
                 <span class="lot-editor-upload-icon" aria-hidden="true">＋</span>
                 <strong>Foto toevoegen</strong>
-                <span class="lot-editor-photo-add-help">JPG, PNG of WebP · max. 16 MB</span>
-                <input type="file" accept="image/jpeg,image/png,image/webp" data-seller-new-file aria-label="Portretfoto toevoegen">
+                <span class="lot-editor-photo-add-help">JPG, PNG, WebP, HEIC of HEIF · max. 16 MB</span>
+                <input type="file" accept="image/jpeg,image/png,image/webp,image/heic,image/heif,.heic,.heif" data-seller-new-file aria-label="Portretfoto toevoegen">
               </label>
             </div>
           </div>
           <p class="lot-editor-help seller-photo-group-status" data-seller-status="portrait" role="status" aria-live="polite"></p>
-          <p class="lot-editor-help">JPG, PNG of WebP · maximaal 16 MB en 48 megapixel per foto. Foto’s worden automatisch verkleind tot maximaal 1800 pixels en als WebP bewaard. Bij een nieuwe verkoper verschijnen foto's meteen als voorbeeld en worden ze pas bij Verkoper opslaan bewaard. Bij een bestaande verkoper worden ze meteen opgeslagen.</p>
+          <p class="lot-editor-help">JPG, PNG, WebP, HEIC of HEIF · maximaal 16 MB en 48 megapixel per foto. Foto’s worden automatisch verkleind tot maximaal 1800 pixels en als WebP bewaard. Bij een nieuwe verkoper verschijnen foto's meteen als voorbeeld en worden ze pas bij Verkoper opslaan bewaard. Bij een bestaande verkoper worden ze meteen opgeslagen.</p>
         </div>
       </div>
       <div class="seller-form-actions">
@@ -439,5 +439,6 @@ admin_top($editId===null?'Nieuwe '.$screenLabel:ucfirst($screenLabel).' bewerken
   sync();
 }());
 </script>
+<script src="<?=e(url('assets/photo-upload.js', ['v'=>substr((string)hash_file('sha256', __DIR__ . '/../assets/photo-upload.js'), 0, 12)]))?>" defer></script>
 <script src="<?=e(url('admin/seller-photo-preview.js', ['v'=>substr((string)hash_file('sha256', __DIR__ . '/seller-photo-preview.js'), 0, 12)]))?>" defer></script>
 <?php admin_bottom(); ?>
