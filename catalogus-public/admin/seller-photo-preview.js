@@ -6,7 +6,6 @@
   const sellerId = form.querySelector('[name="seller_id"]').value;
   const grids = [...document.querySelectorAll('[data-seller-gallery]')];
   let busy = false, failure = false, queuedSave = false;
-  const supported = new Set(['image/jpeg','image/png','image/webp']);
   const note = grid => document.querySelector('[data-seller-status="' + grid.dataset.sellerGallery + '"]');
   const update = grid => {
     const picker = grid.querySelector('[data-seller-picker]');
@@ -70,15 +69,32 @@
     grid.addEventListener('change',async event => {
       const input = event.target;
       if (!(input instanceof HTMLInputElement) || !input.matches('[data-seller-new-file]') || busy) return;
-      const file = input.files?.[0];
+      let file = input.files?.[0];
       if (!file) return;
-      if (!supported.has(file.type) || file.size < 1 || file.size > 16*1024*1024) {
+      if (!photoUpload.validAdminPhoto(file)) {
         input.value = '';
-        status.textContent = 'Kies een JPG-, PNG- of WebP-foto van maximaal 16 MB.';
+        status.textContent = 'Kies een JPG-, PNG-, WebP-, HEIC- of HEIF-foto van maximaal 16 MB.';
         return;
       }
       const slot = freeSlot(grid);
       if (!slot) { input.value=''; return; }
+      if (photoUpload.isHeif(file)) {
+        busy = true;
+        grids.forEach(update);
+        status.textContent = 'Foto wordt omgezet naar WebP…';
+        try {
+          file = await photoUpload.convertHeif(file);
+          if (!sellerId) photoUpload.replaceSelectedFile(input, file);
+        } catch {
+          input.value = '';
+          queuedSave = false;
+          status.textContent = 'Deze HEIC- of HEIF-foto kon niet verwerkt worden. Kies een andere foto.';
+          return;
+        } finally {
+          busy = false;
+          grids.forEach(update);
+        }
+      }
       const objectUrl = URL.createObjectURL(file);
       const tile = document.createElement('div');
       tile.className = 'lot-editor-photo seller-pending-photo';
@@ -110,6 +126,7 @@
         remove.addEventListener('click',discard);
         status.textContent='Voorbeeld geselecteerd — nog niet opgeslagen.';
         update(grid);
+        if (queuedSave && !failure) { queuedSave = false; form.requestSubmit(); }
         return;
       }
       input.value='';

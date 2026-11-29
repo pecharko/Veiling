@@ -8,7 +8,6 @@
   if (!grid || !template || !form || !status) return;
 
   const maximum = Number(grid.dataset.maxPhotos);
-  const supported = new Set(['image/jpeg', 'image/png', 'image/webp']);
   let busy = false;
   const lotForm = document.getElementById('lot-editor-form');
   // A save pressed during upload is queued, not silently ignored or allowed
@@ -53,11 +52,11 @@
     if (!(input instanceof HTMLInputElement) || input.type !== 'file' || busy) return;
     const tile = input.closest('.lot-editor-photo-add');
     if (!tile || tile.classList.contains('is-selected')) return;
-    const file = input.files && input.files[0];
+    let file = input.files && input.files[0];
     if (!file) return;
-    if (!supported.has(file.type) || file.size === 0 || file.size > 16 * 1024 * 1024) {
+    if (!photoUpload.validAdminPhoto(file)) {
       input.value = '';
-      status.textContent = 'Kies een JPG-, PNG- of WebP-foto van maximaal 16 MB.';
+      status.textContent = 'Kies een JPG-, PNG-, WebP-, HEIC- of HEIF-foto van maximaal 16 MB.';
       return;
     }
     if (Number(grid.dataset.existingCount) >= maximum) {
@@ -68,6 +67,20 @@
 
     photoUploadFailed = false;
     setUploadBusy(true);
+    if (photoUpload.isHeif(file)) {
+      sync();
+      status.textContent = 'Foto wordt omgezet naar WebP…';
+      try {
+        file = await photoUpload.convertHeif(file);
+      } catch {
+        input.value = '';
+        queuedSave = false;
+        setUploadBusy(false);
+        sync();
+        status.textContent = 'Deze HEIC- of HEIF-foto kon niet verwerkt worden. Kies een andere foto.';
+        return;
+      }
+    }
     const objectUrl = URL.createObjectURL(file);
     const img = document.createElement('img');
     img.src = objectUrl;
