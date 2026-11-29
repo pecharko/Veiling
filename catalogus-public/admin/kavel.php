@@ -480,7 +480,7 @@ if ($error === $cancelAuctionWarning) {
           <span class="lot-editor-upload-icon" aria-hidden="true">＋</span>
           <strong>Foto toevoegen</strong>
           <span class="lot-editor-photo-add-help">JPG, PNG, WebP, HEIC of HEIF · max. 16 MB</span>
-          <input type="file" name="photos[]" form="lot-editor-form" accept="image/jpeg,image/png,image/webp,image/heic,image/heif,.heic,.heif" aria-label="Foto selecteren">
+          <input type="file" name="photos[]" form="lot-editor-form" accept="image/*" aria-label="Foto selecteren">
         </label>
       </div>
     </div>
@@ -493,7 +493,7 @@ if ($error === $cancelAuctionWarning) {
           <span class="lot-editor-upload-icon" aria-hidden="true">＋</span>
           <strong>Foto toevoegen</strong>
           <span class="lot-editor-photo-add-help">JPG, PNG, WebP, HEIC of HEIF · max. 16 MB</span>
-          <input type="file" name="photos[]" form="lot-editor-form" accept="image/jpeg,image/png,image/webp,image/heic,image/heif,.heic,.heif" aria-label="Foto selecteren">
+          <input type="file" name="photos[]" form="lot-editor-form" accept="image/*" aria-label="Foto selecteren">
         </label>
       </div>
     </template>
@@ -521,7 +521,7 @@ if ($error === $cancelAuctionWarning) {
           <span class="lot-editor-upload-icon" aria-hidden="true">＋</span>
           <strong>Foto toevoegen</strong>
           <span class="lot-editor-photo-add-help">JPG, PNG, WebP, HEIC of HEIF · max. 16 MB</span>
-          <input type="file" name="photos[]" form="lot-photo-upload-form" accept="image/jpeg,image/png,image/webp,image/heic,image/heif,.heic,.heif" aria-label="Foto selecteren">
+          <input type="file" name="photos[]" form="lot-photo-upload-form" accept="image/*" aria-label="Foto selecteren">
         </label>
       </div>
       <?php endif; ?>
@@ -536,7 +536,7 @@ if ($error === $cancelAuctionWarning) {
           <span class="lot-editor-upload-icon" aria-hidden="true">＋</span>
           <strong>Foto toevoegen</strong>
           <span class="lot-editor-photo-add-help">JPG, PNG, WebP, HEIC of HEIF · max. 16 MB</span>
-          <input type="file" name="photos[]" form="lot-photo-upload-form" accept="image/jpeg,image/png,image/webp,image/heic,image/heif,.heic,.heif" aria-label="Foto selecteren">
+          <input type="file" name="photos[]" form="lot-photo-upload-form" accept="image/*" aria-label="Foto selecteren">
         </label>
       </div>
     </template>

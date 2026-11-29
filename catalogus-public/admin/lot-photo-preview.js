@@ -69,7 +69,7 @@
     setUploadBusy(true);
     if (photoUpload.isHeif(file)) {
       sync();
-      status.textContent = 'Foto wordt omgezet naar WebP…';
+      status.textContent = 'Foto wordt verwerkt…';
       try {
         file = await photoUpload.convertHeif(file);
       } catch {

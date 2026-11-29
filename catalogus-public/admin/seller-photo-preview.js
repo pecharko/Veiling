@@ -81,7 +81,7 @@
       if (photoUpload.isHeif(file)) {
         busy = true;
         grids.forEach(update);
-        status.textContent = 'Foto wordt omgezet naar WebP…';
+        status.textContent = 'Foto wordt verwerkt…';
         try {
           file = await photoUpload.convertHeif(file);
           if (!sellerId) photoUpload.replaceSelectedFile(input, file);

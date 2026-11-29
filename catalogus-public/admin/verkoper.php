@@ -289,7 +289,7 @@ admin_top($editId===null?'Nieuwe '.$screenLabel:ucfirst($screenLabel).' bewerken
                 <span class="lot-editor-upload-icon" aria-hidden="true">＋</span>
                 <strong>Foto toevoegen</strong>
                 <span class="lot-editor-photo-add-help">JPG, PNG, WebP, HEIC of HEIF · max. 16 MB</span>
-                <input type="file" accept="image/jpeg,image/png,image/webp,image/heic,image/heif,.heic,.heif" data-seller-new-file aria-label="Foto van werk toevoegen">
+                <input type="file" accept="image/*" data-seller-new-file aria-label="Foto van werk toevoegen">
               </label>
             </div>
           </div>
@@ -307,7 +307,7 @@ admin_top($editId===null?'Nieuwe '.$screenLabel:ucfirst($screenLabel).' bewerken
                 <span class="lot-editor-upload-icon" aria-hidden="true">＋</span>
                 <strong>Foto toevoegen</strong>
                 <span class="lot-editor-photo-add-help">JPG, PNG, WebP, HEIC of HEIF · max. 16 MB</span>
-                <input type="file" accept="image/jpeg,image/png,image/webp,image/heic,image/heif,.heic,.heif" data-seller-new-file aria-label="Portretfoto toevoegen">
+                <input type="file" accept="image/*" data-seller-new-file aria-label="Portretfoto toevoegen">
               </label>
             </div>
           </div>
