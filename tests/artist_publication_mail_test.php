@@ -101,3 +101,23 @@ if (count($history)!==10 || $history[0]['artist_name']!=='Testkunstenaar 10'
   throw new RuntimeException('Only the ten most recent accepted messages must be recorded.');
 }
 echo "PASS failed sends stay pending and history retains the latest ten accepted messages.\n";
+
+$queue->exec("INSERT INTO lot_sellers VALUES
+  (44,'kunstenaar',1,'Tweede kunstenaar','second@example.invalid'),
+  (45,'kunstenaar',1,'Zonder adres',''),
+  (46,'particulier',1,'Verkoper','seller@example.invalid')");
+seller_queue_artist_profile_update($queue,42);
+seller_apply_artist_overview_mail_choice($queue,true);
+seller_apply_artist_overview_mail_choice($queue,true);
+$activationQueue=$queue->query('SELECT seller_id,is_profile_update FROM artist_publication_mail_queue ORDER BY seller_id')->fetchAll(PDO::FETCH_NUM);
+if ($activationQueue!==[[42,0],[44,0]]) {
+  throw new RuntimeException('Activation must queue one publication notice per published artist with an email address.');
+}
+$queue->exec('DELETE FROM artist_publication_mail_queue WHERE seller_id=44');
+seller_queue_artist_profile_update($queue,44);
+seller_apply_artist_overview_mail_choice($queue,false);
+$skippedQueue=$queue->query('SELECT seller_id,is_profile_update FROM artist_publication_mail_queue')->fetchAll(PDO::FETCH_NUM);
+if ($skippedQueue!==[[44,1]]) {
+  throw new RuntimeException('Skipping must discard pending publication notices and keep profile updates.');
+}
+echo "PASS overview activation queues or cancels publication mail according to the explicit choice.\n";

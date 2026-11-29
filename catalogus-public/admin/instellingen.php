@@ -9,6 +9,7 @@ require_auth();
 $error = '';
 $pdo = db();
 $s = settings();
+$overviewMailChoice = null;
 $homepageSectionsAvailable = array_key_exists('show_artist_recruitment', $s)
   && array_key_exists('show_artwork_recruitment', $s);
 $publishedLots = (int)$pdo->query("SELECT COUNT(*) FROM lots WHERE status='published'")->fetchColumn();
@@ -17,6 +18,8 @@ $totalLots = (int)$pdo->query('SELECT COUNT(*) FROM lots')->fetchColumn();
 if (is_post()) {
   check_csrf();
   catalog_lock_for_request($pdo);
+  $s = settings();
+  $overviewMailChoice = $_POST['artist_overview_mail_choice'] ?? null;
   $fields = [
     'title' => mb_substr(trim((string)($_POST['title'] ?? '')), 0, 200),
     'subtitle' => mb_substr(trim((string)($_POST['subtitle'] ?? '')), 0, 220),
@@ -43,12 +46,15 @@ if (is_post()) {
       show_artwork_recruitment = :show_artwork_recruitment';
   }
 
+  $activatingArtistsOverview = (int)($s['show_artists_overview'] ?? 1) !== 1 && $fields['show_artists_overview'] === 1;
   if ($fields['title'] === '') {
     $error = 'Een veilingnaam is verplicht.';
   } elseif ($fields['contact_email'] !== '' && !filter_var($fields['contact_email'], FILTER_VALIDATE_EMAIL)) {
     $error = 'Het contactadres is ongeldig.';
   } elseif ($fields['event_date'] !== null && !preg_match('/^\d{4}-\d{2}-\d{2}$/', $fields['event_date'])) {
     $error = 'Datumformaat ongeldig.';
+  } elseif ($activatingArtistsOverview && !in_array($overviewMailChoice, ['send', 'skip'], true)) {
+    $error = 'Kies of je de kunstenaars wilt mailen over hun zichtbare profiel.';
   }
 
   if (!$error) {
@@ -77,12 +83,17 @@ if (is_post()) {
           VALUES (1, ?) ON DUPLICATE KEY UPDATE enabled = ?');
         $mailSettings->execute([$enabled, $enabled]);
       }
+      if ($activatingArtistsOverview) {
+        seller_apply_artist_overview_mail_choice($pdo, $overviewMailChoice === 'send');
+      }
       $pdo->commit();
     } catch (Throwable $ex) {
       if ($pdo->inTransaction()) $pdo->rollBack();
       throw $ex;
     }
-    seller_send_pending_artist_publication_mail($pdo);
+    if (!$activatingArtistsOverview || $overviewMailChoice === 'send') {
+      seller_send_pending_artist_publication_mail($pdo);
+    }
 
     flash(
       $fields['is_published']
@@ -105,6 +116,7 @@ $completenessText = $completedCount . ' / ' . count($checkFields) . ' basisvelde
 $publicationEnabled = (int)($s['is_published'] ?? 0) === 1;
 $catalogSplitEnabled = (int)($s['catalog_split_active'] ?? 0) === 1;
 $artistsOverviewEnabled = (int)($s['show_artists_overview'] ?? 1) === 1;
+$artistsOverviewChecked = isset($fields) ? $fields['show_artists_overview'] === 1 : $artistsOverviewEnabled;
 $artistPublicationMailEnabled = ($_POST['artist_publication_mail_present'] ?? null) === '1'
   ? ($_POST['artist_publication_mail_enabled'] ?? null) === '1'
   : seller_artist_publication_mail_enabled($pdo);
@@ -174,6 +186,10 @@ if ($error) {
 .auction-settings-toggle-ui::after { content:""; position:absolute; top:4px; left:4px; width:26px; height:26px; border-radius:50%; background:#fff; box-shadow:0 2px 10px rgba(0,0,0,.12); transition:left .2s; }
 .auction-settings-toggle input:checked + .auction-settings-toggle-row .auction-settings-toggle-ui { background:linear-gradient(90deg,var(--wine),#a7162b); }
 .auction-settings-toggle input:checked + .auction-settings-toggle-row .auction-settings-toggle-ui::after { left:28px; }
+.auction-settings-mail-choice { margin:12px 0 0; min-width:0; padding:12px 16px; border:1px solid var(--set-line); border-radius:12px; }
+.auction-settings-mail-choice legend { color:var(--set-ink); font-weight:750; }
+.auction-settings-mail-choice label { display:flex; align-items:baseline; gap:.55rem; margin:.35rem 0; cursor:pointer; }
+.auction-settings-mail-choice input[type=radio] { width:auto; margin:0; accent-color:var(--wine); }
 .auction-settings-toggle-copy strong { display:block; font-size:15px; color:var(--set-ink); margin-bottom:4px; }
 .auction-settings-toggle-copy span { display:block; font-size:13px; color:var(--set-muted); line-height:1.6; }
 .auction-settings-note { margin-top:14px; padding:14px 15px; border-radius:14px; background:#fff; border:1px dashed var(--set-line); color:var(--set-muted); font-size:13px; line-height:1.65; }
@@ -357,7 +373,7 @@ if ($error) {
             </label>
 
             <label class="auction-settings-toggle" style="margin-top:14px;">
-              <input type="checkbox" name="show_artists_overview" value="1" <?= $artistsOverviewEnabled ? 'checked' : '' ?>>
+              <input type="checkbox" id="show-artists-overview" name="show_artists_overview" value="1" <?= $artistsOverviewChecked ? 'checked' : '' ?>>
               <span class="auction-settings-toggle-row">
                 <span class="auction-settings-toggle-ui" aria-hidden="true"></span>
                 <span class="auction-settings-toggle-copy">
@@ -366,6 +382,15 @@ if ($error) {
                 </span>
               </span>
             </label>
+
+            <?php if (!$artistsOverviewEnabled): ?>
+              <fieldset class="auction-settings-mail-choice" id="artist-overview-mail-choice" aria-describedby="artist-overview-mail-help">
+                <legend>Wil je kunstenaars mailen dat hun profiel zichtbaar is?</legend>
+                <label><input type="radio" name="artist_overview_mail_choice" value="send" <?= $overviewMailChoice === 'send' ? 'checked' : '' ?>> Ja, mail de gepubliceerde kunstenaars</label>
+                <label><input type="radio" name="artist_overview_mail_choice" value="skip" <?= $overviewMailChoice === 'skip' ? 'checked' : '' ?>> Nee, toon het overzicht zonder publicatiemails</label>
+                <p class="auction-settings-note" id="artist-overview-mail-help">Bij ‘Ja’ krijgen gepubliceerde kunstenaars een link naar hun profiel zodra de website online staat en de mailschakelaar hieronder aanstaat. Bij ‘Nee’ vervallen wachtende publicatiemails.</p>
+              </fieldset>
+            <?php endif; ?>
 
             <input type="hidden" name="artist_publication_mail_present" value="1">
             <label class="auction-settings-toggle" style="margin-top:14px;">
@@ -481,4 +506,18 @@ if ($error) {
     </form>
   </div>
 </div>
+<script>
+  (() => {
+    const overview = document.getElementById('show-artists-overview');
+    const choice = document.getElementById('artist-overview-mail-choice');
+    if (!choice) return;
+    const firstOption = choice.querySelector('input[type=radio]');
+    const sync = () => {
+      choice.hidden = choice.disabled = !overview.checked;
+      firstOption.required = overview.checked;
+    };
+    overview.addEventListener('change', sync);
+    sync();
+  })();
+</script>
 <?php admin_bottom(); ?>

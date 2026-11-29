@@ -129,6 +129,7 @@ async function checkShare(browser, base, viewport, lot) {
         window.prompt = (message, link) => { calls.manual.push([message, link]); return null; };
       }, mode);
       const page = await context.newPage();
+      if (mode === 'clipboard') await page.clock.install();
       await visit(page, base, path + '#fragment');
       const title = await page.title();
       const button = page.locator('#shareLot');
@@ -144,7 +145,16 @@ async function checkShare(browser, base, viewport, lot) {
       } else {
         assert.equal(await button.textContent(), 'Deel dit kavel');
       }
-      if (mode === 'clipboard') assert.equal(await page.evaluate(() => navigator.clipboard.readText()), link);
+      if (mode === 'clipboard') {
+        assert.equal(await page.evaluate(() => navigator.clipboard.readText()), link);
+        await page.clock.runFor(1000);
+        await button.click();
+        assert.equal(await page.evaluate(() => navigator.clipboard.readText()), link);
+        await page.clock.runFor(1600);
+        assert.equal(await button.textContent(), '✓ Link gekopieerd', 'Keep feedback for the latest successful copy');
+        await page.clock.runFor(1000);
+        assert.equal(await button.textContent(), 'Deel dit kavel', 'Restore the original share label');
+      }
       const nativeArgs = ['native', 'cancel', 'delayed'].includes(mode) ? [{ title, url: link }] : [];
       assert.deepEqual(await page.evaluate(() => window.shareCalls), {
         native: nativeArgs,

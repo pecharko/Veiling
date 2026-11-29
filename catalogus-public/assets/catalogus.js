@@ -78,6 +78,8 @@
   }));
   // Native delen waar mogelijk; robuuste kopieerfunctie op desktop en bij beperkte HTTPS-context.
   const shareButton = document.getElementById('shareLot');
+  const shareLabel = shareButton?.textContent;
+  let copyFeedbackTimer;
   if (shareButton) shareButton.addEventListener('click', async () => {
     const shareUrl = new URL(window.location.href);
     shareUrl.hash = ''; // Zorg voor een schone deelbare link.
@@ -111,9 +113,9 @@
       field.remove();
     }
     if (copied) {
-      const oldText = shareButton.textContent;
+      window.clearTimeout(copyFeedbackTimer);
       shareButton.textContent = '✓ Link gekopieerd';
-      window.setTimeout(() => { shareButton.textContent = oldText; }, 2500);
+      copyFeedbackTimer = window.setTimeout(() => { shareButton.textContent = shareLabel; }, 2500);
     } else {
       window.prompt('Kopieer de link naar dit kavel:', link);
     }
