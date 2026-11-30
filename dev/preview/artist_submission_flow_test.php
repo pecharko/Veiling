@@ -79,6 +79,10 @@ try {
     catalog_data_lock($pdo);
     try {
         seller_set_artist_publication($pdo,$id,1,'veilingmeester',$actor);
+        foreach (['administrator','veilingmeester'] as $role) {
+            try { seller_delete($pdo,$id,$role,$actor); throw new RuntimeException('Published external artist deletion accepted'); }
+            catch(InvalidArgumentException $error) { expect(str_contains($error->getMessage(),'alleen worden geweigerd'),'Published external deletion blocked'); }
+        }
     } finally { catalog_data_unlock($pdo); }
     expect(request($url)[0]===200 && request('kunstenaar.php?id='.$id)[0]===200,'Published via existing workflow');
     catalog_data_lock($pdo);
@@ -97,6 +101,8 @@ try {
         expect(count(array_filter($mails,static fn($mail)=>str_starts_with($mail,"To: ".$email."\nFrom: noreply@41lokeren.be\n") && str_ends_with($mail,$message)))===1,'Edited refusal mail sent once from noreply');
         try { artist_refuse($pdo,$id,'veilingmeester',$actor,true,$message); throw new RuntimeException('Repeat refusal accepted'); } catch(InvalidArgumentException) {}
         try { seller_set_artist_publication($pdo,$id,0,'veilingmeester',$actor); throw new RuntimeException('Refused artist reactivated'); } catch(InvalidArgumentException) {}
+        try { seller_delete($pdo,$id,'administrator',$actor); throw new RuntimeException('Refused external artist deleted'); }
+        catch(InvalidArgumentException $error) { expect(str_contains($error->getMessage(),'alleen worden geweigerd'),'Refused external deletion blocked'); }
         expect(!seller_valid_id($pdo,$id),'Refused artist cannot be assigned to lots');
         $before=glob(sys_get_temp_dir().'/artist-preview-mail/*.eml');
         try { artist_refuse($pdo,$internalId,'administrator',$actor,true,''); throw new RuntimeException('Internal artist refusal accepted'); }

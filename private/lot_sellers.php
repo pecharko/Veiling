@@ -375,7 +375,7 @@ function seller_delete(PDO $pdo, int $id, string $role, int $actorId): void {
         && !seller_can_publish_artist($role)) {
       throw new InvalidArgumentException('Enkel veilingmeester of administrator kan een gepubliceerde kunstenaar verwijderen.');
     }
-    if (!empty($record['submission_hash']) && (int)$record['artist_published']!==1) throw new InvalidArgumentException('Gebruik Aanvraag weigeren voor een externe aanvraag.');
+    if (!empty($record['submission_hash'])) throw new InvalidArgumentException('Een externe kunstenaar kan alleen worden geweigerd, nadat alle kavels zijn ontkoppeld.');
     $used=$pdo->prepare('SELECT COUNT(*) FROM lots WHERE seller_id=?');
     $used->execute([$id]);
     if ((int)$used->fetchColumn()>0) throw new InvalidArgumentException('Deze verkoper is gekoppeld aan kavels. Verwijder eerst de koppeling.');
