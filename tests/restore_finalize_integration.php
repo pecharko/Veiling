@@ -115,12 +115,20 @@ try{
         'original pre-restore photos are preserved under the journal-linked directory');
 
     $plan=recovery_finalize_plan($pdo,$safety,$operator);
-    finalize_test($plan['ready']===true
-       &&$plan['preservation_plan']==='move_previous_uploads_to_private'
-       &&$plan['target_snapshot']===$target
-       &&$plan['run_id']===$journalData['run_id']
-       &&$plan['will_modify_data']===false,
-       'read-only plan binds target, safety ZIP, run ID and preservation operation');
+    $planChecks=[
+        'ready'=>($plan['ready']??null)===true,
+        'preservation_plan'=>($plan['preservation_plan']??null)==='move_previous_uploads_to_private',
+        'target_matches'=>($plan['target_snapshot']??null)===$target,
+        'run_id_matches'=>($plan['run_id']??null)===$journalData['run_id'],
+        'read_only'=>($plan['will_modify_data']??null)===false,
+    ];
+    $failedChecks=array_keys(array_filter($planChecks,static fn(bool $passed):bool=>!$passed));
+    $planMessage='read-only plan binds target, safety ZIP, run ID and preservation operation';
+    if ($failedChecks!==[]) {
+        $planMessage.=' (failed checks: '.implode(', ',$failedChecks)
+            .'; reason: '.($plan['reason']??'none').')';
+    }
+    finalize_test($failedChecks===[],$planMessage);
 
     $report=restore_recovery_diagnose($pdo);
     finalize_test($report['status']==='target_verified_pending_review'

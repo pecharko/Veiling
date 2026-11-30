@@ -41,4 +41,7 @@ if (!str_contains($profile,'Kunstenaar niet gevonden.')) throw new RuntimeExcept
 if (!str_contains($css,'.artists-overview-card') || !str_contains($css,'@media(max-width:580px)')) {
     throw new RuntimeException('Artist directory layout missing mobile breakpoints');
 }
+if (!str_contains($css,'@media(max-width:1100px){.artists-overview-grid{grid-template-columns:repeat(3,minmax(0,1fr))}')) {
+    throw new RuntimeException('Artist directory must show three columns on wider tablets');
+}
 echo "PASS public artist directory, portrait links, publication privacy and responsive layout.\n";

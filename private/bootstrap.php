@@ -118,15 +118,20 @@ function admin_idle_expires_at(): int {
   $last = $_SESSION['admin_last_activity_at'] ?? null;
   return admin_idle_expiry(is_int($last) ? $last : null, time());
 }
-function require_auth(bool $touchActivity = true): void {
-  admin_session();
-  if (!isset($_SESSION['admin_id']) || !is_int($_SESSION['admin_id'])) redirect('admin/login.php');
+function admin_session_credentials_valid(int $adminId): bool {
   $st = db()->prepare('SELECT password_hash, is_active FROM admins WHERE id=?');
-  $st->execute([$_SESSION['admin_id']]);
+  $st->execute([$adminId]);
   $account = $st->fetch();
   $hash = $account['password_hash'] ?? null;
   $proof = (string)($_SESSION['admin_credential_hash'] ?? '');
-  if (!is_string($hash) || (int)($account['is_active'] ?? 0) !== 1 || $proof === '' || !hash_equals(hash('sha256', $hash), $proof)) {
+  return is_string($hash) && (int)($account['is_active'] ?? 0) === 1 && $proof !== ''
+    && hash_equals(hash('sha256', $hash), $proof);
+}
+
+function require_auth(bool $touchActivity = true): void {
+  admin_session();
+  if (!isset($_SESSION['admin_id']) || !is_int($_SESSION['admin_id'])) redirect('admin/login.php');
+  if (!admin_session_credentials_valid($_SESSION['admin_id'])) {
     $_SESSION = [];
     session_regenerate_id(true);
     redirect('admin/login.php');
