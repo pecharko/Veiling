@@ -22,6 +22,7 @@ $sourceOptions=[''=>'Alle kunstenaars','intern'=>'Intern','extern'=>'Extern'];
 $requestedSource=$_GET['source']??'';
 $filterSource=$sellerScreen==='kunstenaar' && is_string($requestedSource) && isset($sourceOptions[$requestedSource]) ? $requestedSource : '';
 $tileLabels=['without_lots'=>'Zonder kavels','with_lots'=>'Met kavels','incomplete'=>'Profiel onvolledig','bank_missing'=>'Bankgegevens missing'];
+if ($sellerScreen==='kunstenaar') $tileLabels['duplicates']='Duplicates';
 $requestedTile=$_GET['tile']??'';
 $tileFilter=is_string($requestedTile) && isset($tileLabels[$requestedTile]) ? $requestedTile : '';
 if (is_post()) {
@@ -155,7 +156,7 @@ foreach ($rows as $row) {
 $showRefused=$sellerScreen==='kunstenaar' && $filterStatus==='refused';
 $activeTile = $sellerScreen==='kunstenaar' ? match (true) {
   $showRefused => 'refused',
-  in_array($tileFilter,['incomplete','bank_missing'],true) => $tileFilter,
+  in_array($tileFilter,['incomplete','bank_missing','duplicates'],true) => $tileFilter,
   $filterReadiness==='no_portrait' => 'no_portrait',
   $filterStatus!=='' => $filterStatus,
   default => 'total',
@@ -172,6 +173,7 @@ $stats=[
   'no_portrait'=>count(array_filter($screenRows,static fn($row)=>($row['publication_readiness']??'')==='no_portrait')),
   'incomplete'=>count(array_filter($screenRows,static fn($row)=>($row['publication_readiness']??'')!=='complete')),
   'bank_missing'=>count(array_filter($screenRows,static fn($row)=>$row['bank_missing'] && $matchesSource($row))),
+  'duplicates'=>count(array_filter($screenRows,static fn($row)=>$row['duplicate_profile'] && $matchesSource($row))),
 ];
 function seller_dashboard_url(array $params=[]): string {
   $base=[];
@@ -190,6 +192,7 @@ $facetRows=array_filter($showRefused?$refusedRows:$screenRows,static function($r
   if ($tileFilter==='with_lots' && (int)$row['lot_count']===0) return false;
   if ($tileFilter==='incomplete' && ($row['publication_readiness']??'')==='complete') return false;
   if ($tileFilter==='bank_missing' && !$row['bank_missing']) return false;
+  if ($tileFilter==='duplicates' && !$row['duplicate_profile']) return false;
   return $search==='' || mb_stripos((string)$row['name'],$search)!==false
     || mb_stripos((string)$row['artist_name'],$search)!==false;
 });
@@ -239,6 +242,7 @@ if ($sellerScreen==='kunstenaar') {
       'no_portrait'=>['Zonder portret','!',['readiness'=>'no_portrait']],
       'incomplete'=>['Profiel onvolledig','!',['tile'=>'incomplete']],
       'bank_missing'=>$bankTile,
+      'duplicates'=>['Duplicates','!',['tile'=>'duplicates']],
       'new'=>['Nieuw','✦',['status'=>'new']],
       'published'=>['Gepubliceerd','◉',['status'=>'published']],
       'unpublished'=>['Niet gepubliceerd','◎',['status'=>'unpublished']],
@@ -256,7 +260,7 @@ if ($sellerScreen==='kunstenaar') {
         'refused'=>url($screenUrl,$params),
         default=>seller_dashboard_url($params),
       };
-      $warning=in_array($tileKey,['no_portrait','incomplete','bank_missing','without_lots'],true);
+      $warning=in_array($tileKey,['no_portrait','incomplete','bank_missing','duplicates','without_lots'],true);
     ?>
       <a class="dashboard-stat<?=$warning?' is-warning':''?>" href="<?=e($href)?>" <?=$activeTile===$tileKey?'aria-current="page"':''?>
         <?php if ($tileKey==='bank_missing'): ?>aria-label="<?=e(($artistOverview?'Kunstenaars':'Verkopers').' met ontbrekende bankgegevens tonen')?>"<?php endif; ?>>
