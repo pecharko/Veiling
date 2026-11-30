@@ -38,12 +38,18 @@
   document.querySelectorAll('[data-photo]').forEach(slot => {
     const key=slot.dataset.photo, picker=slot.querySelector('input'), img=slot.querySelector('img');
     const remove=slot.querySelector('[data-remove]'), status=slot.querySelector('small');
+    const tile=picker.closest('.lot-editor-photo');
+    const pickerLabel=picker.closest('label');
     picker.onchange = () => {
       const file=picker.files[0];
       if (!file) return;
       picker.value='';
       const rev=(revisions.get(key)||0)+1;
       revisions.set(key,rev);
+      if (file.size > photoUpload.maxUploadBytes) {
+        status.textContent='Kies een foto van maximaal 16 MB.';
+        return;
+      }
       status.textContent='Foto verkleinen…';
       processing=processing.then(async () => {
         try {
@@ -53,7 +59,12 @@
           if (photos.has(key)) URL.revokeObjectURL(img.src);
           photos.set(key,blob);
           img.src=URL.createObjectURL(blob);
-          img.hidden=false; remove.hidden=false; status.textContent='Foto klaar.';
+          img.hidden=false;
+          tile.classList.add('is-selected');
+          pickerLabel.hidden=true;
+          remove.hidden=false;
+          if (document.activeElement === picker) remove.focus();
+          status.textContent='Foto klaar.';
         } catch {
           if (rev===revisions.get(key)) status.textContent='Foto niet verwerkt. Kies een geldige JPG-, PNG-, WebP-, HEIC- of HEIF-foto.';
         }
@@ -62,7 +73,12 @@
     remove.onclick=()=>{
       revisions.set(key,(revisions.get(key)||0)+1);
       URL.revokeObjectURL(img.src); img.removeAttribute('src'); img.hidden=true;
-      photos.delete(key); remove.hidden=true; status.textContent='Foto verwijderd.'; picker.focus();
+      photos.delete(key);
+      tile.classList.remove('is-selected');
+      remove.hidden=true;
+      pickerLabel.hidden=false;
+      status.textContent='Foto verwijderd.';
+      picker.focus();
     };
   });
   function edit() {

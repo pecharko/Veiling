@@ -2,12 +2,18 @@
 .proposal .previewing .preview-only { display:revert !important }
 .proposal .previewing .artist-brochure-subheading.preview-only { display:flex !important }
 .proposal .previewing [hidden].preview-only { display:none !important }
+.proposal #proposal:not(.previewing) .artist-brochure-heading > .eyebrow { font-size:clamp(1rem, 2vw, 1.3125rem); line-height:1.35 }
 .proposal .proposal-help, .proposal #review, .proposal #receipt { max-width:48rem; margin:1.5rem auto; line-height:1.6 }
-.proposal label { display:block; font-weight:650; color:#29473e; text-align:left }
-.proposal input:not([type=hidden]), .proposal textarea { display:block; width:100%; box-sizing:border-box; margin:.4rem 0 1rem; padding:.7rem; font:inherit; background:white; border:1px solid #adab9c; border-radius:.4rem }
+.proposal label:not(.lot-editor-photo-add-picker) { display:block; font-weight:650; color:#29473e; text-align:left }
+.proposal input:not([type=hidden],[type=file]), .proposal textarea { display:block; width:100%; box-sizing:border-box; margin:.4rem 0 1rem; padding:.7rem; font:inherit; background:white; border:1px solid #adab9c; border-radius:.4rem }
 .proposal .proposal-photo { margin:0 }
-.proposal .proposal-photo .edit-only { padding:.8rem; border:1px dashed #bba994; background:#fffaf4 }
-.proposal .proposal-photo img { max-width:100%; height:auto }
+.proposal form:not(.previewing) .proposal-photo { background:none; overflow:visible }
+.proposal .proposal-photo-label { display:block; margin:0 0 .4rem; font-weight:650; color:#29473e }
+.proposal .proposal-photo .lot-editor-photo { --wine:#850015; --ed-line:#e9ddd4; --ed-muted:#748078 }
+.proposal .proposal-photo .lot-editor-photo-add-picker { font-family:inherit; font-weight:650 }
+.proposal .proposal-photo small:not(:empty) { display:block; margin-top:.4rem }
+.proposal .previewing .proposal-photo .lot-editor-photo { display:contents }
+.proposal .previewing .proposal-photo img { aspect-ratio:auto; object-fit:contain; border-radius:0; margin:0 }
 .proposal .proposal-actions { display:flex; justify-content:center; padding:1.5rem }
 .proposal .artist-profile-intro { white-space:pre-line }
 .proposal #feedback,.proposal small[role=status] { color:#850015 }

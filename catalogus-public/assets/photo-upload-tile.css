@@ -1,0 +1,17 @@
+/* Shared photo picker and selected tile for lot editors and artist submissions. */
+.lot-editor-upload-icon {width:48px;height:48px;display:grid;place-items:center;border-radius:50%;background:#f7e0d9;color:var(--wine);font-size:29px;line-height:1}
+.lot-editor-photo {padding:10px;border-radius:12px;border:1px solid var(--ed-line);background:#fff}
+.lot-editor-photo img {width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:8px;display:block;margin-bottom:10px}
+.lot-editor-photo-add {display:flex;flex-direction:column;gap:10px;margin:0;min-width:0}
+.lot-editor-photo-add-picker {position:relative;overflow:hidden;display:flex;flex:1;min-height:148px;flex-direction:column;align-items:center;justify-content:center;gap:7px;border:2px dashed #decac0;border-radius:8px;background:#fffaf7;text-align:center;padding:12px 8px;color:var(--ed-muted);cursor:pointer}
+.lot-editor-photo-add-picker:hover,.lot-editor-photo-add-picker:focus-within {border-color:var(--wine);background:#fff3ed}
+.lot-editor-photo-add-picker .lot-editor-upload-icon {width:42px;height:42px;font-size:26px}
+.lot-editor-photo-add-picker strong {color:var(--wine);font-size:13px}
+.lot-editor-photo-add-help {font-size:10px;line-height:1.35}
+/* Keep the native file input keyboard-accessible without showing its browser label. */
+.lot-editor-photo-add-picker input[type=file] {position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
+.lot-editor-photo-add .lot-editor-photo-add-picker[hidden] {display:none!important}
+.lot-editor-photo-add.is-selected {display:flex;flex-direction:column;gap:0}
+.lot-editor-photo-add.is-selected img {width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:8px;display:block;margin-bottom:10px}
+.lot-editor-photo-add.is-selected .lot-editor-remove-photo {margin-top:auto}
+.lot-editor-remove-photo {width:100%;background:#fff;border:1px solid #e5b6bb;color:#982332;padding:9px 10px;border-radius:8px;font-size:12px;font-weight:800}

@@ -51,9 +51,18 @@ if (is_post()) {
 $sitekey=artist_local_preview()?'1x00000000000000000000AA':(string)cfg('artist_turnstile_sitekey');
 $photoField=static function(string $key,string $label): void { ?>
     <figure class="<?=$key==='portrait'?'artist-profile-portrait':'artist-brochure-artwork'?> proposal-photo" data-photo="<?=e($key)?>">
-      <img hidden alt="<?=e($label)?>">
-      <div class="edit-only"><label><?=e($label)?><input type="file" id="<?=e($key)?>" accept="image/*"></label>
-        <button type="button" class="back-link" data-remove hidden>Verwijderen</button><small role="status"></small></div>
+      <span class="proposal-photo-label edit-only"><?=e($label)?></span>
+      <div class="lot-editor-photo lot-editor-photo-add">
+        <img hidden alt="<?=e($label)?>">
+        <label class="lot-editor-photo-add-picker edit-only">
+          <span class="lot-editor-upload-icon" aria-hidden="true">＋</span>
+          <strong>Foto toevoegen</strong>
+          <span class="lot-editor-photo-add-help">JPG, PNG, WebP, HEIC of HEIF · max. 16 MB</span>
+          <input type="file" id="<?=e($key)?>" accept="image/*" aria-label="<?=e($label . ' toevoegen')?>">
+        </label>
+        <button type="button" class="lot-editor-remove-photo edit-only" data-remove hidden aria-label="<?=e($label . ' verwijderen')?>">Foto verwijderen</button>
+      </div>
+      <small class="edit-only" role="status"></small>
     </figure>
 <?php };
 ?><!doctype html>
@@ -61,7 +70,8 @@ $photoField=static function(string $key,string $label): void { ?>
 <title>Maak je kunstenaarspagina · 41 Lokeren</title>
 <link rel="stylesheet" href="<?=e(url('assets/catalogus.css'))?>">
 <link rel="stylesheet" href="<?=e(url('assets/public-buttons.css'))?>">
-<link rel="stylesheet" href="<?=e(url('assets/kunstenaarsformulier.css'))?>">
+<link rel="stylesheet" href="<?=e(url('assets/photo-upload-tile.css'))?>">
+<link rel="stylesheet" href="<?=e(url('assets/kunstenaarsformulier.css', ['v'=>substr((string)hash_file('sha256', __DIR__ . '/assets/kunstenaarsformulier.css'), 0, 12)]))?>">
 </head><body>
 <main class="artist-profile shell artist-brochure proposal">
 <a class="back-link" href="<?=e(url('kunstenaar-interesse.php'))?>">← Terug naar interesse voor kunstenaars</a>
@@ -69,7 +79,7 @@ $photoField=static function(string $key,string $label): void { ?>
 <form id="proposal" method="post" enctype="multipart/form-data" data-sitekey="<?=e($sitekey)?>">
 <div class="proposal-help edit-only"><h1>Maak je kunstenaarspagina</h1>
 <p>Vul je naam in en stel jezelf voor. Alleen je kunstenaarsnaam en je privé-e-mailadres zijn verplicht bij inzending. Voor publicatie hebben we ook een portret nodig.</p>
-<p>Je kunt JPG, PNG, WebP, HEIC of HEIF kiezen. Foto’s worden vóór verzending verkleind tot maximaal 1.800 pixels en 1,5 MB per foto.</p></div>
+<p>Foto’s worden vóór verzending verkleind tot maximaal 1.800 pixels en 1,5 MB per foto.</p></div>
 <fieldset id="profile-fields" disabled><legend class="sr-only">Profielgegevens</legend>
 <article class="artist-brochure-sheet">
 <header class="artist-brochure-heading"><p class="eyebrow">Ontmoet de kunstenaar</p>
