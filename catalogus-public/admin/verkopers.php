@@ -153,6 +153,13 @@ foreach ($rows as $row) {
   if (!$mine || (int)$row['created_by_admin_id']===$ownSellerId) $screenRows[]=$row;
 }
 $showRefused=$sellerScreen==='kunstenaar' && $filterStatus==='refused';
+$activeTile = $sellerScreen==='kunstenaar' ? match (true) {
+  $showRefused => 'refused',
+  in_array($tileFilter,['incomplete','bank_missing'],true) => $tileFilter,
+  $filterReadiness==='no_portrait' => 'no_portrait',
+  $filterStatus!=='' => $filterStatus,
+  default => 'total',
+} : (in_array($tileFilter,['with_lots','without_lots','bank_missing'],true) ? $tileFilter : 'total');
 $matchesSource=static fn(array $row):bool => $filterSource==='' || (empty($row['submission_hash'])?'intern':'extern')===$filterSource;
 $stats=[
   'total'=>count($screenRows),
@@ -203,27 +210,27 @@ if ($sellerScreen==='kunstenaar') {
 }
 ?>
 <div class="dashboard-modern seller-manager">
-  <div class="dashboard-scope" aria-label="Hoofdfilter voor het volledige <?=e($sellerScreen==='kunstenaar'?'kunstenaarsoverzicht':'verkopersoverzicht')?>">
+  <div class="dashboard-scope" data-dashboard-filter-part="scope" aria-label="Hoofdfilter voor het volledige <?=e($sellerScreen==='kunstenaar'?'kunstenaarsoverzicht':'verkopersoverzicht')?>">
     <div class="dashboard-scope-heading"><strong>Filter het volledige overzicht</strong></div>
     <div class="dashboard-scope-options" role="group" aria-label="Welke <?=e($sellerScreen==='kunstenaar'?'kunstenaars':'verkopers')?> tonen?">
       <a class="dashboard-stat dashboard-scope-option <?=!$showRefused&&!$mine?'is-selected':''?>" href="<?=e(url($screenUrl,$scopeParams))?>" <?=!$showRefused&&!$mine?'aria-current="page"':''?>><span class="dashboard-icon" aria-hidden="true">◇</span><span><strong>Alle <?=$sellerScreen==='kunstenaar'?'kunstenaars':'verkopers'?></strong><small>Van alle medewerkers</small></span><span class="dashboard-scope-check" aria-hidden="true"><?=!$showRefused&&!$mine?'✓':''?></span></a>
       <a class="dashboard-stat dashboard-scope-option <?=!$showRefused&&$mine?'is-selected':''?>" href="<?=e(url($screenUrl,$myParams))?>" <?=!$showRefused&&$mine?'aria-current="page"':''?>><span class="dashboard-icon" aria-hidden="true">◉</span><span><strong>Mijn <?=$sellerScreen==='kunstenaar'?'kunstenaars':'verkopers'?></strong><small>Alleen door mij aangemaakt</small></span><span class="dashboard-scope-check" aria-hidden="true"><?=!$showRefused&&$mine?'✓':''?></span></a>
     </div>
   </div>
-  <div class="dashboard-stats seller-dashboard-stats" aria-label="Statistieken <?=$sellerScreen==='kunstenaar'?'kunstenaars':'verkopers'?>">
-    <a class="dashboard-stat" href="<?=e(url($screenUrl,$mine?['mine'=>'1']:[]))?>"><span class="dashboard-icon" aria-hidden="true">◇</span><div><small>TOTAAL</small><div><strong><?=$stats['total']?></strong> <?=$sellerScreen==='kunstenaar'?'kunstenaars':'verkopers'?></div></div></a>
+  <div class="dashboard-stats seller-dashboard-stats" data-dashboard-filter-part="stats" aria-label="Statistieken <?=$sellerScreen==='kunstenaar'?'kunstenaars':'verkopers'?>">
+    <a class="dashboard-stat" href="<?=e(url($screenUrl,$mine?['mine'=>'1']:[]))?>" <?=$activeTile==='total'?'aria-current="page"':''?>><span class="dashboard-icon" aria-hidden="true">◇</span><div><small>TOTAAL</small><div><strong><?=$stats['total']?></strong> <?=$sellerScreen==='kunstenaar'?'kunstenaars':'verkopers'?></div></div></a>
     <?php if ($sellerScreen==='kunstenaar'): ?>
-      <a class="dashboard-stat" href="<?=e(seller_dashboard_url(['status'=>'new']))?>"><span class="dashboard-icon" aria-hidden="true">✦</span><div><small>NIEUW</small><div><strong><?=$stats['new']?></strong> kunstenaars</div></div></a>
-      <a class="dashboard-stat" href="<?=e(seller_dashboard_url(['status'=>'published']))?>"><span class="dashboard-icon" aria-hidden="true">◉</span><div><small>GEPUBLICEERD</small><div><strong><?=$stats['published']?></strong> kunstenaars</div></div></a>
-      <a class="dashboard-stat" href="<?=e(seller_dashboard_url(['status'=>'unpublished']))?>"><span class="dashboard-icon" aria-hidden="true">◎</span><div><small>NIET GEPUBLICEERD</small><div><strong><?=$stats['unpublished']?></strong> kunstenaars</div></div></a>
-      <a class="dashboard-stat" href="<?=e(url($screenUrl,['status'=>'refused']))?>" <?=$showRefused?'aria-current="page"':''?>><span class="dashboard-icon" aria-hidden="true">×</span><div><small>GEWEIGERD</small><div><strong><?=$stats['refused']?></strong> kunstenaars</div></div></a>
-      <a class="dashboard-stat" href="<?=e(seller_dashboard_url(['readiness'=>'no_portrait']))?>"><span class="dashboard-icon" aria-hidden="true">▧</span><div><small>ZONDER PORTRET</small><div><strong><?=$stats['no_portrait']?></strong> kunstenaars</div></div></a>
-      <a class="dashboard-stat" href="<?=e(seller_dashboard_url(['tile'=>'incomplete']))?>"><span class="dashboard-icon" aria-hidden="true">!</span><div><small>PROFIEL ONVOLLEDIG</small><div><strong><?=$stats['incomplete']?></strong> kunstenaars</div></div></a>
+      <a class="dashboard-stat" href="<?=e(seller_dashboard_url(['status'=>'new']))?>" <?=$activeTile==='new'?'aria-current="page"':''?>><span class="dashboard-icon" aria-hidden="true">✦</span><div><small>NIEUW</small><div><strong><?=$stats['new']?></strong> kunstenaars</div></div></a>
+      <a class="dashboard-stat" href="<?=e(seller_dashboard_url(['status'=>'published']))?>" <?=$activeTile==='published'?'aria-current="page"':''?>><span class="dashboard-icon" aria-hidden="true">◉</span><div><small>GEPUBLICEERD</small><div><strong><?=$stats['published']?></strong> kunstenaars</div></div></a>
+      <a class="dashboard-stat" href="<?=e(seller_dashboard_url(['status'=>'unpublished']))?>" <?=$activeTile==='unpublished'?'aria-current="page"':''?>><span class="dashboard-icon" aria-hidden="true">◎</span><div><small>NIET GEPUBLICEERD</small><div><strong><?=$stats['unpublished']?></strong> kunstenaars</div></div></a>
+      <a class="dashboard-stat" href="<?=e(url($screenUrl,['status'=>'refused']))?>" <?=$activeTile==='refused'?'aria-current="page"':''?>><span class="dashboard-icon" aria-hidden="true">×</span><div><small>GEWEIGERD</small><div><strong><?=$stats['refused']?></strong> kunstenaars</div></div></a>
+      <a class="dashboard-stat" href="<?=e(seller_dashboard_url(['readiness'=>'no_portrait']))?>" <?=$activeTile==='no_portrait'?'aria-current="page"':''?>><span class="dashboard-icon" aria-hidden="true">▧</span><div><small>ZONDER PORTRET</small><div><strong><?=$stats['no_portrait']?></strong> kunstenaars</div></div></a>
+      <a class="dashboard-stat" href="<?=e(seller_dashboard_url(['tile'=>'incomplete']))?>" <?=$activeTile==='incomplete'?'aria-current="page"':''?>><span class="dashboard-icon" aria-hidden="true">!</span><div><small>PROFIEL ONVOLLEDIG</small><div><strong><?=$stats['incomplete']?></strong> kunstenaars</div></div></a>
     <?php else: ?>
-      <a class="dashboard-stat" href="<?=e(seller_dashboard_url(['tile'=>'with_lots']))?>"><span class="dashboard-icon" aria-hidden="true">▧</span><div><small>MET KAVELS</small><div><strong><?=$stats['with_lots']?></strong> verkopers</div></div></a>
-      <a class="dashboard-stat" href="<?=e(seller_dashboard_url(['tile'=>'without_lots']))?>"><span class="dashboard-icon" aria-hidden="true">◎</span><div><small>ZONDER KAVELS</small><div><strong><?=$stats['without_lots']?></strong> verkopers</div></div></a>
+      <a class="dashboard-stat" href="<?=e(seller_dashboard_url(['tile'=>'with_lots']))?>" <?=$activeTile==='with_lots'?'aria-current="page"':''?>><span class="dashboard-icon" aria-hidden="true">▧</span><div><small>MET KAVELS</small><div><strong><?=$stats['with_lots']?></strong> verkopers</div></div></a>
+      <a class="dashboard-stat" href="<?=e(seller_dashboard_url(['tile'=>'without_lots']))?>" <?=$activeTile==='without_lots'?'aria-current="page"':''?>><span class="dashboard-icon" aria-hidden="true">◎</span><div><small>ZONDER KAVELS</small><div><strong><?=$stats['without_lots']?></strong> verkopers</div></div></a>
     <?php endif; ?>
-    <a class="dashboard-stat" href="<?=e(seller_dashboard_url(['tile'=>'bank_missing']))?>" aria-label="<?=e(ucfirst($sellerScreen==='kunstenaar'?'kunstenaars':'verkopers').' met ontbrekende bankgegevens tonen')?>" <?=!$showRefused && $tileFilter==='bank_missing'?'aria-current="page"':''?>>
+    <a class="dashboard-stat" href="<?=e(seller_dashboard_url(['tile'=>'bank_missing']))?>" aria-label="<?=e(ucfirst($sellerScreen==='kunstenaar'?'kunstenaars':'verkopers').' met ontbrekende bankgegevens tonen')?>" <?=$activeTile==='bank_missing'?'aria-current="page"':''?>>
       <span class="dashboard-icon" aria-hidden="true">!</span><div><small>Bankgegevens missing</small><div><strong><?=$stats['bank_missing']?></strong> <?=$sellerScreen==='kunstenaar'?'kunstenaars':'verkopers'?></div></div>
     </a>
   </div>
@@ -237,7 +244,7 @@ if ($sellerScreen==='kunstenaar') {
       </div>
       <a class="primary" href="<?=e(url($editorUrl))?>">+ Nieuwe <?=e($screenSingular)?></a>
     </div>
-    <form class="dashboard-filters seller-filters <?=$sellerScreen==='kunstenaar'?'':'seller-filters-private'?>" method="get" role="search">
+    <form class="dashboard-filters seller-filters <?=$sellerScreen==='kunstenaar'?'':'seller-filters-private'?>" method="get" role="search" data-dashboard-filters>
       <label class="dashboard-search"><span class="sr-only">Zoek verkoper of kunstenaarsnaam</span><input type="search" name="q" placeholder="Zoek naam of kunstenaarsnaam…" value="<?=e($search)?>"></label>
       <?php if($sellerScreen==='kunstenaar'): ?>
       <label><span class="sr-only">Herkomst kunstenaar</span><select name="source" aria-label="Herkomst kunstenaar">
@@ -250,8 +257,9 @@ if ($sellerScreen==='kunstenaar') {
       <?php if ($mine): ?><input type="hidden" name="mine" value="1"><?php endif; ?>
       <?php if ($tileFilter!==''): ?><input type="hidden" name="tile" value="<?=e($tileFilter)?>"><?php endif; ?>
       <label><span class="sr-only">Aantal verkopers per pagina</span><select name="per_page" aria-label="Verkopers per pagina"><?php foreach([20,50,100] as $limit): ?><option value="<?=$limit?>" <?=$perPage===$limit?'selected':''?>><?=$limit?> per pagina</option><?php endforeach; ?></select></label>
-      <button class="primary" type="submit">Zoeken</button>
+      <noscript><button class="primary" type="submit">Zoeken</button></noscript>
     </form>
+    <p class="sr-only" role="status" data-dashboard-filter-status></p>
   </section>
   <?php foreach ([$sellerScreen=>($sellerScreen==='kunstenaar'?'Kunstenaars':'Particuliere verkopers')] as $groupType=>$groupLabel): ?>
     <?php
@@ -261,9 +269,9 @@ if ($sellerScreen==='kunstenaar') {
       $groupPage=max(1,min($groupPages,(int)($_GET['pagina_'.$groupType]??1)));
       $groupRows=array_slice($allGroupRows,($groupPage-1)*$perPage,$perPage);
     ?>
-  <section class="dashboard-panel" aria-labelledby="seller-list-<?=e($groupType)?>-heading">
+  <section class="dashboard-panel" data-dashboard-filter-part="list" aria-labelledby="seller-list-<?=e($groupType)?>-heading">
     <div class="dashboard-panel-heading">
-      <div><h2 id="seller-list-<?=e($groupType)?>-heading"><?=e(implode(' · ',[$groupLabel,...$activeArtistFilters]))?></h2><p><?=$groupTotal?> resultaten</p></div>
+      <div><h2 id="seller-list-<?=e($groupType)?>-heading"><?=e(implode(' · ',[$groupLabel,...$activeArtistFilters]))?></h2><p data-dashboard-result-count><?=$groupTotal?> resultaten</p></div>
     </div>
     <div class="dashboard-table-scroll">
       <table class="dashboard-table seller-table">
@@ -370,7 +378,7 @@ if ($sellerScreen==='kunstenaar') {
 (() => {
   const statusLabels={new:'Nieuw',published:'Gepubliceerd',unpublished:'Niet gepubliceerd'};
   const statusClasses={new:'is-new',published:'is-published',unpublished:'is-unpublished'};
-  document.querySelectorAll('form.seller-status-form').forEach(form => {
+  const bindStatusForms = () => document.querySelectorAll('form.seller-status-form').forEach(form => {
     const select=form.querySelector('select[name="artist_status"]');
     if (!select) return;
     select.dataset.savedValue=select.value;
@@ -423,6 +431,9 @@ if ($sellerScreen==='kunstenaar') {
       }
     });
   });
+  bindStatusForms();
+  document.addEventListener('dashboard:filtered', bindStatusForms);
 })();
 </script>
+<script src="<?=e(url('admin/dashboard-filters.js'))?>" defer></script>
 <?php admin_bottom(); ?>

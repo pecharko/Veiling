@@ -189,6 +189,8 @@ hr {border:0;border-top:1px solid var(--line);margin:24px 0}
 .dashboard-stats .dashboard-stat{color:inherit;text-decoration:none;cursor:pointer;transition:border-color .15s ease,box-shadow .15s ease,transform .15s ease}
 .dashboard-stats .dashboard-stat:hover{border-color:#ad8090;box-shadow:0 10px 30px rgba(78,32,35,.11);transform:translateY(-2px)}
 .dashboard-stats .dashboard-stat:focus-visible{outline:3px solid #850015;outline-offset:3px}
+.dashboard-stats .dashboard-stat[aria-current="page"]{position:relative;padding-inline-end:26px;border-color:#29473e;box-shadow:inset 0 0 0 1px #29473e;background:#e7f2e9}
+.dashboard-stats .dashboard-stat[aria-current="page"]::after{content:"✓" / "";display:grid;place-items:center;position:absolute;top:6px;right:6px;width:16px;height:16px;border-radius:50%;background:#29473e;color:#fff;font-size:11px}
 .dashboard-stats .dashboard-stat-extra{grid-column:1 / -1;min-height:96px}
 :is(.dashboard-lot-stats,.seller-dashboard-stats) .dashboard-stat{min-height:63px;padding:6px 8px;gap:7px;font-size:13px;line-height:1.2;overflow-wrap:anywhere;container-type:inline-size}
 .dashboard-lot-stats .dashboard-stat-extra{min-height:51px}
@@ -506,7 +508,6 @@ hr {border:0;border-top:1px solid var(--line);margin:24px 0}
 a.dashboard-bank-missing:hover{background:#f9d3d3;color:#801515}
 a.dashboard-bank-missing:focus-visible{outline:2px solid #9b1c1c;outline-offset:2px}
 #verkoper-bankgegevens{scroll-margin-top:110px}
-.dashboard-lot-stats .dashboard-stat[aria-current="page"]{border-color:var(--wine);background:#fdf0ef}
 
 .seller-readiness.artist-origin-internal { background:#edf0ef; color:#414b48 }
 .seller-readiness.artist-origin-external { background:#e1efff; color:#184974 }
