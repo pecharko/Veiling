@@ -211,7 +211,7 @@ if ($sellerScreen==='kunstenaar') {
     </div>
   </div>
   <div class="dashboard-stats seller-dashboard-stats" aria-label="Statistieken <?=$sellerScreen==='kunstenaar'?'kunstenaars':'verkopers'?>">
-    <a class="dashboard-stat" href="<?=e(seller_dashboard_url())?>"><span class="dashboard-icon" aria-hidden="true">◇</span><div><small>TOTAAL</small><div><strong><?=$stats['total']?></strong> <?=$sellerScreen==='kunstenaar'?'kunstenaars':'verkopers'?></div></div></a>
+    <a class="dashboard-stat" href="<?=e(url($screenUrl,$mine?['mine'=>'1']:[]))?>"><span class="dashboard-icon" aria-hidden="true">◇</span><div><small>TOTAAL</small><div><strong><?=$stats['total']?></strong> <?=$sellerScreen==='kunstenaar'?'kunstenaars':'verkopers'?></div></div></a>
     <?php if ($sellerScreen==='kunstenaar'): ?>
       <a class="dashboard-stat" href="<?=e(seller_dashboard_url(['status'=>'new']))?>"><span class="dashboard-icon" aria-hidden="true">✦</span><div><small>NIEUW</small><div><strong><?=$stats['new']?></strong> kunstenaars</div></div></a>
       <a class="dashboard-stat" href="<?=e(seller_dashboard_url(['status'=>'published']))?>"><span class="dashboard-icon" aria-hidden="true">◉</span><div><small>GEPUBLICEERD</small><div><strong><?=$stats['published']?></strong> kunstenaars</div></div></a>
@@ -249,7 +249,7 @@ if ($sellerScreen==='kunstenaar') {
           <option value="<?=e($value)?>" <?=$filterSource===$value?'selected':''?>><?=e($label)?></option>
         <?php endforeach; ?>
       </select></label>
-      <label><span class="sr-only">Publicatiestatus kunstenaars</span><select name="status" aria-label="Publicatiestatus kunstenaars"><option value="">Alle kunstenaarsstatussen</option><?php foreach ($statusLabels as $statusKey=>$label): ?><option value="<?=e($statusKey)?>" <?=$filterStatus===$statusKey?'selected':''?>><?=e($label)?></option><?php endforeach; ?></select></label>
+      <?php if ($filterStatus!==''): ?><input type="hidden" name="status" value="<?=e($filterStatus)?>"><?php endif; ?>
       <label><span class="sr-only">Klaar om te publiceren</span><select name="readiness" aria-label="Klaar om te publiceren"><option value="">Alle gereedheidsniveaus</option><option value="no_portrait" <?=$filterReadiness==='no_portrait'?'selected':''?>>Rood – geen portret</option><option value="missing_text" <?=$filterReadiness==='missing_text'?'selected':''?>>Oranje – tekst ontbreekt</option><option value="texts_ready" <?=$filterReadiness==='texts_ready'?'selected':''?>>Lichtgroen – teksten compleet</option><option value="complete" <?=$filterReadiness==='complete'?'selected':''?>>Donkergroen – profiel compleet</option></select></label><?php endif; ?>
       <?php if ($mine): ?><input type="hidden" name="mine" value="1"><?php endif; ?>
       <?php if ($tileFilter!==''): ?><input type="hidden" name="tile" value="<?=e($tileFilter)?>"><?php endif; ?>
