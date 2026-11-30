@@ -155,7 +155,7 @@ function require_auth(bool $touchActivity = true): void {
     $allowed = ['index.php', 'kavel.php', 'verkopers.php', 'verkoper.php', 'kunstenaars.php', 'kunstenaar-bewerken.php', 'seller-search.php', 'veiling-organisatie.php', 'rollen.php', 'mail-ongelezen.php', 'sessie-verlengen.php', 'logout.php'];
     // The original administrator or veilingmeester can always restore their role.
     if (admin_role_switch_targets(stored_admin_role()) !== []) $allowed[] = 'rol-wissel.php';
-    if ($role === 'veilingmeester') $allowed[] = 'categorieen.php';
+    if ($role === 'veilingmeester') array_push($allowed, 'categorieen.php', 'kunstenaarsmails.php');
     if (!in_array($page, $allowed, true)) {
       http_response_code(403);
       exit('Geen toegang tot dit beheeronderdeel.');

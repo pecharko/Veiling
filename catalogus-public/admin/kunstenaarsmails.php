@@ -4,14 +4,20 @@ require dirname(__DIR__, 2) . '/private/bootstrap.php';
 require_once dirname(__DIR__, 2) . '/private/catalog_mutex.php';
 require_once dirname(__DIR__, 2) . '/private/lot_sellers.php';
 require_auth();
-if (effective_admin_role() !== 'administrator') {
+$role = effective_admin_role();
+if (!seller_can_publish_artist($role)) {
   http_response_code(403);
-  exit('Alleen administrators hebben toegang tot de kunstenaarsmails.');
+  exit('Alleen administrators en veilingmeesters hebben toegang tot de kunstenaarsmails.');
 }
+$canRemoveMail = $role === 'administrator';
 header('Cache-Control: no-store, private');
 
 $pdo = db();
 if (is_post()) {
+  if (!$canRemoveMail) {
+    http_response_code(403);
+    exit('Alleen administrators mogen mails uit de wachtrij verwijderen.');
+  }
   check_csrf();
   $queueId = filter_var($_POST['queue_id'] ?? '', FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
   if ($queueId === false) {
@@ -43,7 +49,11 @@ $kindLabel = static fn(array $row): string => match ($row['mail_kind'] ?? null) 
 
 admin_top('Kunstenaarsmails');
 ?>
-<p><a class="secondary" href="<?=e(url('admin/instellingen.php'))?>">← Terug naar Veilinginfo</a></p>
+<?php if ($role === 'administrator'): ?>
+  <p><a class="secondary" href="<?=e(url('admin/instellingen.php'))?>">← Terug naar Veilinginfo</a></p>
+<?php else: ?>
+  <p><a class="secondary" href="<?=e(url('admin/kunstenaars.php'))?>">← Terug naar kunstenaars</a></p>
+<?php endif; ?>
 <div class="dashboard-modern">
   <section class="dashboard-panel" aria-labelledby="artist-mail-queue">
     <h2 id="artist-mail-queue">Wachtrij</h2>
@@ -51,7 +61,7 @@ admin_top('Kunstenaarsmails');
     <?php if ($pending): ?>
       <div class="dashboard-table-scroll">
         <table class="dashboard-table">
-          <thead><tr><th scope="col">Kunstenaar</th><th scope="col">E-mailadres</th><th scope="col">Melding</th><th scope="col">Actie</th></tr></thead>
+          <thead><tr><th scope="col">Kunstenaar</th><th scope="col">E-mailadres</th><th scope="col">Melding</th><?php if ($canRemoveMail): ?><th scope="col">Actie</th><?php endif; ?></tr></thead>
           <tbody>
             <?php foreach ($pending as $mail): ?>
               <tr>
@@ -62,13 +72,15 @@ admin_top('Kunstenaarsmails');
                     <br><small>Geen akkoord voor verzending</small>
                   <?php endif; ?>
                 </td>
-                <td>
-                  <form method="post" onsubmit="return confirm('Deze mail uit de wachtrij verwijderen?');">
-                    <?=csrf_field()?>
-                    <input type="hidden" name="queue_id" value="<?=(int)$mail['id']?>">
-                    <button class="secondary" type="submit" aria-label="<?=e('Verwijder mail voor '.$mail['artist_name'])?>">Verwijderen</button>
-                  </form>
-                </td>
+                <?php if ($canRemoveMail): ?>
+                  <td>
+                    <form method="post" onsubmit="return confirm('Deze mail uit de wachtrij verwijderen?');">
+                      <?=csrf_field()?>
+                      <input type="hidden" name="queue_id" value="<?=(int)$mail['id']?>">
+                      <button class="secondary" type="submit" aria-label="<?=e('Verwijder mail voor '.$mail['artist_name'])?>">Verwijderen</button>
+                    </form>
+                  </td>
+                <?php endif; ?>
               </tr>
             <?php endforeach; ?>
           </tbody>

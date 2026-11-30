@@ -231,7 +231,14 @@ if ($sellerScreen==='kunstenaar') {
   <?php if ($error): ?><div class="alert error" role="alert"><?=e($error)?></div><?php endif; ?>
   <section class="dashboard-panel" aria-labelledby="seller-filter-heading">
     <div class="dashboard-panel-heading">
-      <div><h2 id="seller-filter-heading"><?=e($screenTitle)?></h2><p>Zoek binnen <?=e($sellerScreen==='kunstenaar'?'kunstenaars':'particuliere verkopers')?>.</p></div>
+      <div>
+        <h2 id="seller-filter-heading"><?=e($screenTitle)?></h2>
+        <p>Zoek binnen <?=e($sellerScreen==='kunstenaar'?'kunstenaars':'particuliere verkopers')?>.
+          <?php if ($sellerScreen==='kunstenaar' && seller_can_publish_artist(effective_admin_role())): ?>
+            <br><a href="<?=e(url('admin/kunstenaarsmails.php'))?>">Kunstenaarsmails</a>
+          <?php endif; ?>
+        </p>
+      </div>
       <a class="primary" href="<?=e(url($editorUrl))?>">+ Nieuwe <?=e($screenSingular)?></a>
     </div>
     <form class="dashboard-filters seller-filters <?=$sellerScreen==='kunstenaar'?'':'seller-filters-private'?>" method="get" role="search">
