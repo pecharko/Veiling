@@ -233,11 +233,7 @@ if ($sellerScreen==='kunstenaar') {
     <div class="dashboard-panel-heading">
       <div>
         <h2 id="seller-filter-heading"><?=e($screenTitle)?></h2>
-        <p>Zoek binnen <?=e($sellerScreen==='kunstenaar'?'kunstenaars':'particuliere verkopers')?>.
-          <?php if ($sellerScreen==='kunstenaar' && seller_can_publish_artist(effective_admin_role())): ?>
-            <br><a href="<?=e(url('admin/kunstenaarsmails.php'))?>">Kunstenaarsmails</a>
-          <?php endif; ?>
-        </p>
+        <p>Zoek binnen <?=e($sellerScreen==='kunstenaar'?'kunstenaars':'particuliere verkopers')?>.</p>
       </div>
       <a class="primary" href="<?=e(url($editorUrl))?>">+ Nieuwe <?=e($screenSingular)?></a>
     </div>
@@ -365,6 +361,9 @@ if ($sellerScreen==='kunstenaar') {
     </nav>
   </section>
   <?php endforeach; ?>
+  <?php if ($sellerScreen==='kunstenaar' && seller_can_publish_artist(effective_admin_role())): ?>
+    <p class="seller-mail-link"><a class="secondary" href="<?=e(url('admin/kunstenaarsmails.php'))?>">Kunstenaarsmails</a></p>
+  <?php endif; ?>
 
 </div>
 <script>
