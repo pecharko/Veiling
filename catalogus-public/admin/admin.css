@@ -192,6 +192,10 @@ hr {border:0;border-top:1px solid var(--line);margin:24px 0}
 .dashboard-stats .dashboard-stat:focus-visible{outline:3px solid #850015;outline-offset:3px}
 .dashboard-stats .dashboard-stat[aria-current="page"]{position:relative;padding-inline-end:26px;border-color:#29473e;box-shadow:inset 0 0 0 1px #29473e;background:#e7f2e9}
 .dashboard-stats .dashboard-stat[aria-current="page"]::after{content:"✓" / "";display:grid;place-items:center;position:absolute;top:6px;right:6px;width:16px;height:16px;border-radius:50%;background:#29473e;color:#fff;font-size:11px}
+.dashboard-lot-stats .dashboard-stat.is-warning{background:#fff3e6}
+.dashboard-lot-stats .dashboard-stat.is-warning:not([aria-current]){border-color:#eac8a6}
+.dashboard-lot-stats .dashboard-stat.is-warning strong{color:#884717}
+.dashboard-lot-stats .dashboard-stat.is-warning .dashboard-icon{background:#fbe3cc;color:#884717}
 :is(.dashboard-lot-stats,.seller-dashboard-stats) .dashboard-stat{min-height:63px;padding:6px 8px;gap:7px;font-size:13px;line-height:1.2;overflow-wrap:anywhere;container-type:inline-size}
 :is(.dashboard-lot-stats,.seller-dashboard-stats) .dashboard-stat strong{font-size:22px;line-height:1.15}
 :is(.dashboard-lot-stats,.seller-dashboard-stats) .dashboard-icon{flex-basis:26px;height:26px;font-size:16px}
