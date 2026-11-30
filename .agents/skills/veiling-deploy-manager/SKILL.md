@@ -66,10 +66,16 @@ Lees bij latere fase-C-vragen **`references/phase-c-acceptatie-en-ambigue-write.
 4. **Vraag één afzonderlijke productieautorisatie.** Toon release-ID, exacte actuele `main`-SHA, manifest, runtimepaden met bron- en remote-hashes, pre-write driftcheck, back-up/rollback en readback. Respecteer een opdracht om alleen voor te bereiden of nog niet uit te rollen. Vraag alleen het nog ontbrekende besluit.
 5. **Start en verifieer de reeds geautoriseerde uitrol.** Controleer `main` en manifest opnieuw. Gebruik eenmaal de bestaande gated workflow via een bevoegd middel, bijvoorbeeld GitHub CLI wanneer beschikbaar, of de bestaande issuecommentcontroller met bewezen eigenaar-issue, label en eigenaarcomment. Geef alleen bij ontbrekende dispatchmogelijkheden één Actions-link met exact release-ID en `DEPLOY-<id>-<main-sha>`. Stop bij SHA- of remote-drift. Bij een ambigue write: geen retry, verifieer de server- en GitHub-eindtoestand read-only. Controleer na dispatch de exacte run, driftcheck, back-up, rollback-artefact en per-file readback. Onderscheid uploader-readback, onafhankelijke technische bewijscontrole en functionele browseracceptatie. Vraag functionele acceptatie alleen als die nog ontbreekt.
 
+## Vaste lokale Veiling-preview
+
+- Gebruik voor alle lokale Veiling-aanpassingen de worktree die de Docker-webcontainer op [poort 18083](http://127.0.0.1:18083) naar `/app` mount. Werk en test daar op een geïsoleerde ontwikkelbranch. Geef voor browserreview altijd de link op poort 18083.
+- Controleer vóór de eerste edit welke container poort 18083 aanbiedt, wat de bron van zijn `/app`-mount is en welke branch en wijzigingen daar staan. Bewaar bestaand werk vóór je van branch wisselt. Gebruik bij wissels dezelfde previewworktree en behoud de lokale fixturegegevens.
+- Herstel een gestopte of verkeerd gekoppelde preview op poort 18083 met de bestaande lokale Docker-configuratie en uitsluitend fictieve gegevens. Gebruik bij een ontbrekende configuratie de repositoryhandleiding als basis met een poortoverride voor 18083. Open voor Veiling-ontwikkeling geen tweede preview op een andere poort. Afzonderlijke CI en geïsoleerde tests zonder extra browserpreview blijven mogelijk.
+
 ## Lokale testomgeving na een geslaagde website-uitrol
 
 - Vraag in de eindmelding van een technisch geverifieerde website-uitrol één keer: **“Wil je dat ik de lokale testomgeving synchroniseer met deze release?”** Zet de vraag bij de uitrolbevestiging en de eventueel nog ontbrekende browseracceptatie. Sla de vraag over als de gebruiker synchronisatie al heeft gevraagd, afgewezen of als de preview al op de uitrolcommit staat. Stel ze niet bij een mislukte, ambigue of teruggedraaide uitrol.
-- Synchroniseer alleen op verzoek. Gebruik de geverifieerde uitrolcommit als bron voor een aparte preview-worktree met fictieve data. Laat de huidige werkbranch en lokale wijzigingen intact. Controleer de preview-worktree en Docker-mount met `sh scripts/preview diagnose` waar die workflow van toepassing is. Rapporteer de werkelijke bron-SHA en lokale URL zodra de preview werkt. Volg [de lokale previewwerkwijze](../../../docs/local-ui-preview.md).
+- Synchroniseer alleen op verzoek. Zet de bestaande previewworktree op poort 18083 op de geverifieerde uitrolcommit en behoud lokale wijzigingen en fictieve gegevens. Controleer de werkelijke Docker-mount en bevestig de bron-SHA en lokale URL zodra de preview werkt. Gebruik [de lokale previewwerkwijze](../../../docs/local-ui-preview.md) met poort 18083.
 
 ## Herinnering aan oudere lokale ontwikkelbranches
 

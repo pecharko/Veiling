@@ -6,7 +6,7 @@ Versie: 31 oktober 2026. Deze instructies benutten bestaande mogelijkheden. Ze i
 
 1. Werk rechtstreeks in de actieve Codex-omgeving als die beschikbaar is. Start geen duplicaattaak en beweer niet dat een tool Codex gestart heeft zonder echte startbevestiging.
 2. Lees de actuele AGENTS.md, gitstatus, main, de gevraagde issue/PR, relevante bron/tests en open PRs met overlap. Gebruik de GitHub-connector voor actuele remote feiten. Gebruik lokale tools voor zoeken, editen, uitvoeren en vergelijking. Als een connector de nodige bewerking ondersteunt, verkies die voor GitHub-bewerkingen.
-3. Gebruik een geïsoleerde developmentbranch of worktree; niet main, een releasebranch of een Phase-C-sandbox. Behoud bestaande lokale wijzigingen. Synchroniseer met main zonder ongevraagde force-push of verlies van geschiedenis; nieuwe main is pas een conflict na controle van paden en ancestry.
+3. Gebruik een geïsoleerde ontwikkelbranch in de worktree achter preview 18083. Behoud bestaande lokale wijzigingen en de fictieve previewgegevens. Controleer de Docker-mount vóór de eerste edit. Synchroniseer met main met behoud van geschiedenis en controleer padoverlap en ancestry.
 4. Leg de gebruikerswens vast als concrete eindfunctionaliteit met acceptatiecriteria. Maak onderscheid tussen ontwikkelvoltooiing, mergebesluit, read-only releasevoorbereiding en afzonderlijke productieactivering. Een fase-indeling is planning, geen extra toestemmingsgrens.
 5. Vraag ontbrekende productkeuzes vroeg en alleen wanneer bron/context ze niet oplossen. Ga door met onafhankelijke onderdelen. Hergebruik eerder gegeven besluiten, bijvoorbeeld de keuze over oude snapshots, en eerdere exact geldige autorisaties.
 
