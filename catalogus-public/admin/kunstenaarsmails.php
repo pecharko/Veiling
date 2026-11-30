@@ -100,5 +100,19 @@ admin_top('Kunstenaarsmails');
       <p>Er zijn nog geen verzonden mails geregistreerd.</p>
     <?php endif; ?>
   </section>
+  <section class="dashboard-panel" aria-labelledby="artist-mail-help">
+    <h2 id="artist-mail-help">Wanneer krijgt een kunstenaar een mail?</h2>
+    <dl>
+      <dt><strong>Ontvangstbevestiging</strong></dt>
+      <dd>Automatisch na een geslaagde inzending van het kunstenaarsformulier, ongeacht de publicatie- of mailinstellingen.</dd>
+      <dt><strong>Publicatie</strong></dt>
+      <dd>Als een profiel wordt gepubliceerd. Bij het aanzetten van het kunstenaarsoverzicht kun je ook kiezen om de al gepubliceerde kunstenaars te mailen.</dd>
+      <dt><strong>Pagina bijgewerkt</strong></dt>
+      <dd>Als de publieke tekst, links of foto’s van een gepubliceerd profiel wijzigen en de medewerker <strong>Mail de kunstenaar over deze wijziging</strong> aanvinkt.</dd>
+      <dt><strong>Weigering</strong></dt>
+      <dd>Als een veilingmeester of administrator een externe inzending weigert en ervoor kiest om de kunstenaar te verwittigen.</dd>
+    </dl>
+    <p>Publicatie- en updatemails vertrekken pas als de website online staat, het kunstenaarsoverzicht zichtbaar is en de mailschakelaar aanstaat.</p>
+  </section>
 </div>
 <?php admin_bottom(); ?>

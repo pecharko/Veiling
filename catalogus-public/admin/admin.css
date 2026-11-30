@@ -190,6 +190,11 @@ hr {border:0;border-top:1px solid var(--line);margin:24px 0}
 .dashboard-stats .dashboard-stat:hover{border-color:#ad8090;box-shadow:0 10px 30px rgba(78,32,35,.11);transform:translateY(-2px)}
 .dashboard-stats .dashboard-stat:focus-visible{outline:3px solid #850015;outline-offset:3px}
 .dashboard-stats .dashboard-stat-extra{grid-column:1 / -1;min-height:96px}
+:is(.dashboard-lot-stats,.seller-dashboard-stats) .dashboard-stat{min-height:63px;padding:6px 12px;gap:10px;line-height:1.2}
+:is(.dashboard-lot-stats,.seller-dashboard-stats) .dashboard-stat-extra{min-height:51px}
+:is(.dashboard-lot-stats,.seller-dashboard-stats) .dashboard-stat strong{font-size:22px;line-height:1.15}
+:is(.dashboard-lot-stats,.seller-dashboard-stats) .dashboard-icon{flex-basis:32px;height:32px;font-size:18px}
+@media(max-width:650px){:is(.dashboard-lot-stats,.seller-dashboard-stats) .dashboard-stat{min-height:48px;padding-block:4px}}
 @media(prefers-reduced-motion:reduce){.dashboard-stats .dashboard-stat{transition:none}.dashboard-stats .dashboard-stat:hover{transform:none}}
 
 /* Active session role is displayed consistently for every admin role. */
