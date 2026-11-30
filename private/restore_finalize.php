@@ -86,6 +86,7 @@ function recovery_finalize_safety(string $name, array $journal): array {
     $sha = hash_file('sha256', $path);
     if ($sha === false) throw new RuntimeException('Kan checksum veiligheidskopie niet lezen.');
     return ['name'=>$name, 'sha256'=>$sha, 'hashes'=>$hashes,
+        'refusals'=>recovery_refusal_index($database['tables']['artist_submission_refusals']),
         'photo_count'=>count($hashes)-1];
 }
 
@@ -109,19 +110,19 @@ function recovery_finalize_plan(PDO $pdo, string $safetyName, string $operator):
     if (!in_array($journal['phase'], ['photos_active','database_committed'], true)) {
         return $blocked('restore_phase_not_ready_for_finalization');
     }
-    // Full independent target verification; never trust journal phase as proof.
-    $diagnosis = restore_recovery_diagnose($pdo);
+    try {
+        $safety = recovery_finalize_safety($safetyName, $journal);
+    } catch (Throwable $error) {
+        return $blocked('safety_snapshot_not_verified');
+    }
+    // Verify the restored target and all refusals retained from before the restore.
+    $diagnosis = restore_recovery_diagnose($pdo,$safety['refusals']);
     if ($diagnosis['status'] !== 'target_verified_pending_review' ||
         $diagnosis['maintenance_must_remain'] !== true ||
         $diagnosis['database_matches_target'] !== true ||
         $diagnosis['active_photos_match_target'] !== true ||
         $diagnosis['archive_photo_hashes_verified'] !== true) {
         return $blocked('target_not_independently_verified');
-    }
-    try {
-        $safety = recovery_finalize_safety($safetyName, $journal);
-    } catch (Throwable $error) {
-        return $blocked('safety_snapshot_not_verified');
     }
     $parent = dirname(snap_uploads());
     $oldPath = $parent . '/' . $journal['old_uploads'];
@@ -262,15 +263,18 @@ function recovery_finalize_approved(
             // A crash here keeps the restore journal and maintenance ACTIVE.
         }
         // Check private evidence is complete, including its photo hashes.
+        $safety = recovery_finalize_safety($safetyName,$journal);
+        if (!hash_equals($plan['safety_sha256'],$safety['sha256'])) {
+            throw new RuntimeException('Veiligheidskopie gewijzigd; onderhoud blijft actief.');
+        }
         if (is_dir($savedPath)) {
-            $safety = recovery_finalize_safety($safetyName,$journal);
             $matches = recovery_compare_photos($savedPath,$safety['hashes']);
             if (!$matches['matches_target']) {
                 throw new RuntimeException('Veiligheidskopie en privéfotobewijs komen niet overeen.');
             }
         }
         // Re-check the target state AFTER preserving the old photo evidence.
-        $diagnosis = restore_recovery_diagnose($pdo);
+        $diagnosis = restore_recovery_diagnose($pdo,$safety['refusals']);
         if ($diagnosis['status'] !== 'target_verified_pending_review' ||
             !$diagnosis['database_matches_target'] ||
             !$diagnosis['active_photos_match_target']) {

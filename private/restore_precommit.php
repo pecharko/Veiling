@@ -83,7 +83,7 @@ function recovery_precommit_plan(PDO $pdo, string $safetyName, string $operator)
             }
             // The pre-restore database must match in its ENTIRETY, not only
             // one representative row or journal phase.
-            $dbOld = recovery_compare_database($pdo, $safetyDb);
+            $dbOld = recovery_compare_database($pdo, $safetyDb, allowAdditionalRefusals: false);
             if (!$dbOld['matches_target']) {
                 return recovery_precommit_block('database_differs_from_safety_zip');
             }
