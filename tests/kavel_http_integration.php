@@ -689,7 +689,7 @@ try {
     'Available tile links preserve creator scope and zero-count tile links are omitted');
   [$mineNoPhotoStatus, $mineNoPhotoPage] = request_page('/admin/index.php?mine=1&photos=none');
   claim($mineNoPhotoStatus===200
-      && str_contains($mineNoPhotoPage, '0 resultaten.')
+      && str_contains($mineNoPhotoPage, 'data-dashboard-result-count>0 resultaten</span>')
       && !str_contains($mineNoPhotoPage, 'Geldig fotokavel'),
     'No-photo tile shows only own unphotographed lots when global filter is on');
   [$mineSearchStatus, $mineSearchPage] = request_page('/admin/index.php?mine=1&q=Geldig');
