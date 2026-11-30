@@ -1,0 +1,35 @@
+{
+  "schema": 1,
+  "files": [
+    {
+      "path": "catalogus-public/assets/photo-upload-tile.css",
+      "source_sha256": "34db6efffdd7910c7ebbd3711b611d48d252c61751a58853361001dcb7905b46",
+      "remote_sha256": "ABSENT"
+    },
+    {
+      "path": "catalogus-public/assets/photo-upload.js",
+      "source_sha256": "deee35cb506d1ce1a0bffaa4a0401fbd4e957c4e1c8aed318914468303c0ee38",
+      "remote_sha256": "5ffd739868ce1a53316267686d102b3aedfb60e52f7d17c990097af7c8481eca"
+    },
+    {
+      "path": "catalogus-public/assets/kunstenaarsformulier.css",
+      "source_sha256": "eb0b3889ae5be4ced3beab6d5a90bc787b6948b0cce6ca23c00c9d6231255e7a",
+      "remote_sha256": "e75fd097b83073243bce421f9ba581dc7789ea019dbc2225d7cdd2cc16b71d71"
+    },
+    {
+      "path": "catalogus-public/admin/admin.css",
+      "source_sha256": "09e167d07edaef32d7bbded7fbc9c3295ef58ccfaa50f33f6c21e5f526273b19",
+      "remote_sha256": "2061f7d407192ab4bca0091e99f32ae4f2338de2c5fbfcf67f461bf74e0cc181"
+    },
+    {
+      "path": "catalogus-public/kunstenaarsformulier.php",
+      "source_sha256": "889f015fa6d63d72edba0944dfa88cf9eb181b5cbb044c55749adb465ce33d31",
+      "remote_sha256": "7438562a70b06d86f786bfcb1ed772f32099358393ddfc01c0de3e2d4e8dddf7"
+    },
+    {
+      "path": "catalogus-public/assets/kunstenaarsformulier.js",
+      "source_sha256": "ef174ae50ef531b221069778368b9809f57d7dd5308eb72a51cc60be8a4f5061",
+      "remote_sha256": "87d0056c8ddc767ba31bf2b4051e055c3e598fbef622fac68a61901358383eb6"
+    }
+  ]
+}
