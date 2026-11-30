@@ -236,11 +236,11 @@ admin_top($editId===null?'Nieuwe '.$screenLabel:ucfirst($screenLabel).' bewerken
             <button type="submit" class="secondary">Wijzig status</button>
           </form>
           <p class="lot-editor-help">Publiceren kan alleen als de kunstenaar een opgeslagen portretfoto heeft. Bewaar nieuwe portretten eerst.</p>
-          <?php if (seller_has_lots($pdo,$editId)): ?>
+          <?php if (!empty($values['submission_hash']) && seller_has_lots($pdo,$editId)): ?>
             <p class="lot-editor-help">Ontkoppel eerst alle kavels om deze kunstenaar te weigeren.</p>
-          <?php else: ?>
+          <?php elseif (!empty($values['submission_hash'])): ?>
             <details class="artist-refusal"><summary>Weiger kunstenaar</summary><form method="post">
-              <?php $refusalId=$editId; $refusalExternal=!empty($values['submission_hash']); $refusalName=(string)$values['artist_name'];
+              <?php $refusalId=$editId; $refusalName=(string)$values['artist_name'];
               require dirname(__DIR__,2).'/private/artist_refusal_fields.php'; ?>
             </form></details>
           <?php endif; ?>

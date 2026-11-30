@@ -99,7 +99,8 @@ try {
         try { seller_set_artist_publication($pdo,$id,0,'veilingmeester',$actor); throw new RuntimeException('Refused artist reactivated'); } catch(InvalidArgumentException) {}
         expect(!seller_valid_id($pdo,$id),'Refused artist cannot be assigned to lots');
         $before=glob(sys_get_temp_dir().'/artist-preview-mail/*.eml');
-        expect(str_contains(artist_refuse($pdo,$internalId,'administrator',$actor,true,''),'Geen e-mail'),'Internal artist refused without mail');
+        try { artist_refuse($pdo,$internalId,'administrator',$actor,true,''); throw new RuntimeException('Internal artist refusal accepted'); }
+        catch(InvalidArgumentException $error) { expect(str_contains($error->getMessage(),'Alleen externe'),'Internal artist refusal blocked'); }
         expect($before===glob(sys_get_temp_dir().'/artist-preview-mail/*.eml'),'No internal refusal email');
     } finally { catalog_data_unlock($pdo); }
     try {
@@ -107,7 +108,7 @@ try {
         throw new RuntimeException('Snapshot restored a rejected submission');
     } catch (RuntimeException $error) { expect(str_contains($error->getMessage(),'geweigerde aanvraag'),'Snapshot refuses resurrection before staging'); }
     $artists=array_column(seller_list($pdo),null,'id');
-    expect((int)$artists[$id]['artist_published']===ARTIST_REFUSED && (int)$artists[$internalId]['artist_published']===ARTIST_REFUSED,'Refused artists remain visible in admin');
+    expect((int)$artists[$id]['artist_published']===ARTIST_REFUSED && (int)$artists[$internalId]['artist_published']===2,'External artist remains visible as refused; internal status stays new');
     snap_check_artist_refusals($pdo,['lot_sellers'=>[$artists[$id]],'artist_submission_refusals'=>[['submission_hash'=>$hash]]]);
     $images->execute([$id]); expect(count($images->fetchAll())===4,'Photo bytes retained privately');
     expect(request($url)[0]!==200 && request('kunstenaar.php?id='.$id)[0]===404,'Refused artist and portfolio are hidden publicly');

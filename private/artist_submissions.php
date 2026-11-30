@@ -103,14 +103,12 @@ function artist_refuse(PDO $pdo, int $id, string $role, int $actorId, bool $noti
         $select->execute([$id]);
         $row=$select->fetch();
         if (!$row) throw new InvalidArgumentException('Kunstenaar niet gevonden.');
+        if (empty($row['submission_hash'])) throw new InvalidArgumentException('Alleen externe kunstenaarsinzendingen kunnen worden geweigerd.');
         if ((int)$row['artist_published']===ARTIST_REFUSED) throw new InvalidArgumentException('Deze kunstenaar is al geweigerd.');
         if (seller_has_lots($pdo,$id)) throw new InvalidArgumentException('Deze kunstenaar is gekoppeld aan een kavel. Ontkoppel eerst alle kavels.');
-        $notify=$notify && !empty($row['submission_hash']);
         $message=trim($message);
         if ($notify && mb_strlen($message)>2000) throw new InvalidArgumentException('De e-mail mag maximaal 2.000 tekens bevatten.');
-        if ($row['submission_hash']) {
-            $pdo->prepare('INSERT INTO artist_submission_refusals (submission_hash) VALUES (?)')->execute([$row['submission_hash']]);
-        }
+        $pdo->prepare('INSERT INTO artist_submission_refusals (submission_hash) VALUES (?)')->execute([$row['submission_hash']]);
         $update=$pdo->prepare('UPDATE lot_sellers SET artist_published=?,updated_by_admin_id=?,updated_by_name=?,updated_at=UTC_TIMESTAMP() WHERE id=?');
         $update->execute([ARTIST_REFUSED,$actorId,seller_actor_name($pdo,$actorId),$id]);
         $pdo->prepare('DELETE FROM artist_publication_mail_queue WHERE seller_id=?')->execute([$id]);
