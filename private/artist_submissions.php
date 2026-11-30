@@ -87,33 +87,41 @@ function artist_submission_save(PDO $pdo, array $input, array $photos): int {
     }
 }
 
-/** Caller holds the catalog mutex. The block and removal are atomic. */
-function artist_refuse(PDO $pdo, int $id, string $role, bool $notify, string $reason): string {
+function artist_refusal_message(string $name): string {
+    return "Dag ".$name.",\n\n"
+        ."Bedankt voor je aanmelding en voor het delen van je werk. Na overleg heeft het veilingteam beslist om voor deze editie geen kunstenaarspagina voor je te publiceren.\n\n"
+        ."Heb je vragen? Mail ons gerust via veiling@41lokeren.be.\n\n"
+        ."Hartelijke groeten,\nHet veilingteam van 41 Lokeren";
+}
+
+/** Caller holds the catalog mutex for both refusal and lot assignment. */
+function artist_refuse(PDO $pdo, int $id, string $role, int $actorId, bool $notify, string $message): string {
     if (!seller_can_publish_artist($role)) throw new InvalidArgumentException('Geen rechten om een aanvraag te weigeren.');
-    if ($notify && (trim($reason)==='' || mb_strlen($reason)>2000)) throw new InvalidArgumentException('Geef een toelichting van maximaal 2.000 tekens.');
     $pdo->beginTransaction();
     try {
-        $select=$pdo->prepare('SELECT submission_hash,email,artist_published FROM lot_sellers WHERE id=? FOR UPDATE');
+        $select=$pdo->prepare("SELECT submission_hash,email,artist_name,artist_published FROM lot_sellers WHERE id=? AND seller_type='kunstenaar' FOR UPDATE");
         $select->execute([$id]);
         $row=$select->fetch();
-        if (!$row || !$row['submission_hash'] || (int)$row['artist_published']===1) throw new InvalidArgumentException('Alleen een ongepubliceerde externe aanvraag kan worden geweigerd.');
-        $linked=$pdo->prepare('SELECT 1 FROM lots WHERE seller_id=? LIMIT 1');
-        $linked->execute([$id]);
-        if ($linked->fetchColumn()) throw new InvalidArgumentException('Ontkoppel eerst de bijbehorende kavels.');
-        $images=$pdo->prepare('SELECT path FROM seller_images WHERE seller_id=?');
-        $images->execute([$id]);
-        $paths=$images->fetchAll(PDO::FETCH_COLUMN);
-        $pdo->prepare('INSERT INTO artist_submission_refusals (submission_hash) VALUES (?)')->execute([$row['submission_hash']]);
-        $pdo->prepare('DELETE FROM lot_sellers WHERE id=?')->execute([$id]);
+        if (!$row) throw new InvalidArgumentException('Kunstenaar niet gevonden.');
+        if ((int)$row['artist_published']===ARTIST_REFUSED) throw new InvalidArgumentException('Deze kunstenaar is al geweigerd.');
+        if (seller_has_lots($pdo,$id)) throw new InvalidArgumentException('Deze kunstenaar is gekoppeld aan een kavel. Ontkoppel eerst alle kavels.');
+        $notify=$notify && !empty($row['submission_hash']);
+        $message=trim($message);
+        if ($notify && mb_strlen($message)>2000) throw new InvalidArgumentException('De e-mail mag maximaal 2.000 tekens bevatten.');
+        if ($row['submission_hash']) {
+            $pdo->prepare('INSERT INTO artist_submission_refusals (submission_hash) VALUES (?)')->execute([$row['submission_hash']]);
+        }
+        $update=$pdo->prepare('UPDATE lot_sellers SET artist_published=?,updated_by_admin_id=?,updated_by_name=?,updated_at=UTC_TIMESTAMP() WHERE id=?');
+        $update->execute([ARTIST_REFUSED,$actorId,seller_actor_name($pdo,$actorId),$id]);
+        $pdo->prepare('DELETE FROM artist_publication_mail_queue WHERE seller_id=?')->execute([$id]);
         $pdo->commit();
     } catch (Throwable $error) {
         if ($pdo->inTransaction()) $pdo->rollBack();
         throw $error;
     }
-    foreach ($paths as $path) catalog_safe_unlink_photo($path,dirname(__DIR__).'/catalogus-public');
-    if (!$notify) return 'Aanvraag geweigerd. Geen e-mail verstuurd.';
+    if (!$notify) return 'Kunstenaar geweigerd. Geen e-mail verstuurd.';
     $subject='Je aanvraag voor een kunstenaarspagina bij 41 Lokeren';
-    $body="Dag,\n\nBedankt voor je inzending. We kunnen je aanvraag niet aanvaarden.\n\n".trim($reason)."\n\nHet veilingteam van 41 Lokeren";
+    $body=$message==='' ? artist_refusal_message((string)$row['artist_name']) : $message;
     if (!artist_send_submission_mail((string)$row['email'], $subject, $body, 'noreply@41lokeren.be')) {
         return 'Aanvraag geweigerd. E-mail versturen mislukt.';
     }

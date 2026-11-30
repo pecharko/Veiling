@@ -64,7 +64,7 @@ if (!str_contains($editor, '<span>Kunstenaarsnaam <span class="lot-required">*</
 }
 // Status filters apply only to artists, and type navigation has been removed.
 if (!str_contains($overview, 'name="status" aria-label="Publicatiestatus kunstenaars"')
-    || !str_contains($overview, "['unpublished'=>0,'published'=>1,'new'=>2][\$filterStatus]")
+    || !str_contains($overview, "['unpublished'=>0,'published'=>1,'new'=>2,'refused'=>ARTIST_REFUSED][\$filterStatus]")
     || !str_contains($overview, "\$row['seller_type']==='kunstenaar'")
     || !str_contains($overview, "\$row['seller_type']!==\$sellerScreen")
     || str_contains($overview, 'name="type"')) {

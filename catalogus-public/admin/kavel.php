@@ -147,7 +147,7 @@ if(is_post()){
     if ($rawSeller !== '') {
       $parsedSeller=filter_var($rawSeller,FILTER_VALIDATE_INT,['options'=>['min_range'=>1]]);
       if ($parsedSeller===false || !seller_valid_id($pdo,(int)$parsedSeller)) {
-        if ($error==='') $error='Kies een bestaande verkoper.';
+        if ($error==='') $error='Kies een beschikbare verkoper. Geweigerde kunstenaars kunnen niet aan een kavel worden gekoppeld.';
       } else $sellerId=(int)$parsedSeller;
     }
     // A form opened before the release retains its existing percentage.
@@ -336,7 +336,7 @@ $selectedSeller=null;
 $sellerBankMissing=false;
 if (filter_var($d['seller_id']??null,FILTER_VALIDATE_INT,['options'=>['min_range'=>1]])!==false) {
   try {
-    $sellerQuery=$pdo->prepare("SELECT s.id,s.name,s.artist_name,s.seller_type,s.artist_published,s.created_by_admin_id,si.path AS portrait_path FROM lot_sellers s LEFT JOIN seller_images si ON si.seller_id=s.id AND si.image_kind='portrait' AND si.slot=1 WHERE s.id=?");
+    $sellerQuery=$pdo->prepare("SELECT s.id,s.name,s.artist_name,s.seller_type,s.artist_published,s.created_by_admin_id,si.path AS portrait_path FROM lot_sellers s LEFT JOIN seller_images si ON si.seller_id=s.id AND si.image_kind='portrait' AND si.slot=1 WHERE s.id=? AND NOT (s.seller_type='kunstenaar' AND s.artist_published=3)");
     $sellerQuery->execute([(int)$d['seller_id']]);
     $selectedSeller=$sellerQuery->fetch(PDO::FETCH_ASSOC) ?: null;
     if ($selectedSeller && $error==='' && (int)($lot['seller_percentage']??0)>0) {

@@ -402,6 +402,10 @@ hr {border:0;border-top:1px solid var(--line);margin:24px 0}
 .seller-publication-status{display:inline-block;border-radius:999px;padding:5px 11px;font-size:12px;font-weight:700;white-space:nowrap}
 .seller-publication-status.is-published{background:#e4f6e9;color:#195b32}
 .seller-publication-status.is-unpublished{background:#fde9e8;color:#a12424}
+.seller-publication-status.is-refused{background:#a12424;color:#fff}
+.artist-refusal summary{color:#a12424;font-weight:700;cursor:pointer}
+.artist-refusal form{display:grid;gap:.75rem;margin-top:.75rem;width:min(24rem,65vw)}
+.artist-refusal textarea{width:100%;resize:vertical}
 .seller-publication-status.is-new{background:#e7f0ff;color:#1952a0}
 /* Artist publication readiness is a profile-completeness signal, not public visibility. */
 .seller-readiness{display:inline-block;padding:6px 10px;border-radius:999px;font-size:12px;font-weight:750;line-height:1.3;white-space:nowrap}

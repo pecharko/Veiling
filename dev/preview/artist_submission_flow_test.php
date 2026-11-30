@@ -31,6 +31,7 @@ foreach (['portrait','work1','work2','work3'] as $slot) $payload[$slot]=new CURL
 $hash=artist_submission_hash($email);
 $actor=(int)$pdo->query("SELECT id FROM admins WHERE email='ci-admin@example.invalid'")->fetchColumn();
 $internalId=null;
+$linkedLotId=null;
 try {
     catalog_data_lock($pdo);
     try {
@@ -78,23 +79,38 @@ try {
     catalog_data_lock($pdo);
     try {
         seller_set_artist_publication($pdo,$id,1,'veilingmeester',$actor);
-        try { artist_refuse($pdo,$id,'administrator',false,''); throw new RuntimeException('Published refusal accepted'); } catch(InvalidArgumentException) {}
     } finally { catalog_data_unlock($pdo); }
     expect(request($url)[0]===200 && request('kunstenaar.php?id='.$id)[0]===200,'Published via existing workflow');
     catalog_data_lock($pdo);
     try {
-        seller_set_artist_publication($pdo,$id,0,'veilingmeester',$actor);
-        try { artist_refuse($pdo,$id,'assistant',false,''); throw new RuntimeException('Assistant refusal accepted'); } catch(InvalidArgumentException) {}
-        $result=artist_refuse($pdo,$id,'veilingmeester',true,'Fictieve test van weigering.');
+        try { artist_refuse($pdo,$id,'assistant',$actor,false,''); throw new RuntimeException('Assistant refusal accepted'); } catch(InvalidArgumentException) {}
+        $pdo->prepare("INSERT INTO lots (lot_number,title,description,details,seller_id) VALUES (?,'Weigeringstest','','',?)")->execute([random_int(1000000,2000000000),$id]);
+        $linkedLotId=(int)$pdo->lastInsertId();
+        try { artist_refuse($pdo,$id,'administrator',$actor,false,''); throw new RuntimeException('Linked artist refusal accepted'); }
+        catch(InvalidArgumentException $error) { expect(str_contains($error->getMessage(),'gekoppeld aan een kavel'),'Linked artist blocked'); }
+        $pdo->prepare('DELETE FROM lots WHERE id=?')->execute([$linkedLotId]);
+        $linkedLotId=null;
+        $message="Dag Proefatelier,\n\nDit is een aangepast testbericht.";
+        $result=artist_refuse($pdo,$id,'veilingmeester',$actor,true,$message);
         expect(str_contains($result,'lokale testmailbox'),'Local refusal mail delivered');
+        $mails=array_map('file_get_contents',glob(sys_get_temp_dir().'/artist-preview-mail/*.eml') ?: []);
+        expect(count(array_filter($mails,static fn($mail)=>str_starts_with($mail,"To: ".$email."\nFrom: noreply@41lokeren.be\n") && str_ends_with($mail,$message)))===1,'Edited refusal mail sent once from noreply');
+        try { artist_refuse($pdo,$id,'veilingmeester',$actor,true,$message); throw new RuntimeException('Repeat refusal accepted'); } catch(InvalidArgumentException) {}
+        try { seller_set_artist_publication($pdo,$id,0,'veilingmeester',$actor); throw new RuntimeException('Refused artist reactivated'); } catch(InvalidArgumentException) {}
+        expect(!seller_valid_id($pdo,$id),'Refused artist cannot be assigned to lots');
+        $before=glob(sys_get_temp_dir().'/artist-preview-mail/*.eml');
+        expect(str_contains(artist_refuse($pdo,$internalId,'administrator',$actor,true,''),'Geen e-mail'),'Internal artist refused without mail');
+        expect($before===glob(sys_get_temp_dir().'/artist-preview-mail/*.eml'),'No internal refusal email');
     } finally { catalog_data_unlock($pdo); }
     try {
         snap_check_artist_refusals($pdo,['lot_sellers'=>[['submission_hash'=>$hash]],'artist_submission_refusals'=>[]]);
         throw new RuntimeException('Snapshot restored a rejected submission');
     } catch (RuntimeException $error) { expect(str_contains($error->getMessage(),'geweigerde aanvraag'),'Snapshot refuses resurrection before staging'); }
-    $images->execute([$id]); expect(!$images->fetch(),'Photo bytes deleted');
-    $remaining=array_column(seller_list($pdo),null,'id')[$internalId];
-    expect((int)$remaining['duplicate_profile']===0 && $remaining['artist_name']==='Interne test','Only the external submission was removed');
+    $artists=array_column(seller_list($pdo),null,'id');
+    expect((int)$artists[$id]['artist_published']===ARTIST_REFUSED && (int)$artists[$internalId]['artist_published']===ARTIST_REFUSED,'Refused artists remain visible in admin');
+    snap_check_artist_refusals($pdo,['lot_sellers'=>[$artists[$id]],'artist_submission_refusals'=>[['submission_hash'=>$hash]]]);
+    $images->execute([$id]); expect(count($images->fetchAll())===4,'Photo bytes retained privately');
+    expect(request($url)[0]!==200 && request('kunstenaar.php?id='.$id)[0]===404,'Refused artist and portfolio are hidden publicly');
     $payload['email']=' '.strtoupper($email).' ';
     expect(request('kunstenaarsformulier.php',$payload)[0]===409,'Refusal blocks normalized original email');
     echo "PASS four photos, private readback, publication and refusal with local mail\n";
@@ -111,11 +127,12 @@ try {
     catalog_data_lock($pdo);
     try {
         $before=glob(sys_get_temp_dir().'/artist-preview-mail/*.eml');
-        expect(str_contains(artist_refuse($pdo,$raceId,'administrator',false,''),'Geen e-mail'),'Refusal without mail');
+        expect(str_contains(artist_refuse($pdo,$raceId,'administrator',$actor,false,''),'Geen e-mail'),'Refusal without mail');
         expect($before===glob(sys_get_temp_dir().'/artist-preview-mail/*.eml'),'No message generated');
     } finally { catalog_data_unlock($pdo); }
     echo "PASS concurrent case-insensitive submissions, role checks and refusal without mail\n";
 } finally {
+    if ($linkedLotId!==null) $pdo->prepare('DELETE FROM lots WHERE id=?')->execute([$linkedLotId]);
     if ($internalId!==null) $pdo->prepare('DELETE FROM lot_sellers WHERE id=? AND email=?')->execute([$internalId,$email]);
     foreach ([$email,$raceEmail] as $testAddress) {
         $testHash=artist_submission_hash($testAddress);

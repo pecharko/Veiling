@@ -2,6 +2,7 @@
 declare(strict_types=1);
 require dirname(__DIR__,2).'/private/bootstrap.php';
 require_once dirname(__DIR__,2).'/private/lot_sellers.php';
+require_once dirname(__DIR__,2).'/private/artist_submissions.php';
 require_once dirname(__DIR__,2).'/private/seller_images.php';
 require_once dirname(__DIR__,2).'/private/catalog_mutex.php';
 require_auth();
@@ -42,7 +43,7 @@ $ajaxReply=static function(int $code,array $body): void {
 if (is_post()) {
   check_csrf();
   $action=(string)($_POST['action']??'');
-  if (!in_array($action,['save','upload-photo','delete-photo','artist-publication'],true)) { http_response_code(400); exit('Ongeldige actie.'); }
+  if (!in_array($action,['save','upload-photo','delete-photo','artist-publication','refuse'],true)) { http_response_code(400); exit('Ongeldige actie.'); }
   $rawId=$_POST['seller_id']??'';
   $postId=$rawId==='' ? null : filter_var($rawId,FILTER_VALIDATE_INT,['options'=>['min_range'=>1]]);
   if ($postId===false || $postId!==$editId) { http_response_code(400); exit('Ongeldige verkoperselectie.'); }
@@ -52,6 +53,13 @@ if (is_post()) {
   $values=array_merge($defaults,array_intersect_key($_POST,$defaults));
   try {
     catalog_lock_for_request($pdo);
+    if ($action==='refuse') {
+      if ($sellerScreen!=='kunstenaar' || $editId===null || !seller_can_publish_artist($actorRole)) {
+        http_response_code(403); exit('Geen toegang.');
+      }
+      flash(artist_refuse($pdo,$editId,$actorRole,$actorId,($_POST['notify']??'')==='1',(string)($_POST['message']??'')));
+      redirect($editorUrl,['id'=>$editId]);
+    }
     if ($action==='artist-publication') {
       if ($editId===null) throw new InvalidArgumentException('Bewaar eerst de kunstenaar.');
       $status=(string)($_POST['artist_status']??'');
@@ -170,7 +178,7 @@ if ($fromLot && ($_GET['completed']??'')==='1' && filter_var($_GET['seller_id']?
   exit;
 }
 // On a failed photo action, redisplay the stored seller rather than an empty form.
-if (is_post() && $editId!==null && in_array(($_POST['action']??''),['upload-photo','delete-photo','artist-publication'],true) && $error!=='') {
+if (is_post() && $editId!==null && in_array(($_POST['action']??''),['upload-photo','delete-photo','artist-publication','refuse'],true) && $error!=='') {
   $st=$pdo->prepare('SELECT * FROM lot_sellers WHERE id=?');
   $st->execute([$editId]);
   $saved=$st->fetch(PDO::FETCH_ASSOC);
@@ -207,10 +215,13 @@ admin_top($editId===null?'Nieuwe '.$screenLabel:ucfirst($screenLabel).' bewerken
   <section class="lot-editor-card seller-editor-card" id="seller-form" aria-labelledby="seller-editor-heading">
     <div class="lot-editor-card-header"><span class="lot-editor-step" aria-hidden="true">01</span><div><h2 id="seller-editor-heading"><?=$editId!==null?ucfirst($screenLabel).' bewerken':'Nieuwe '.$screenLabel?></h2><p>Algemene gegevens zijn verplicht. Bankgegevens blijven optioneel. Het type kan na aanmaak niet worden gewijzigd.</p></div></div>
     <?php if ($editId!==null && $values['seller_type']==='kunstenaar'): ?>
-      <?php $canPublishNow=isset($photoByKey['portrait_1']) && seller_artist_has_portrait_path((string)$photoByKey['portrait_1']['path']); ?>
+      <?php $canPublishNow=isset($photoByKey['portrait_1']) && seller_artist_has_portrait_path((string)$photoByKey['portrait_1']['path']);
+      $artistStatus=(int)($values['artist_published']??0); ?>
       <div class="seller-fields-section">
         <h3>Publicatiestatus kunstenaar</h3>
-        <?php if (seller_can_publish_artist($actorRole)): ?>
+        <?php if ($artistStatus===ARTIST_REFUSED): ?>
+          <p><span class="seller-publication-status is-refused">Geweigerd</span></p>
+        <?php elseif (seller_can_publish_artist($actorRole)): ?>
           <form method="post" class="seller-status-form">
             <?=csrf_field()?>
             <input type="hidden" name="action" value="artist-publication">
@@ -225,8 +236,16 @@ admin_top($editId===null?'Nieuwe '.$screenLabel:ucfirst($screenLabel).' bewerken
             <button type="submit" class="secondary">Wijzig status</button>
           </form>
           <p class="lot-editor-help">Publiceren kan alleen als de kunstenaar een opgeslagen portretfoto heeft. Bewaar nieuwe portretten eerst.</p>
+          <?php if (seller_has_lots($pdo,$editId)): ?>
+            <p class="lot-editor-help">Ontkoppel eerst alle kavels om deze kunstenaar te weigeren.</p>
+          <?php else: ?>
+            <details class="artist-refusal"><summary>Weiger kunstenaar</summary><form method="post">
+              <?php $refusalId=$editId; $refusalExternal=!empty($values['submission_hash']); $refusalName=(string)$values['artist_name'];
+              require dirname(__DIR__,2).'/private/artist_refusal_fields.php'; ?>
+            </form></details>
+          <?php endif; ?>
         <?php else: ?>
-          <p class="dashboard-subtitle"><strong>Status:</strong> <?=((int)($values['artist_published']??0)===1?'Gepubliceerd':((int)($values['artist_published']??0)===2?'Nieuw':'Niet gepubliceerd'))?>. Alleen Veilingmeester en Administrator mogen deze wijzigen.</p>
+          <p class="dashboard-subtitle"><strong>Status:</strong> <?=e(ARTIST_STATUS_LABELS[$artistStatus]??ARTIST_STATUS_LABELS[0])?>. Alleen Veilingmeester en Administrator mogen deze wijzigen.</p>
         <?php endif; ?>
       </div>
     <?php endif; ?>

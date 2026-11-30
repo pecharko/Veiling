@@ -227,13 +227,25 @@ function snap_preserve_previous_photos(string $old, array $journal): string {
  return $preserved;
 }
 function snap_check_artist_refusals(PDO $pdo,array $tables): void {
-  // The live refusal ledger is monotonic. Never restore an application refused since the snapshot.
+  // Refused profiles may be retained, but a restore must never reactivate them.
   $archivedRefusals=array_column($tables['artist_submission_refusals'],null,'submission_hash');
   $refused=$pdo->prepare('SELECT 1 FROM artist_submission_refusals WHERE submission_hash=?');
+  $refusedArtists=[];
   foreach ($tables['lot_sellers'] as $seller) {
+   if ((int)($seller['artist_published']??0)===3) {
+    if ($seller['seller_type']!=='kunstenaar'
+        || (!empty($seller['submission_hash']) && !isset($archivedRefusals[$seller['submission_hash']]))) {
+     throw new RuntimeException('Onvolledige weigering in snapshot.');
+    }
+    $refusedArtists[$seller['id']]=true;
+    continue;
+   }
    if (empty($seller['submission_hash'])) continue;
    $refused->execute([$seller['submission_hash']]);
    if ($refused->fetchColumn() || isset($archivedRefusals[$seller['submission_hash']])) throw new RuntimeException('Dit snapshot bevat een geweigerde aanvraag. Kies een recenter herstelpunt.');
+  }
+  foreach ($tables['lots']??[] as $lot) {
+   if (isset($refusedArtists[$lot['seller_id']??0])) throw new RuntimeException('Een kavel in het snapshot is gekoppeld aan een geweigerde kunstenaar.');
   }
 }
 
