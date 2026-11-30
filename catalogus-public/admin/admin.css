@@ -190,10 +190,11 @@ hr {border:0;border-top:1px solid var(--line);margin:24px 0}
 .dashboard-stats .dashboard-stat:hover{border-color:#ad8090;box-shadow:0 10px 30px rgba(78,32,35,.11);transform:translateY(-2px)}
 .dashboard-stats .dashboard-stat:focus-visible{outline:3px solid #850015;outline-offset:3px}
 .dashboard-stats .dashboard-stat-extra{grid-column:1 / -1;min-height:96px}
-:is(.dashboard-lot-stats,.seller-dashboard-stats) .dashboard-stat{min-height:63px;padding:6px 12px;gap:10px;line-height:1.2}
+:is(.dashboard-lot-stats,.seller-dashboard-stats) .dashboard-stat{min-height:63px;padding:6px 8px;gap:7px;font-size:13px;line-height:1.2;overflow-wrap:anywhere;container-type:inline-size}
 :is(.dashboard-lot-stats,.seller-dashboard-stats) .dashboard-stat-extra{min-height:51px}
 :is(.dashboard-lot-stats,.seller-dashboard-stats) .dashboard-stat strong{font-size:22px;line-height:1.15}
-:is(.dashboard-lot-stats,.seller-dashboard-stats) .dashboard-icon{flex-basis:32px;height:32px;font-size:18px}
+:is(.dashboard-lot-stats,.seller-dashboard-stats) .dashboard-icon{flex-basis:26px;height:26px;font-size:16px}
+@container (max-width:128px){:is(.dashboard-lot-stats,.seller-dashboard-stats) .dashboard-icon{display:none}}
 @media(max-width:650px){:is(.dashboard-lot-stats,.seller-dashboard-stats) .dashboard-stat{min-height:48px;padding-block:4px}}
 @media(prefers-reduced-motion:reduce){.dashboard-stats .dashboard-stat{transition:none}.dashboard-stats .dashboard-stat:hover{transform:none}}
 
@@ -296,9 +297,20 @@ hr {border:0;border-top:1px solid var(--line);margin:24px 0}
 .seller-form-actions{border-top:1px solid var(--ed-line);padding-top:18px}
 
 .seller-stats{grid-template-columns:repeat(3,minmax(0,1fr))}
-.seller-dashboard-stats{grid-template-columns:repeat(3,minmax(0,1fr))}
-@media(max-width:1100px){.seller-dashboard-stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media(max-width:650px){.seller-dashboard-stats{grid-template-columns:1fr}}
+:is(.dashboard-lot-stats,.seller-dashboard-stats){gap:9px}
+.dashboard-lot-stats{grid-template-columns:repeat(8,minmax(0,1fr))}
+.seller-dashboard-stats{grid-template-columns:repeat(6,minmax(0,1fr))}
+.dashboard-lot-stats .dashboard-stat-extra{grid-column:span 2}
+.seller-dashboard-stats .dashboard-stat-extra{grid-column:span 3}
+@media(max-width:1100px){
+  :is(.dashboard-lot-stats,.seller-dashboard-stats){grid-template-columns:repeat(4,minmax(0,1fr))}
+  .dashboard-lot-stats .dashboard-stat-extra{grid-column:auto}
+  .seller-dashboard-stats .dashboard-stat-extra{grid-column:span 2}
+}
+@media(max-width:650px){
+  :is(.dashboard-lot-stats,.seller-dashboard-stats){grid-template-columns:repeat(2,minmax(0,1fr))}
+  .seller-dashboard-stats .dashboard-stat-extra{grid-column:auto}
+}
 .seller-filters{grid-template-columns:minmax(220px,2fr) minmax(160px,1fr) 140px}
 .seller-table{min-width:700px}
 .seller-portrait-cell{width:72px}
@@ -495,9 +507,7 @@ hr {border:0;border-top:1px solid var(--line);margin:24px 0}
 a.dashboard-bank-missing:hover{background:#f9d3d3;color:#801515}
 a.dashboard-bank-missing:focus-visible{outline:2px solid #9b1c1c;outline-offset:2px}
 #verkoper-bankgegevens{scroll-margin-top:110px}
-.dashboard-lot-stats .dashboard-stat-extra{grid-column:span 2}
 .dashboard-lot-stats .dashboard-stat[aria-current="page"]{border-color:var(--wine);background:#fdf0ef}
-@media(max-width:1100px){.dashboard-lot-stats .dashboard-stat-extra{grid-column:auto}}
 
 .seller-readiness.artist-origin-internal { background:#edf0ef; color:#414b48 }
 .seller-readiness.artist-origin-external { background:#e1efff; color:#184974 }

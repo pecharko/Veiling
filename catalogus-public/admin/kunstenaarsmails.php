@@ -106,13 +106,13 @@ admin_top('Kunstenaarsmails');
       <dt><strong>Ontvangstbevestiging</strong></dt>
       <dd>Automatisch na een geslaagde inzending van het kunstenaarsformulier, ongeacht de publicatie- of mailinstellingen.</dd>
       <dt><strong>Publicatie</strong></dt>
-      <dd>Als een profiel wordt gepubliceerd. Bij het aanzetten van het kunstenaarsoverzicht kun je ook kiezen om de al gepubliceerde kunstenaars te mailen.</dd>
+      <dd>Als de administrator of veilingmeester een profiel publiceert. Bij het aanzetten van het kunstenaarsoverzicht kan de administrator ervoor kiezen om de al gepubliceerde kunstenaars te mailen.</dd>
       <dt><strong>Pagina bijgewerkt</strong></dt>
-      <dd>Als de publieke tekst, links of foto’s van een gepubliceerd profiel wijzigen en de medewerker <strong>Mail de kunstenaar over deze wijziging</strong> aanvinkt.</dd>
+      <dd>Als de administrator of veilingmeester de publieke tekst, links of foto’s van een gepubliceerd profiel wijzigt en <strong>Mail de kunstenaar over deze wijziging</strong> aanvinkt.</dd>
       <dt><strong>Weigering</strong></dt>
       <dd>Als een veilingmeester of administrator een externe inzending weigert en ervoor kiest om de kunstenaar te verwittigen.</dd>
     </dl>
-    <p>Publicatie- en updatemails vertrekken pas als de website online staat, het kunstenaarsoverzicht zichtbaar is en de mailschakelaar aanstaat.</p>
+    <p>Publicatie- en updatemails vertrekken pas als de administrator de website online heeft gezet, het kunstenaarsoverzicht zichtbaar heeft gemaakt en de mailschakelaar heeft aangezet.</p>
   </section>
 </div>
 <?php admin_bottom(); ?>
