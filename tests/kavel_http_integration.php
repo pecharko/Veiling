@@ -681,15 +681,15 @@ try {
       && str_contains($minePage, 'dashboard-scope-option is-selected')
       && str_contains($minePage, '>Alle kavels</strong>'),
     'Global Mijn kavels filter is above all dashboard tiles and filters table by creator');
-  claim(str_contains($minePage, '<strong>1</strong> kavels')
-      && str_contains($minePage, '<strong>0</strong> kavels'),
-    'All dashboard statistic counts use the authenticated creator scope');
-  claim(str_contains($minePage, '/admin/index.php?photos=none&amp;mine=1')
-      && str_contains($minePage, '/admin/index.php?status=published&amp;mine=1'),
-    'Dashboard tile links preserve global creator filter');
+  claim(preg_match('~<small>TOTAAL</small><div>\s*<strong>1</strong>\s+kavel\s*</div>~', $minePage)===1
+      && !str_contains($minePage, '<strong>0</strong>'),
+    'Dashboard shows one own lot and omits zero-count tiles');
+  claim(str_contains($minePage, '/admin/index.php?status=draft&amp;mine=1')
+      && !str_contains($minePage, '/admin/index.php?photos=none&amp;mine=1'),
+    'Available tile links preserve creator scope and zero-count tile links are omitted');
   [$mineNoPhotoStatus, $mineNoPhotoPage] = request_page('/admin/index.php?mine=1&photos=none');
   claim($mineNoPhotoStatus===200
-      && str_contains($mineNoPhotoPage, '0 resultaten.')
+      && str_contains($mineNoPhotoPage, 'data-dashboard-result-count>0 resultaten</span>')
       && !str_contains($mineNoPhotoPage, 'Geldig fotokavel'),
     'No-photo tile shows only own unphotographed lots when global filter is on');
   [$mineSearchStatus, $mineSearchPage] = request_page('/admin/index.php?mine=1&q=Geldig');
@@ -1043,6 +1043,13 @@ try {
   claim($httpStatus===200 && str_contains($editor,'value="canceled" selected'),
     'Canceled market status shown after reload');
 
+  [$regularStatus,$regularPage]=request_page('/admin/index.php?q=301');
+  [$canceledStatus,$canceledPage]=request_page('/admin/index.php?status=canceled&q=301');
+  $canceledRow='id="dashboard-lot-'.$auctionId.'"';
+  claim($regularStatus===200 && $canceledStatus===200
+      && !str_contains($regularPage,$canceledRow) && str_contains($canceledPage,$canceledRow),
+    'Canceled lot appears only in the canceled dashboard view');
+
   // Role and ownership checks against the real HTTP endpoint and isolated database.
   $actor = (int)db()->query("SELECT id FROM admins WHERE email='ci-admin@example.invalid'")->fetchColumn();
   db()->prepare("INSERT INTO lots (lot_number,title,description,details,status,created_by_admin_id) VALUES (401,'Own draft','','','draft',?)")->execute([$actor]);
@@ -1140,6 +1147,11 @@ try {
     && $assistantSeller['created_at']!==null && $assistantSeller['updated_at']!==null
     && $assistantSeller['created_by_name']!=='' && $assistantSeller['updated_by_name']!=='',
     'Assistant creates seller with authenticated creator and edit timestamps');
+  // The earlier editor-save fixture omitted seller_id and therefore cleared that link.
+  // Restore a linked test lot explicitly before asserting the positive with-lots filter.
+  db()->prepare('UPDATE lots SET seller_id=? WHERE id=?')->execute([$sellerLinkId, $existingLotId]);
+  claim((int)by_number(20)['seller_id']===$sellerLinkId,
+    'With-lots fixture explicitly has an own seller linked to an existing lot');
   [$myPrivateStatus, $myPrivatePage] = request_page('/admin/verkopers.php?mine=1');
   // Kavelverkoper Demo was created earlier by the SAME administrator and has a lot.
   // Both records belong in 'Mijn verkopers'; the with-lots tile keeps only the linked one.
@@ -1152,11 +1164,6 @@ try {
       && str_contains($myPrivatePage,'MET KAVELS')
       && str_contains($myPrivatePage,'ZONDER KAVELS'),
     'Global Mijn verkopers scope includes both sellers created by this administrator');
-  // The earlier editor-save fixture omitted seller_id and therefore cleared that link.
-  // Restore a linked test lot explicitly before asserting the positive with-lots filter.
-  db()->prepare('UPDATE lots SET seller_id=? WHERE id=?')->execute([$sellerLinkId, $existingLotId]);
-  claim((int)by_number(20)['seller_id']===$sellerLinkId,
-    'With-lots fixture explicitly has an own seller linked to an existing lot');
   [$withLotsPrivateStatus, $withLotsPrivatePage] = request_page('/admin/verkopers.php?mine=1&tile=with_lots');
   claim($withLotsPrivateStatus===200
       && str_contains($withLotsPrivatePage,'Kavelverkoper Demo')
@@ -1181,9 +1188,9 @@ try {
   [$myArtistStatus, $myArtistPage] = request_page('/admin/kunstenaars.php?mine=1');
   claim($myArtistStatus===200 && str_contains($myArtistPage,'Mijn kunstenaars')
       && str_contains($myArtistPage,'Eigen Atelier')
-      && str_contains($myArtistPage,'ZONDER PORTRET')
-      && str_contains($myArtistPage,'PROFIEL ONVOLLEDIG')
-      && str_contains($myArtistPage,'GEPUBLICEERD'),
+      && str_contains($myArtistPage,'<small>NIEUW</small>')
+      && str_contains($myArtistPage,'<small>PROFIEL ONVOLLEDIG</small>')
+      && !str_contains($myArtistPage,'<strong>0</strong>'),
     'Global Mijn kunstenaars selector includes status and readiness statistic tiles');
   [$incompleteArtistStatus, $incompleteArtistPage] = request_page('/admin/kunstenaars.php?mine=1&tile=incomplete');
   claim($incompleteArtistStatus===200 && str_contains($incompleteArtistPage,'Eigen Atelier')

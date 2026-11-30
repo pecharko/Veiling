@@ -62,8 +62,9 @@ foreach (['.seller-fields-grid','.seller-artist-fields[hidden]','@media(max-widt
 if (!str_contains($editor, '<span>Kunstenaarsnaam <span class="lot-required">*</span></span><input required name="artist_name"')) {
   throw new RuntimeException('Artist name label must keep required marker inline above input.');
 }
-// Status filters apply only to artists, and type navigation has been removed.
-if (!str_contains($overview, 'name="status" aria-label="Publicatiestatus kunstenaars"')
+// Artist status tiles keep their selection when the search form is submitted.
+if (str_contains($overview, '<select name="status"')
+    || !str_contains($overview, 'type="hidden" name="status" value="<?=e($filterStatus)?>"')
     || !str_contains($overview, "['unpublished'=>0,'published'=>1,'new'=>2,'refused'=>ARTIST_REFUSED][\$filterStatus]")
     || !str_contains($overview, "\$row['seller_type']==='kunstenaar'")
     || !str_contains($overview, "\$row['seller_type']!==\$sellerScreen")

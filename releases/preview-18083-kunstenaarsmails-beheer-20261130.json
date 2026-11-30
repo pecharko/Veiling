@@ -1,0 +1,70 @@
+{
+  "schema": 1,
+  "files": [
+    {
+      "path": "catalogus-public/admin/admin.css",
+      "source_sha256": "c3f03a678bc6d50f43e20774182b64287ce0746a07773b3f033ca1eb0fa55d9d",
+      "remote_sha256": "d3aa1a06a221542ca97a4675d9153a75003489003f4700ce102fd7bcd16f984c"
+    },
+    {
+      "path": "catalogus-public/admin/dashboard-filters.js",
+      "source_sha256": "e3f1824cde25d1c520141e2f6d1c4256e09336768a4217214965f0b33bc8ecea",
+      "remote_sha256": "ABSENT"
+    },
+    {
+      "path": "catalogus-public/admin/index.php",
+      "source_sha256": "e26952603c039029e9239caf52cb8ed305776cd7ebac65f33c417cb36b85e416",
+      "remote_sha256": "4f281271a706ede98b734df515939c5634c55bf0dacc939762a991c3d639e3f8"
+    },
+    {
+      "path": "catalogus-public/admin/kunstenaarsmails.php",
+      "source_sha256": "61cb001ef4b28ce28b218f805210ca764b1bfc36b817f0d9d88dcc4a60fc62ff",
+      "remote_sha256": "ed30530435ba007f3fa5de74a297030341e98722cbddf5e7f1b3034e74f6ebca"
+    },
+    {
+      "path": "catalogus-public/admin/seller-photo-preview.js",
+      "source_sha256": "4b01f0f66ea81434d6d46d4d828e479af1e5585978f473973c97de9a14345ce8",
+      "remote_sha256": "558499bf60a1a07455888d4b87fe3914e35e19bc13037b303a783915b140cffd"
+    },
+    {
+      "path": "catalogus-public/admin/verkoper.php",
+      "source_sha256": "11ceabd94997908f3bc89ec110bd88b71efacbe3d045f870ade41d7da1ab2294",
+      "remote_sha256": "ca6718f2695255c1e34feea281a64664a8c31d0298ecd7e8ab091ffd970d9a9f"
+    },
+    {
+      "path": "catalogus-public/admin/verkopers.php",
+      "source_sha256": "420030c91de4d8661a423301300843a35bbfeaaf316b983e5ef59c25bbd58bb2",
+      "remote_sha256": "943816aafd56166ffc14b140b856f0c6c56d53ae6db4cc438340c9053543c14a"
+    },
+    {
+      "path": "catalogus-public/kunstenaarsformulier.php",
+      "source_sha256": "4dd904fb77e64328dbaec79e286f03ab02b97c901be7c4e09595f3ac9a38b55d",
+      "remote_sha256": "889f015fa6d63d72edba0944dfa88cf9eb181b5cbb044c55749adb465ce33d31"
+    },
+    {
+      "path": "private/artist_submissions.php",
+      "source_sha256": "d086619301af164fd81540ec853f58cfb969b260ed8e4d596e0877bf0d29bb6f",
+      "remote_sha256": "d47cced6a7a633c48c95b5586825337e7dc2fb5d685279064d31fcfcae336602"
+    },
+    {
+      "path": "private/bootstrap.php",
+      "source_sha256": "6dd50660298d8f847a95cd6f02dad1d227fe590154ea08729c343647811c71cc",
+      "remote_sha256": "f2ac20250be06e443fedd09747df02af1f5432d859422e08c3ed0535cffcf1ab"
+    },
+    {
+      "path": "private/dashboard_filter_fields.php",
+      "source_sha256": "b386f72332a517ca22c23a05043b0b0e8197721f1ff515dbf7ada9c9f9fb04f6",
+      "remote_sha256": "ABSENT"
+    },
+    {
+      "path": "private/lot_sellers.php",
+      "source_sha256": "001579b0c9132e2cdbb420ab325e489b0f871cb470dc631904c0ed91a2a7dc43",
+      "remote_sha256": "c3c21df9b72bb860f4017047665bc83ad00ff90a075db0043091c93dad5eb557"
+    },
+    {
+      "path": "private/seller_images.php",
+      "source_sha256": "88bacc0eb98af7b0e391bc169e9024923a9c6849c05b0ebd0058d4e400494bdf",
+      "remote_sha256": "fb4e3049f58639f1b5c811c4fb6c8954f4371d80f3e17abfea17cc3184fb4042"
+    }
+  ]
+}

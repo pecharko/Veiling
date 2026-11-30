@@ -51,6 +51,7 @@ if (is_post()) {
     http_response_code(400); exit('Het type verkoper is vast en kan niet gewijzigd worden.');
   }
   $values=array_merge($defaults,array_intersect_key($_POST,$defaults));
+  $notifyArtist=($_POST['notify_artist_update']??'')==='1';
   try {
     catalog_lock_for_request($pdo);
     if ($action==='refuse') {
@@ -73,9 +74,9 @@ if (is_post()) {
       $kind=(string)($_POST['image_kind']??'');
       $slot=filter_var($_POST['slot']??null,FILTER_VALIDATE_INT);
       if ($slot===false || $slot===null) throw new InvalidArgumentException('Ongeldige fotopositie.');
-      if ($action==='upload-photo') seller_image_upload($pdo,$editId,$kind,(int)$slot,$_FILES['image']??[],(int)$_SESSION['admin_id']);
-      else seller_image_delete($pdo,$editId,$kind,(int)$slot,(int)$_SESSION['admin_id']);
-      seller_send_pending_artist_publication_mail($pdo,onlySellerId:$editId);
+      if ($action==='upload-photo') seller_image_upload($pdo,$editId,$kind,(int)$slot,$_FILES['image']??[],$actorId,$notifyArtist);
+      else seller_image_delete($pdo,$editId,$kind,(int)$slot,$actorId,$notifyArtist);
+      if ($notifyArtist) seller_send_pending_artist_publication_mail($pdo,onlySellerId:$editId);
       if ($ajaxPhoto && $action==='delete-photo') $ajaxReply(200,['ok'=>true,'slot'=>(int)$slot,'kind'=>$kind,'deleted'=>true]);
       if ($ajaxPhoto) {
         $rows=seller_image_rows($pdo,$editId);
@@ -103,7 +104,7 @@ if (is_post()) {
           $filename=preg_replace('/[\\x00-\\x1f\\x7f]/u',' ', $filename) ?: 'foto';
           $label=($kind==='portrait'?'Portretfoto':'Werkfoto '.$slot).' ('.$filename.')';
           try {
-            seller_image_upload($pdo,$savedId,$kind,$slot,$file,(int)$_SESSION['admin_id']);
+            seller_image_upload($pdo,$savedId,$kind,$slot,$file,$actorId,$notifyArtist);
             $savedPhotos[]=$label;
           } catch (Throwable $photoError) {
             // An upload's error may include SQL/filenames; keep server logs generic.
@@ -113,7 +114,7 @@ if (is_post()) {
         }
       }
     }
-    if ($values['seller_type']==='kunstenaar') seller_send_pending_artist_publication_mail($pdo,onlySellerId:$savedId);
+    if ($notifyArtist && $values['seller_type']==='kunstenaar') seller_send_pending_artist_publication_mail($pdo,onlySellerId:$savedId);
     if ($failedPhotos) {
       $notice='Kunstenaar bewaard. Foto’s opgeslagen ('.count($savedPhotos).'/'
         .(count($savedPhotos)+count($failedPhotos)).'): '
@@ -279,6 +280,13 @@ admin_top($editId===null?'Nieuwe '.$screenLabel:ucfirst($screenLabel).' bewerken
       </div>
       <div class="seller-fields-section seller-artist-fields" id="seller-artist-fields" <?=$values['seller_type']==='kunstenaar'?'':'hidden'?>>
         <h3>Kunstenaarsgegevens</h3>
+        <?php if ($sellerScreen==='kunstenaar' && $editId!==null && $artistStatus===1): ?>
+          <label class="seller-notify-update">
+            <input type="checkbox" name="notify_artist_update" value="1" autocomplete="off" aria-describedby="notify-artist-update-help">
+            Mail de kunstenaar over deze wijziging
+          </label>
+          <p class="lot-editor-help" id="notify-artist-update-help">Vink dit aan vóór je het publieke profiel opslaat of een foto toevoegt of verwijdert. Na een fotoactie wordt het vinkje teruggezet.</p>
+        <?php endif; ?>
         <div class="seller-fields-grid">
           <label><span>Kunstenaarsnaam <span class="lot-required">*</span></span><input required name="artist_name" maxlength="50" value="<?=e((string)$values['artist_name'])?>"></label>
           <label>Website kunstenaar (optioneel)<input name="artist_url" maxlength="2048" inputmode="url" value="<?=e((string)$values['artist_url'])?>" placeholder="https://..."></label>

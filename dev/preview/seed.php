@@ -212,6 +212,16 @@ if (!$pdo->query("SHOW COLUMNS FROM artist_publication_mail_queue WHERE Field = 
     if ($migration === false) throw new RuntimeException('Artist mail queue ID migration missing.');
     $pdo->exec($migration);
 }
+foreach ([
+    ['artist_publication_mail_history', 'mail_kind', 'artist_mail_history_kind'],
+    ['artist_publication_mail_queue', 'profile_update_approved', 'artist_update_mail_approval'],
+] as [$table, $column, $migrationName]) {
+    if (!$pdo->query("SHOW COLUMNS FROM $table LIKE '$column'")->fetch()) {
+        $sql = file_get_contents(dirname(__DIR__, 2) . "/database/migrations/20261130_$migrationName.sql");
+        if ($sql === false) throw new RuntimeException('Artist mail tracking or consent migration missing.');
+        $pdo->exec($sql);
+    }
+}
 if ((int)$pdo->query('SELECT COUNT(*) FROM lot_sellers')->fetchColumn()===0) {
     $seller=$pdo->prepare('INSERT INTO lot_sellers (seller_type,name,email,street,house_number,postal_code,municipality,bank_account_name,bank_account_iban,artist_name,artist_url) VALUES (?,?,?,?,?,?,?,?,?,?,?)');
     $seller->execute(['kunstenaar','Voorbeeldkunstenaar','kunst@example.invalid','Voorbeeldstraat','1','9160','Lokeren','Voorbeeldkunstenaar','BE68539007547034','Fictieve Ateliernaam','https://example.org']);
