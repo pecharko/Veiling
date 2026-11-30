@@ -23,10 +23,9 @@ function snap_init(): void {
 }
 function snap_name(string $s): bool {return (bool)preg_match('/^snapshot-20[0-9]{6}-[0-9]{6}-[a-f0-9]{12}\.zip$/D',$s);}
 function snap_path(string $s): string {if(!snap_name($s))throw new RuntimeException('Ongeldige snapshotnaam.');return snap_dir().'/'.$s;}
-/** Delete only a regular snapshot file inside the real private backup directory.
- * Caller must hold snap_lock(). Never follow symlinks for deletion.
- */
-function snap_delete(string $name): void {
+const SNAP_ALIAS_MAX_LENGTH = 120;
+/** Resolve a regular snapshot in the real backup directory without following symlinks. */
+function snap_mutable_path(string $name): string {
  if(!snap_name($name))throw new RuntimeException('Ongeldige snapshotnaam.');
  $dir=snap_dir();
  if(is_link($dir)||!is_dir($dir))throw new RuntimeException('Ongeldige snapshotmap.');
@@ -36,11 +35,50 @@ function snap_delete(string $name): void {
  clearstatcache(true,$path);
  if(is_link($path)||!is_file($path)||realpath($path)!==$path)
   throw new RuntimeException('Snapshot niet gevonden of onveilig bestand.');
+ return $path;
+}
+function snap_valid_alias(string $alias): bool {
+ return preg_match('/^[^\p{Cc}\p{Zl}\p{Zp}]{0,'.SNAP_ALIAS_MAX_LENGTH.'}$/uD', $alias) === 1;
+}
+function snap_read_alias(string $path): string {
+ $aliasPath = $path.'.alias';
+ if(is_link($aliasPath) || !is_file($aliasPath)) return '';
+ $alias = @file_get_contents($aliasPath, false, null, 0, SNAP_ALIAS_MAX_LENGTH * 4 + 1);
+ return is_string($alias) && snap_valid_alias($alias) ? $alias : '';
+}
+/** Store the display alias beside the ZIP. Caller must hold snap_lock(). */
+function snap_set_alias(string $name, string $alias): void {
+ if(!snap_valid_alias($alias)) throw new InvalidArgumentException('Ongeldige snapshotalias.');
+ $aliasPath = snap_mutable_path($name).'.alias';
+ if($alias === '') {
+  if((is_link($aliasPath) || is_file($aliasPath)) && !unlink($aliasPath))
+   throw new RuntimeException('Kon snapshotalias niet wissen.');
+  return;
+ }
+ $tmp = tempnam(snap_dir(), '.alias-');
+ if($tmp === false) throw new RuntimeException('Kon tijdelijk aliasbestand niet aanmaken.');
+ try {
+  if(dirname($tmp) !== snap_dir() || file_put_contents($tmp, $alias) !== strlen($alias) || !rename($tmp, $aliasPath))
+   throw new RuntimeException('Kon snapshotalias niet opslaan.');
+ } finally {
+  if(is_file($tmp)) unlink($tmp);
+ }
+}
+/** Caller must hold snap_lock(). Never follow symlinks for deletion. */
+function snap_delete(string $name): void {
+ $path = snap_mutable_path($name);
  if(!unlink($path))throw new RuntimeException('Kon snapshot niet verwijderen.');
+ $aliasPath = $path.'.alias';
+ if((is_link($aliasPath) || is_file($aliasPath)) && !@unlink($aliasPath))
+  error_log('[41Lokeren backup] Kon alias van verwijderde snapshot niet wissen.');
 }
 function snap_listing(): array {
  $items=[]; if(!is_dir(snap_dir()))return [];
- foreach(new DirectoryIterator(snap_dir()) as $file){ if(!$file->isFile()||!snap_name($file->getFilename()))continue;$items[]=['name'=>$file->getFilename(),'size'=>$file->getSize(),'time'=>$file->getMTime()]; }
+ foreach(new DirectoryIterator(snap_dir()) as $file){
+  if(!$file->isFile()||!snap_name($file->getFilename()))continue;
+  $items[]=['name'=>$file->getFilename(),'size'=>$file->getSize(),'time'=>$file->getMTime(),
+   'alias'=>$file->isLink() ? '' : snap_read_alias($file->getPathname())];
+ }
  usort($items,fn($a,$b)=>strcmp($b['name'],$a['name']));return $items;
 }
 function snap_assets(): array {

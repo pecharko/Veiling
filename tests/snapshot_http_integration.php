@@ -100,6 +100,21 @@ try {
         && str_contains(strtolower($headers), 'application/zip')
         && str_starts_with($body, "PK")
         && strlen($body) === filesize(snap_path($originalName)), 'Authenticated ZIP download contains exact snapshot bytes');
+    $aliasPost = ['action'=>'alias', 'snapshot'=>$originalName, 'alias'=>'Vóór <publicatie> & controle'];
+    [$status] = send('/admin/backup.php', $aliasPost);
+    ensure($status === 403 && snap_listing()[0]['alias'] === '', 'Invalid CSRF cannot set an alias');
+    $aliasPost['csrf'] = $csrf;
+    [$status] = send('/admin/backup.php', $aliasPost);
+    ensure($status === 303 && snap_listing()[0]['alias'] === $aliasPost['alias'], 'Alias is saved separately');
+    [$status, , $page] = send('/admin/backup.php');
+    ensure($status === 200 && str_contains($page, e($aliasPost['alias']))
+        && !str_contains($page, $aliasPost['alias']), 'Display alias is escaped');
+    [$status, $aliasHeaders, $aliasBody] = send('/admin/backup.php?download=' . rawurlencode($originalName));
+    ensure($status === 200 && $aliasBody === $body
+        && str_contains($aliasHeaders, 'filename="'. $originalName .'"'), 'Alias preserves ZIP bytes and filename');
+    [$status] = send('/admin/backup.php', array_replace($aliasPost, ['alias'=>'']));
+    ensure($status === 303 && snap_listing()[0]['alias'] === '', 'Empty alias clears the display name');
+
     [$status] = send('/admin/backup.php?download=..%2Fconfig.php');
     ensure($status === 404, 'Invalid snapshot download path is rejected');
 
