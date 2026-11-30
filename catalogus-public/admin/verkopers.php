@@ -21,6 +21,9 @@ $error='';
 $sourceOptions=[''=>'Alle kunstenaars','intern'=>'Intern','extern'=>'Extern'];
 $requestedSource=$_GET['source']??'';
 $filterSource=$sellerScreen==='kunstenaar' && is_string($requestedSource) && isset($sourceOptions[$requestedSource]) ? $requestedSource : '';
+$tileLabels=['without_lots'=>'Zonder kavels','with_lots'=>'Met kavels','incomplete'=>'Profiel onvolledig','bank_missing'=>'Bankgegevens missing'];
+$requestedTile=$_GET['tile']??'';
+$tileFilter=is_string($requestedTile) && isset($tileLabels[$requestedTile]) ? $requestedTile : '';
 if (is_post()) {
   check_csrf();
   if (!in_array(($_POST['action']??''),['delete','artist-publication','refuse'],true)) { http_response_code(400); exit('Ongeldige actie.'); }
@@ -61,7 +64,7 @@ if (is_post()) {
       $returnParams=['status'=>$returnStatus,'readiness'=>$returnReadiness,'q'=>$returnSearch,'per_page'=>in_array((int)($_GET['per_page']??20),[20,50,100],true)?(int)$_GET['per_page']:20];
       if ($filterSource!=='') $returnParams['source']=$filterSource;
        if (($_GET['mine']??'')==='1') $returnParams['mine']='1';
-       if (in_array(($_GET['tile']??''),['without_lots','with_lots','incomplete'],true)) $returnParams['tile']=(string)$_GET['tile'];
+       if ($tileFilter!=='') $returnParams['tile']=$tileFilter;
       foreach (['kunstenaar','particulier'] as $returnGroup) {
         $key='pagina_'.$returnGroup;
         $returnParams[$key]=max(1,(int)($_GET[$key]??1));
@@ -116,7 +119,6 @@ $filterReadiness=in_array(($_GET['readiness']??''),['no_portrait','missing_text'
 $search=mb_substr(trim((string)($_GET['q']??'')),0,100);
 $perPage=in_array((int)($_GET['per_page']??20),[20,50,100],true)?(int)($_GET['per_page']??20):20;
 $mine=($_GET['mine']??'')==='1';
-$tileFilter=in_array(($_GET['tile']??''),['without_lots','with_lots','incomplete'],true)?(string)$_GET['tile']:'';
 $ownSellerId=(int)$_SESSION['admin_id'];
 function seller_page_url(string $groupType,int $page): string {
   $params=array_intersect_key($_GET,array_flip(['q','status','readiness','per_page','pagina_kunstenaar','pagina_particulier','mine','tile','source']));
@@ -143,6 +145,7 @@ $screenRows=[];
 $refusedRows=[];
 foreach ($rows as $row) {
   if ($row['seller_type']!==$sellerScreen) continue;
+  $row['bank_missing']=(bool)$row['has_payout_lots'] && !seller_bank_fields_complete($row);
   if ($sellerScreen==='kunstenaar' && (int)$row['artist_published']===ARTIST_REFUSED) {
     $refusedRows[]=$row;
     continue;
@@ -150,6 +153,7 @@ foreach ($rows as $row) {
   if (!$mine || (int)$row['created_by_admin_id']===$ownSellerId) $screenRows[]=$row;
 }
 $showRefused=$sellerScreen==='kunstenaar' && $filterStatus==='refused';
+$matchesSource=static fn(array $row):bool => $filterSource==='' || (empty($row['submission_hash'])?'intern':'extern')===$filterSource;
 $stats=[
   'total'=>count($screenRows),
   'without_lots'=>count(array_filter($screenRows,static fn($row)=>(int)$row['lot_count']===0)),
@@ -160,6 +164,7 @@ $stats=[
   'refused'=>count($refusedRows),
   'no_portrait'=>count(array_filter($screenRows,static fn($row)=>($row['publication_readiness']??'')==='no_portrait')),
   'incomplete'=>count(array_filter($screenRows,static fn($row)=>($row['publication_readiness']??'')!=='complete')),
+  'bank_missing'=>count(array_filter($screenRows,static fn($row)=>$row['bank_missing'] && $matchesSource($row))),
 ];
 function seller_dashboard_url(array $params=[]): string {
   $base=[];
@@ -171,14 +176,15 @@ $scopeParams=array_intersect_key($_GET,array_flip(['q','status','readiness','per
 if ($showRefused) unset($scopeParams['status']);
 $myParams=$scopeParams;
 $myParams['mine']='1';
-$filteredRows=array_values(array_filter($showRefused?$refusedRows:$screenRows,static function($row) use ($sellerScreen,$filterStatus,$filterReadiness,$filterSource,$tileFilter,$search):bool {
-  if ($filterSource!=='' && (empty($row['submission_hash'])?'intern':'extern')!==$filterSource) return false;
+$filteredRows=array_values(array_filter($showRefused?$refusedRows:$screenRows,static function($row) use ($sellerScreen,$filterStatus,$filterReadiness,$matchesSource,$tileFilter,$search):bool {
+  if (!$matchesSource($row)) return false;
   if ($filterStatus!=='' && $row['seller_type']==='kunstenaar'
       && (int)$row['artist_published']!==['unpublished'=>0,'published'=>1,'new'=>2,'refused'=>ARTIST_REFUSED][$filterStatus]) return false;
   if ($sellerScreen==='kunstenaar' && $filterReadiness!=='' && ($row['publication_readiness']??'')!==$filterReadiness) return false;
   if ($tileFilter==='without_lots' && (int)$row['lot_count']!==0) return false;
   if ($tileFilter==='with_lots' && (int)$row['lot_count']===0) return false;
   if ($tileFilter==='incomplete' && ($row['publication_readiness']??'')==='complete') return false;
+  if ($tileFilter==='bank_missing' && !$row['bank_missing']) return false;
   return $search==='' || mb_stripos((string)$row['name'],$search)!==false
     || mb_stripos((string)$row['artist_name'],$search)!==false;
 }));
@@ -186,7 +192,6 @@ $activeArtistFilters=[];
 if ($sellerScreen==='kunstenaar') {
   $statusLabels=['new'=>'Nieuw','published'=>'Gepubliceerd','unpublished'=>'Niet gepubliceerd','refused'=>'Geweigerd'];
   $readinessLabels=['no_portrait'=>'Geen portret','missing_text'=>'Tekst ontbreekt','texts_ready'=>'Teksten compleet','complete'=>'Profiel compleet'];
-  $tileLabels=['without_lots'=>'Zonder kavels','with_lots'=>'Met kavels','incomplete'=>'Profiel onvolledig'];
   $activeArtistFilters=array_filter([
     $mine ? 'Mijn kunstenaars' : '',
     $filterSource!=='' ? $sourceOptions[$filterSource] : '',
@@ -218,6 +223,9 @@ if ($sellerScreen==='kunstenaar') {
       <a class="dashboard-stat" href="<?=e(seller_dashboard_url(['tile'=>'with_lots']))?>"><span class="dashboard-icon" aria-hidden="true">▧</span><div><small>MET KAVELS</small><div><strong><?=$stats['with_lots']?></strong> verkopers</div></div></a>
       <a class="dashboard-stat dashboard-stat-extra" href="<?=e(seller_dashboard_url(['tile'=>'without_lots']))?>"><span class="dashboard-icon" aria-hidden="true">◎</span><div><small>ZONDER KAVELS</small><div><strong><?=$stats['without_lots']?></strong> verkopers</div></div></a>
     <?php endif; ?>
+    <a class="dashboard-stat dashboard-stat-extra" href="<?=e(seller_dashboard_url(['tile'=>'bank_missing']))?>" aria-label="<?=e(ucfirst($sellerScreen==='kunstenaar'?'kunstenaars':'verkopers').' met ontbrekende bankgegevens tonen')?>" <?=!$showRefused && $tileFilter==='bank_missing'?'aria-current="page"':''?>>
+      <span class="dashboard-icon" aria-hidden="true">!</span><div><small>Bankgegevens missing</small><div><strong><?=$stats['bank_missing']?></strong> <?=$sellerScreen==='kunstenaar'?'kunstenaars':'verkopers'?></div></div>
+    </a>
   </div>
   <p class="dashboard-subtitle"><?=$sellerScreen==='kunstenaar'?'Beheer kunstenaars, portretten en publicatiestatus. Contact- en bankgegevens blijven privé.':'Beheer particuliere verkopers en hun contact- en bankgegevens op één afgeschermde plaats.'?></p>
   <?php if ($error): ?><div class="alert error" role="alert"><?=e($error)?></div><?php endif; ?>
@@ -295,7 +303,7 @@ if ($sellerScreen==='kunstenaar') {
               <?php endif; ?>
               <td><span class="seller-lot-count"><?=(int)$r['lot_count']?></span></td>
               <td>
-                <?php if ((int)$r['has_payout_lots'] && !seller_bank_fields_complete($r)): ?>
+                <?php if ($r['bank_missing']): ?>
                   <?php if ($canEditSeller): ?>
                     <a class="seller-readiness dashboard-bank-missing" href="<?=e(url($editorUrl,['id'=>(int)$r['id']]))?>#verkoper-bankgegevens" aria-label="Missing — bankgegevens aanvullen">Missing</a>
                   <?php else: ?>
