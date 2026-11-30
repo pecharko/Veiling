@@ -26,7 +26,8 @@ $pdo=db();
 $email='flow-'.bin2hex(random_bytes(8)).'@example.invalid';
 $raceEmail='race-'.$email;
 $image=dirname(__DIR__,2).'/catalogus-public/assets/voorbeeld-elise-van-acker-portret.webp';
-$payload=['artist_name'=>'Proefatelier','email'=>$email,'cf-turnstile-response'=>'XXXX.DUMMY.TOKEN.XXXX'];
+$artistName='Proefatelier '.substr($email,5,16);
+$payload=['artist_name'=>$artistName,'email'=>$email,'cf-turnstile-response'=>'XXXX.DUMMY.TOKEN.XXXX'];
 foreach (['portrait','work1','work2','work3'] as $slot) $payload[$slot]=new CURLFile($image,'image/webp','test.webp');
 $hash=artist_submission_hash($email);
 $actor=(int)$pdo->query("SELECT id FROM admins WHERE email='ci-admin@example.invalid'")->fetchColumn();
@@ -56,10 +57,13 @@ try {
         $messages=array_map('file_get_contents',glob(sys_get_temp_dir().'/artist-preview-mail/*.eml') ?: []);
         return array_values(array_filter($messages,static fn($message)=>str_starts_with($message,"To: ".$email."\nFrom: veiling@41lokeren.be\n")));
     };
+    $history=$pdo->prepare('SELECT mail_kind FROM artist_publication_mail_history WHERE artist_name=? ORDER BY id');
     $receipt=$receipts();
-    expect(count($receipt)===1 && str_contains($receipt[0],'Dag Proefatelier,')
+    expect(count($receipt)===1 && str_contains($receipt[0],'Dag '.$artistName.',')
         && str_contains($receipt[0],'neemt binnenkort contact met je op'),'Receipt arrives with public directory and publication emails off');
     expect(request('kunstenaarsformulier.php',$payload)[0]===409 && $receipts()===$receipt,'Duplicate does not send a second receipt');
+    $history->execute([$artistName]);
+    expect($history->fetchAll(PDO::FETCH_COLUMN)===['receipt'],'Accepted receipt is in the shared history once');
     $find=$pdo->prepare('SELECT id FROM lot_sellers WHERE submission_hash=?');
     $find->execute([$hash]); $id=(int)$find->fetchColumn();
     $images=$pdo->prepare('SELECT path,submission_webp FROM seller_images WHERE seller_id=?');
@@ -99,6 +103,8 @@ try {
         expect(str_contains($result,'lokale testmailbox'),'Local refusal mail delivered');
         $mails=array_map('file_get_contents',glob(sys_get_temp_dir().'/artist-preview-mail/*.eml') ?: []);
         expect(count(array_filter($mails,static fn($mail)=>str_starts_with($mail,"To: ".$email."\nFrom: noreply@41lokeren.be\n") && str_ends_with($mail,$message)))===1,'Edited refusal mail sent once from noreply');
+        $history->execute([$artistName]);
+        expect($history->fetchAll(PDO::FETCH_COLUMN)===['receipt','refusal'],'Accepted refusal is in the shared history');
         try { artist_refuse($pdo,$id,'veilingmeester',$actor,true,$message); throw new RuntimeException('Repeat refusal accepted'); } catch(InvalidArgumentException) {}
         try { seller_set_artist_publication($pdo,$id,0,'veilingmeester',$actor); throw new RuntimeException('Refused artist reactivated'); } catch(InvalidArgumentException) {}
         try { seller_delete($pdo,$id,'administrator',$actor); throw new RuntimeException('Refused external artist deleted'); }
@@ -139,6 +145,7 @@ try {
     } finally { catalog_data_unlock($pdo); }
     echo "PASS concurrent case-insensitive submissions, role checks and refusal without mail\n";
 } finally {
+    $pdo->prepare('DELETE FROM artist_publication_mail_history WHERE artist_name=?')->execute([$artistName]);
     if ($linkedLotId!==null) $pdo->prepare('DELETE FROM lots WHERE id=?')->execute([$linkedLotId]);
     if ($internalId!==null) $pdo->prepare('DELETE FROM lot_sellers WHERE id=? AND email=?')->execute([$internalId,$email]);
     foreach ([$email,$raceEmail] as $testAddress) {

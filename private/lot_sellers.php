@@ -105,8 +105,12 @@ function seller_apply_artist_overview_mail_choice(PDO $pdo, bool $send): void {
 /** Queue a profile change inside its transaction, under the catalogue lock. */
 function seller_queue_artist_profile_update(PDO $pdo, int $sellerId): void {
   // A pending publication takes precedence. Any pending mail links to the latest profile.
-  $stmt=$pdo->prepare("INSERT INTO artist_publication_mail_queue (seller_id,is_profile_update)
-    SELECT s.id,1 FROM lot_sellers s
+  $approve=$pdo->prepare("UPDATE artist_publication_mail_queue SET profile_update_approved=1
+    WHERE seller_id=? AND is_profile_update=1 AND profile_update_approved=0
+      AND seller_id IN (SELECT id FROM lot_sellers WHERE seller_type='kunstenaar' AND artist_published=1)");
+  $approve->execute([$sellerId]);
+  $stmt=$pdo->prepare("INSERT INTO artist_publication_mail_queue (seller_id,is_profile_update,profile_update_approved)
+    SELECT s.id,1,1 FROM lot_sellers s
     WHERE s.id=? AND s.seller_type='kunstenaar' AND s.artist_published=1
       AND NOT EXISTS (SELECT 1 FROM artist_publication_mail_queue q WHERE q.seller_id=s.id)");
   $stmt->execute([$sellerId]);
@@ -125,11 +129,10 @@ function seller_send_pending_artist_publication_mail(PDO $pdo, ?callable $send=n
     $pending=$pdo->prepare("SELECT q.id AS queue_id,s.id,s.artist_name,s.email,q.is_profile_update FROM artist_publication_mail_queue q
       JOIN lot_sellers s ON s.id=q.seller_id
       WHERE s.seller_type='kunstenaar' AND s.artist_published=1 AND TRIM(s.artist_name)<>''
+        AND (q.is_profile_update=0 OR q.profile_update_approved=1)
         AND (? IS NULL OR s.id=?)");
     $pending->execute([$onlySellerId,$onlySellerId]);
     $remove=$pdo->prepare('DELETE FROM artist_publication_mail_queue WHERE id=?');
-    $record=$pdo->prepare('INSERT INTO artist_publication_mail_history (artist_name,is_profile_update,sent_at) VALUES (?,?,?)');
-    $prune=$pdo->prepare('DELETE FROM artist_publication_mail_history WHERE id<?');
     foreach ($pending->fetchAll(PDO::FETCH_ASSOC) as $artist) {
       $pdo->beginTransaction();
       $remove->execute([$artist['queue_id']]);
@@ -139,14 +142,22 @@ function seller_send_pending_artist_publication_mail(PDO $pdo, ?callable $send=n
         $pdo->rollBack();
         continue;
       }
-      $record->execute([$artist['artist_name'],$artist['is_profile_update'],gmdate('Y-m-d H:i:s')]);
-      $oldestKept=$pdo->query('SELECT id FROM artist_publication_mail_history ORDER BY id DESC LIMIT 1 OFFSET 9')->fetchColumn();
-      if ($oldestKept!==false) $prune->execute([$oldestKept]);
+      seller_record_artist_mail($pdo,(string)$artist['artist_name'],(int)$artist['is_profile_update']===1 ? 'profile_update' : 'publication');
       $pdo->commit();
     }
   } catch (Throwable $ex) {
     if ($pdo->inTransaction()) $pdo->rollBack();
     error_log('Artist publication notification queue failed.');
+  }
+}
+
+/** Keep the latest ten accepted messages across all artist mail types. */
+function seller_record_artist_mail(PDO $pdo, string $artistName, string $kind): void {
+  $record=$pdo->prepare('INSERT INTO artist_publication_mail_history (artist_name,is_profile_update,sent_at,mail_kind) VALUES (?,?,?,?)');
+  $record->execute([$artistName,(int)($kind==='profile_update'),gmdate('Y-m-d H:i:s'),$kind]);
+  $oldestKept=$pdo->query('SELECT id FROM artist_publication_mail_history ORDER BY id DESC LIMIT 1 OFFSET 9')->fetchColumn();
+  if ($oldestKept!==false) {
+    $pdo->prepare('DELETE FROM artist_publication_mail_history WHERE id<?')->execute([$oldestKept]);
   }
 }
 
@@ -337,7 +348,7 @@ function seller_save(PDO $pdo, ?int $id, array $input, int $actorId, string $rol
       $sets=implode(',',array_map(static fn($key)=>$key.'=?',$keys));
       $stmt=$pdo->prepare('UPDATE lot_sellers SET '.$sets.',updated_by_admin_id=?,updated_by_name=?,updated_at=UTC_TIMESTAMP() WHERE id=?');
       $stmt->execute([...array_values($data),$actorId,$actorName,$id]);
-      if ($current['seller_type']==='kunstenaar' && (int)$current['artist_published']===1) {
+      if (($input['notify_artist_update']??'')==='1' && $current['seller_type']==='kunstenaar' && (int)$current['artist_published']===1) {
         foreach (['artist_name','artist_slogan','artist_intro','artist_url','artist_instagram_url'] as $key) {
           if ((string)($current[$key]??'')!==$data[$key]) {
             seller_queue_artist_profile_update($pdo,$id);

@@ -37,7 +37,7 @@ if (is_post()) {
         catalog_lock_for_request(db());
         artist_submission_save(db(),$input,$photos);
         // A saved submission always gets a receipt, independently of artist publication.
-        artist_send_submission_receipt($input['email'], $input['artist_name']);
+        artist_send_submission_receipt(db(),$input['email'],$input['artist_name']);
         echo json_encode(['ok'=>true]);
     } catch (DomainException $error) {
         http_response_code(409); echo json_encode(['error'=>ARTIST_DUPLICATE,'field'=>'email','duplicate'=>true]);

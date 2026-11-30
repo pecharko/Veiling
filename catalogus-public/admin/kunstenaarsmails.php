@@ -29,13 +29,17 @@ if (is_post()) {
   redirect('admin/kunstenaarsmails.php');
 }
 
-$pending = $pdo->query('SELECT q.id, q.is_profile_update, s.artist_name, s.email
+$pending = $pdo->query('SELECT q.id, q.is_profile_update, q.profile_update_approved, s.artist_name, s.email
   FROM artist_publication_mail_queue q JOIN lot_sellers s ON s.id=q.seller_id
   ORDER BY q.id')->fetchAll();
-$sent = $pdo->query('SELECT artist_name, is_profile_update, sent_at
+$sent = $pdo->query('SELECT artist_name, is_profile_update, sent_at, mail_kind
   FROM artist_publication_mail_history ORDER BY id DESC LIMIT 10')->fetchAll();
 $enabled = seller_artist_publication_mail_enabled($pdo);
-$kindLabel = static fn(array $row): string => (int)$row['is_profile_update'] === 1 ? 'Pagina bijgewerkt' : 'Publicatie';
+$kindLabel = static fn(array $row): string => match ($row['mail_kind'] ?? null) {
+  'receipt' => 'Ontvangstbevestiging',
+  'refusal' => 'Weigering',
+  default => (int)$row['is_profile_update'] === 1 ? 'Pagina bijgewerkt' : 'Publicatie',
+};
 
 admin_top('Kunstenaarsmails');
 ?>
@@ -43,7 +47,7 @@ admin_top('Kunstenaarsmails');
 <div class="dashboard-modern">
   <section class="dashboard-panel" aria-labelledby="artist-mail-queue">
     <h2 id="artist-mail-queue">Wachtrij</h2>
-    <p>Automatische verzending staat <strong><?=$enabled ? 'aan' : 'uit'?></strong>.</p>
+    <p>Verzending van publicatie- en updatemails staat <strong><?=$enabled ? 'aan' : 'uit'?></strong>.</p>
     <?php if ($pending): ?>
       <div class="dashboard-table-scroll">
         <table class="dashboard-table">
@@ -53,7 +57,11 @@ admin_top('Kunstenaarsmails');
               <tr>
                 <td><?=e($mail['artist_name'])?></td>
                 <td><?=e($mail['email'])?></td>
-                <td><?=e($kindLabel($mail))?></td>
+                <td><?=e($kindLabel($mail))?>
+                  <?php if ((int)$mail['is_profile_update']===1 && (int)$mail['profile_update_approved']===0): ?>
+                    <br><small>Geen akkoord voor verzending</small>
+                  <?php endif; ?>
+                </td>
                 <td>
                   <form method="post" onsubmit="return confirm('Deze mail uit de wachtrij verwijderen?');">
                     <?=csrf_field()?>

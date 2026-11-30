@@ -15,7 +15,7 @@ function seller_image_check(string $kind,int $slot): void {
     throw new InvalidArgumentException('Ongeldige fotopositie.');
   }
 }
-function seller_image_upload(PDO $pdo,int $sellerId,string $kind,int $slot,array $file,?int $actorId=null): void {
+function seller_image_upload(PDO $pdo,int $sellerId,string $kind,int $slot,array $file,?int $actorId=null,bool $notifyArtist=false): void {
   seller_image_check($kind,$slot);
   if (($file['error']??UPLOAD_ERR_NO_FILE)!==UPLOAD_ERR_OK
       || !isset($file['tmp_name']) || !is_string($file['tmp_name'])
@@ -44,7 +44,7 @@ function seller_image_upload(PDO $pdo,int $sellerId,string $kind,int $slot,array
       ON DUPLICATE KEY UPDATE path=VALUES(path),submission_webp=VALUES(submission_webp)');
     $save->execute([$sellerId,$kind,$slot,$path,$encoded]);
     if ($actorId!==null) $pdo->prepare('UPDATE lot_sellers SET updated_by_admin_id=?,updated_by_name=?,updated_at=UTC_TIMESTAMP() WHERE id=?')->execute([$actorId,seller_actor_name($pdo,$actorId),$sellerId]);
-    seller_queue_artist_profile_update($pdo,$sellerId);
+    if ($notifyArtist) seller_queue_artist_profile_update($pdo,$sellerId);
     $pdo->commit();
   } catch (Throwable $ex) {
     if ($pdo->inTransaction()) $pdo->rollBack();
@@ -55,7 +55,7 @@ function seller_image_upload(PDO $pdo,int $sellerId,string $kind,int $slot,array
     catalog_safe_unlink_photo($previous,dirname(__DIR__).'/catalogus-public');
   }
 }
-function seller_image_delete(PDO $pdo,int $sellerId,string $kind,int $slot,?int $actorId=null): void {
+function seller_image_delete(PDO $pdo,int $sellerId,string $kind,int $slot,?int $actorId=null,bool $notifyArtist=false): void {
   seller_image_check($kind,$slot);
   $pdo->beginTransaction();
   try {
@@ -72,7 +72,7 @@ function seller_image_delete(PDO $pdo,int $sellerId,string $kind,int $slot,?int 
     }
     $pdo->prepare('DELETE FROM seller_images WHERE seller_id=? AND image_kind=? AND slot=?')->execute([$sellerId,$kind,$slot]);
     if ($actorId!==null) $pdo->prepare('UPDATE lot_sellers SET updated_by_admin_id=?,updated_by_name=?,updated_at=UTC_TIMESTAMP() WHERE id=?')->execute([$actorId,seller_actor_name($pdo,$actorId),$sellerId]);
-    seller_queue_artist_profile_update($pdo,$sellerId);
+    if ($notifyArtist) seller_queue_artist_profile_update($pdo,$sellerId);
     $pdo->commit();
   } catch (Throwable $ex) {
     if ($pdo->inTransaction()) $pdo->rollBack();

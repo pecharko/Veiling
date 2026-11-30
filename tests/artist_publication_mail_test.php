@@ -32,8 +32,8 @@ $queue->exec("CREATE TABLE settings (id INTEGER,is_site_online INTEGER,show_arti
   INSERT INTO lot_sellers VALUES (42,'kunstenaar',1,'Testkunstenaar','test@example.invalid'),
      (43,'kunstenaar',0,'Verborgen kunstenaar','hidden@example.invalid');
   CREATE TABLE artist_publication_mail_settings (id INTEGER PRIMARY KEY,enabled INTEGER NOT NULL DEFAULT 1);
-  CREATE TABLE artist_publication_mail_queue (id INTEGER PRIMARY KEY AUTOINCREMENT,seller_id INTEGER UNIQUE,is_profile_update INTEGER NOT NULL DEFAULT 0);
-  CREATE TABLE artist_publication_mail_history (id INTEGER PRIMARY KEY,artist_name TEXT,is_profile_update INTEGER,sent_at TEXT);
+  CREATE TABLE artist_publication_mail_queue (id INTEGER PRIMARY KEY AUTOINCREMENT,seller_id INTEGER UNIQUE,is_profile_update INTEGER NOT NULL DEFAULT 0,profile_update_approved INTEGER NOT NULL DEFAULT 0);
+  CREATE TABLE artist_publication_mail_history (id INTEGER PRIMARY KEY,artist_name TEXT,is_profile_update INTEGER,sent_at TEXT,mail_kind TEXT);
   INSERT INTO artist_publication_mail_queue (seller_id) VALUES (42),(43)");
 if (!seller_artist_publication_mail_enabled($queue)) {
   throw new RuntimeException('Artist publication mail must be enabled by default.');
@@ -60,6 +60,10 @@ if (count($messages)!==1 || $messages[0][0]!=='test@example.invalid' || $message
   throw new RuntimeException('Only the published, pending artist receives a single mail.');
 }
 echo "PASS queue waits for the site, artist directory and mail switch, ignores hidden profiles and sends once.\n";
+
+$queue->exec('INSERT INTO artist_publication_mail_queue (seller_id,is_profile_update) VALUES (42,1)');
+seller_send_pending_artist_publication_mail($queue,$send);
+if (count($messages)!==1) throw new RuntimeException('Legacy updates without consent must stay unsent.');
 
 $queue->exec('UPDATE artist_publication_mail_settings SET enabled=0 WHERE id=1');
 seller_queue_artist_profile_update($queue,42);
@@ -94,9 +98,10 @@ for ($index=1; $index<=10; $index++) {
   seller_queue_artist_profile_update($queue,42);
   seller_send_pending_artist_publication_mail($queue,$send);
 }
-$history=$queue->query('SELECT artist_name,is_profile_update,sent_at FROM artist_publication_mail_history ORDER BY id DESC')->fetchAll(PDO::FETCH_ASSOC);
+$history=$queue->query('SELECT artist_name,is_profile_update,sent_at,mail_kind FROM artist_publication_mail_history ORDER BY id DESC')->fetchAll(PDO::FETCH_ASSOC);
 if (count($history)!==10 || $history[0]['artist_name']!=='Testkunstenaar 10'
     || $history[9]['artist_name']!=='Testkunstenaar 1' || (int)$history[0]['is_profile_update']!==1
+    || $history[0]['mail_kind']!=='profile_update'
     || !preg_match('/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/',$history[0]['sent_at'])) {
   throw new RuntimeException('Only the ten most recent accepted messages must be recorded.');
 }
@@ -121,3 +126,12 @@ if ($skippedQueue!==[[44,1]]) {
   throw new RuntimeException('Skipping must discard pending publication notices and keep profile updates.');
 }
 echo "PASS overview activation queues or cancels publication mail according to the explicit choice.\n";
+
+
+seller_record_artist_mail($queue,'Inzender','receipt');
+seller_record_artist_mail($queue,'Geweigerde inzender','refusal');
+$kinds=$queue->query('SELECT mail_kind FROM artist_publication_mail_history ORDER BY id DESC')->fetchAll(PDO::FETCH_COLUMN);
+if (count($kinds)!==10 || array_slice($kinds,0,3)!==['refusal','receipt','profile_update']) {
+  throw new RuntimeException('Confirmation and refusal share the same history and retention.');
+}
+echo "PASS reception and refusal share the latest-ten history.\n";

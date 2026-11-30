@@ -123,10 +123,11 @@ function artist_refuse(PDO $pdo, int $id, string $role, int $actorId, bool $noti
     if (!artist_send_submission_mail((string)$row['email'], $subject, $body, 'noreply@41lokeren.be')) {
         return 'Aanvraag geweigerd. E-mail versturen mislukt.';
     }
+    artist_record_sent_submission_mail($pdo,(string)$row['artist_name'],'refusal');
     return artist_local_preview() ? 'Aanvraag geweigerd. E-mail afgeleverd in de lokale testmailbox.' : 'Aanvraag geweigerd. E-mail aangeboden voor verzending.';
 }
 
-function artist_send_submission_receipt(string $email, string $name): void {
+function artist_send_submission_receipt(PDO $pdo, string $email, string $name): void {
     $subject='Bedankt voor je aanmelding bij Kunstveiling 41 Lokeren';
     $body="Dag ".$name.",\n\n"
         ."Bedankt voor je aanmelding en voor het delen van voorbeelden van je werk. We hebben je voorstel voor een kunstenaarspagina ontvangen.\n\n"
@@ -135,6 +136,17 @@ function artist_send_submission_receipt(string $email, string $name): void {
         ."Hartelijke groeten,\nHet veilingteam van 41 Lokeren";
     if (!artist_send_submission_mail($email, $subject, $body, 'veiling@41lokeren.be')) {
         error_log('Artist submission receipt could not be sent.');
+        return;
+    }
+    artist_record_sent_submission_mail($pdo,$name,'receipt');
+}
+
+function artist_record_sent_submission_mail(PDO $pdo, string $name, string $kind): void {
+    try {
+        seller_record_artist_mail($pdo,$name,$kind);
+    } catch (Throwable) {
+        // The message has already been accepted. Do not retry it if history logging fails.
+        error_log('Artist submission mail history could not be saved.');
     }
 }
 

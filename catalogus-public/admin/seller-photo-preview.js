@@ -25,6 +25,11 @@
     data.append('action',action);
     data.append('image_kind',kind);
     data.append('slot',String(slot));
+    const notify = form.querySelector('[name="notify_artist_update"]');
+    if (notify?.checked) {
+      data.append(notify.name, notify.value);
+      notify.checked = false;
+    }
     if (file) data.append('image',file,file.name);
     const response = await fetch(form.getAttribute('action') || location.href,{
       method:'POST',body:data,credentials:'same-origin',cache:'no-store',

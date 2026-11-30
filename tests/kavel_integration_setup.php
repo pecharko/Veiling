@@ -165,6 +165,12 @@ foreach (['artist_publication_mail_queue_id', 'artist_publication_mail_history']
 }
 
 
+foreach (['artist_mail_history_kind', 'artist_update_mail_approval'] as $migration) {
+  $sql = file_get_contents($dir . "/database/migrations/20261130_$migration.sql");
+  if ($sql === false) throw new RuntimeException('Artist mail tracking or consent migration missing.');
+  $pdo->exec($sql);
+}
+
 // Issue #638 fixture: additive Instagram column on disposable CI MySQL only.
 $instagramSql=file_get_contents($dir.'/database/migrations/20261120_seller_artist_instagram.sql');
 if (!is_string($instagramSql) || !str_contains($instagramSql, 'ADD COLUMN artist_instagram_url VARCHAR(2048)')) {
