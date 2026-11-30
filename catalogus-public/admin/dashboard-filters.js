@@ -10,14 +10,20 @@
   let request;
   let displayedUrl = location.pathname + location.search;
 
-  async function applyFilters() {
+  function formUrl() {
     const next = new URL(form.action);
     next.search = '';
     next.hash = '';
     for (const [key, value] of new FormData(form)) {
-      if (value !== '') next.searchParams.append(key, value);
+      if (value === '') next.searchParams.delete(key);
+      else next.searchParams.set(key, value);
     }
-    if (next.pathname + next.search === displayedUrl) return;
+    return next;
+  }
+
+  async function applyFilters(next, force) {
+    const nextPage = next.pathname + next.search;
+    if (!force && nextPage === displayedUrl) return;
 
     const controller = new AbortController();
     request = controller;
@@ -40,9 +46,14 @@
         throw new Error('Filterresultaten ontbreken.');
       }
 
+      const focused = form.contains(document.activeElement) ? document.activeElement : null;
       for (const [current, replacement] of parts) current.replaceWith(replacement);
-      history.pushState(null, '', next);
-      displayedUrl = next.pathname + next.search;
+      if (focused && !focused.isConnected) {
+        const replacement = form.querySelector(`select[name="${CSS.escape(focused.name)}"]`);
+        (replacement || search).focus({ preventScroll: true });
+      }
+      if (nextPage !== displayedUrl) history.pushState(null, '', next);
+      displayedUrl = nextPage;
       status.textContent = count.textContent;
       document.dispatchEvent(new Event('dashboard:filtered'));
     } catch {
@@ -52,11 +63,19 @@
     }
   }
 
-  function schedule(delay = 0) {
+  function schedule(delay = 0, force = false) {
+    const next = force && !timer && !request ? new URL(location.href) : formUrl();
     clearTimeout(timer);
+    timer = null;
     request?.abort();
-    if (delay) timer = setTimeout(applyFilters, delay);
-    else void applyFilters();
+    if (delay) {
+      timer = setTimeout(() => {
+        timer = null;
+        void applyFilters(next, force);
+      }, delay);
+    } else {
+      void applyFilters(next, force);
+    }
   }
 
   form.addEventListener('change', event => {
@@ -70,6 +89,7 @@
     event.preventDefault();
     schedule();
   });
+  document.addEventListener('dashboard:refresh', () => schedule(0, true));
   window.addEventListener('popstate', () => {
     if (location.pathname + location.search !== displayedUrl) {
       clearTimeout(timer);

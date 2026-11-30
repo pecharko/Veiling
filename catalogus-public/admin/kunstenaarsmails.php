@@ -49,11 +49,7 @@ $kindLabel = static fn(array $row): string => match ($row['mail_kind'] ?? null) 
 
 admin_top('Kunstenaarsmails');
 ?>
-<?php if ($role === 'administrator'): ?>
-  <p><a class="secondary" href="<?=e(url('admin/instellingen.php'))?>">← Terug naar Veilinginfo</a></p>
-<?php else: ?>
-  <p><a class="secondary" href="<?=e(url('admin/kunstenaars.php'))?>">← Terug naar kunstenaars</a></p>
-<?php endif; ?>
+<p><a class="secondary" href="<?=e(url('admin/kunstenaars.php'))?>">← Terug naar kunstenaars</a></p>
 <div class="dashboard-modern">
   <section class="dashboard-panel" aria-labelledby="artist-mail-queue">
     <h2 id="artist-mail-queue">Wachtrij</h2>
