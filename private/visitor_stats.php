@@ -21,6 +21,7 @@ function visitor_stats_exclude_country(array $geo): bool
 /** A public view must leave the admin inactivity clock untouched. */
 function visitor_stats_exclude_admin_session(): bool
 {
+    if (session_status() !== PHP_SESSION_ACTIVE && !isset($_COOKIE['catalog_admin'])) return false;
     if (!admin_preview_session_present()) return false;
     $adminId = $_SESSION['admin_id'] ?? null;
     $lastActivity = $_SESSION['admin_last_activity_at'] ?? null;
