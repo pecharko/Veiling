@@ -42,8 +42,30 @@ function recovery_table_digest(array $rows): string {
         JSON_THROW_ON_ERROR|JSON_INVALID_UTF8_SUBSTITUTE));
 }
 
-/** All snapshot tables must match within one consistent read transaction. */
-function recovery_compare_database(PDO $pdo,array $target): array {
+/** Refusals are keyed by submission hash and survive every catalogue restore. */
+function recovery_refusal_index(array $rows): array {
+    $index=[];
+    foreach($rows as $row){
+        $hash=$row['submission_hash']??null;
+        if(!is_string($hash)||!preg_match('/^[a-f0-9]{64}$/D',$hash)||isset($index[$hash]))
+            throw new RuntimeException('Unexpected artist refusal identity.');
+        $index[$hash]=true;
+    }
+    ksort($index,SORT_STRING);
+    return $index;
+}
+
+function recovery_refusals_match(array $actual,array $tables,array $additionalRequired=[],bool $allowAdditional=true): bool {
+    $required=recovery_refusal_index($tables['artist_submission_refusals'])+$additionalRequired;
+    if(array_diff_key($required,$actual)||(!$allowAdditional&&count($actual)!==count($required)))return false;
+    foreach($tables['lot_sellers'] as $seller){
+        if(isset($seller['submission_hash'])&&isset($actual[$seller['submission_hash']]))return false;
+    }
+    return true;
+}
+
+/** Verify one consistent read view, allowing retained refusals after a restore. */
+function recovery_compare_database(PDO $pdo,array $target,array $requiredRefusals=[],bool $allowAdditionalRefusals=true): array {
     if($pdo->inTransaction())throw new RuntimeException('Diagnostic requires a fresh transaction.');
     $pdo->exec('SET TRANSACTION ISOLATION LEVEL REPEATABLE READ');
     $pdo->beginTransaction();
@@ -53,9 +75,11 @@ function recovery_compare_database(PDO $pdo,array $target): array {
             $query='SELECT * FROM '.chr(96).$table.chr(96);
             $actual=$pdo->query($query)->fetchAll(PDO::FETCH_ASSOC);
             // Catalog-only v8 snapshots never compare user or login state.
-            $expected=$target['tables'][$table];
-            if(!hash_equals(recovery_table_digest($expected),
-                            recovery_table_digest($actual))){
+            $matches=$table==='artist_submission_refusals'
+                ?recovery_refusals_match(recovery_refusal_index($actual),$target['tables'],
+                    $requiredRefusals,$allowAdditionalRefusals)
+                :hash_equals(recovery_table_digest($target['tables'][$table]),recovery_table_digest($actual));
+            if(!$matches){
                 $differences[]=$table;
             }
         }
@@ -142,7 +166,7 @@ function recovery_compare_photos(string $root,array $manifest): array {
  * Conservative state classifier for authorized offline clone / PHP CLI.
  * Holds MySQL advisory mutex; never performs a durable data mutation.
  */
-function restore_recovery_diagnose(PDO $pdo): array {
+function restore_recovery_diagnose(PDO $pdo,array $requiredRefusals=[]): array {
     if(!restore_journal_pending()){
         return recovery_report('clear',[
             'maintenance_must_remain'=>false,
@@ -184,7 +208,7 @@ function restore_recovery_diagnose(PDO $pdo): array {
         try {
             [$target,$hashes]=snap_verified($name);
             $zipPhotos=recovery_verify_archive_photos($name,$hashes);
-            $db=recovery_compare_database($pdo,$target);
+            $db=recovery_compare_database($pdo,$target,$requiredRefusals);
             $photos=recovery_compare_photos(snap_uploads(),$hashes);
         }catch(Throwable $error){
             return recovery_report('blocked_unverified',[

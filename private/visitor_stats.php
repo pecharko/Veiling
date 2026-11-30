@@ -18,6 +18,18 @@ function visitor_stats_exclude_country(array $geo): bool
     return ($geo['country_code'] ?? null) !== 'BE';
 }
 
+/** A public view must leave the admin inactivity clock untouched. */
+function visitor_stats_exclude_admin_session(): bool
+{
+    if (session_status() !== PHP_SESSION_ACTIVE && !isset($_COOKIE['catalog_admin'])) return false;
+    if (!admin_preview_session_present()) return false;
+    $adminId = $_SESSION['admin_id'] ?? null;
+    $lastActivity = $_SESSION['admin_last_activity_at'] ?? null;
+    return is_int($adminId) && $adminId > 0
+        && !admin_idle_expired(is_int($lastActivity) ? $lastActivity : null, time())
+        && admin_session_credentials_valid($adminId);
+}
+
 function track_catalog_view(?int $lotId = null): void
 {
     if (!analytics_collection_enabled()) return;
@@ -35,6 +47,7 @@ function track_catalog_view(?int $lotId = null): void
     try {
         $pdo = db();
         if ($pdo->inTransaction()) return; // Never commit or roll back a caller's transaction.
+        if (visitor_stats_exclude_admin_session()) return;
         catalog_data_lock($pdo, 0);
         $locked = true;
         restore_journal_require_clear();

@@ -52,14 +52,6 @@ finalize_test($prior['status']==='clear','normal CI state has no restore journal
 $oldTitle=(string)$pdo->query('SELECT title FROM lots WHERE lot_number=101')->fetchColumn();
 $lotId=(int)$pdo->query('SELECT id FROM lots WHERE lot_number=101')->fetchColumn();
 if($lotId<=0)throw new RuntimeException('No disposable lot 101.');
-$target=null;
-foreach(snap_listing() as $item){
-    [$data]=snap_verified($item['name']);
-    foreach($data['tables']['lots'] as $row){
-        if((int)$row['lot_number']===101){$target=$item['name'];break 2;}
-    }
-}
-if($target===null)throw new RuntimeException('No CI target archive.');
 $source=(string)file_get_contents($root.'/private/snapshots.php');
 $hookPoint="   \$dbCommitted=true;";
 if(substr_count($source,$hookPoint)!==1)
@@ -75,10 +67,18 @@ $fixture=$root.'/private/.ci-approval-'.bin2hex(random_bytes(6)).'.php';
 $flag=sys_get_temp_dir().'/ci-approved-'.bin2hex(random_bytes(8));
 $extraRel='2026/10/'.str_repeat('f',32).'.jpg';
 $extraFile=snap_uploads().'/'.$extraRel;
-$safety=null;$extraId=0;$child=null;$pipes=[];
+$safety=null;$target=null;$extraId=0;$child=null;$pipes=[];
+$targetRefusal=hash('sha256','ci-approved-target-refusal');
+$laterRefusal=hash('sha256','ci-approved-later-refusal');
+$insertRefusal=$pdo->prepare('INSERT INTO artist_submission_refusals (submission_hash) VALUES (?)');
+$deleteRefusal=$pdo->prepare('DELETE FROM artist_submission_refusals WHERE submission_hash=?');
 $journalData=null;$evidence=null;$receipt=null;$completed=false;
 $killHelper=null;$killMarker=null;
 try{
+    $insertRefusal->execute([$targetRefusal]);
+    $target=snap_create($pdo);
+    $deleteRefusal->execute([$targetRefusal]);
+    $insertRefusal->execute([$laterRefusal]);
     // Make a BEFORE-restoration safety ZIP matching the photos stored in
     // the old uploads directory, then crash after the target DB is committed.
     $pdo->exec("UPDATE lots SET title='CI before approved completion' WHERE lot_number=101");
@@ -115,17 +115,36 @@ try{
         'original pre-restore photos are preserved under the journal-linked directory');
 
     $plan=recovery_finalize_plan($pdo,$safety,$operator);
-    finalize_test($plan['ready']===true
-       &&$plan['preservation_plan']==='move_previous_uploads_to_private'
-       &&$plan['target_snapshot']===$target
-       &&$plan['run_id']===$journalData['run_id']
-       &&$plan['will_modify_data']===false,
-       'read-only plan binds target, safety ZIP, run ID and preservation operation');
+    $planChecks=[
+        'ready'=>($plan['ready']??null)===true,
+        'preservation_plan'=>($plan['preservation_plan']??null)==='move_previous_uploads_to_private',
+        'target_matches'=>($plan['target_snapshot']??null)===$target,
+        'run_id_matches'=>($plan['run_id']??null)===$journalData['run_id'],
+        'read_only'=>($plan['will_modify_data']??null)===false,
+    ];
+    $failedChecks=array_keys(array_filter($planChecks,static fn(bool $passed):bool=>!$passed));
+    $planMessage='read-only plan binds target, safety ZIP, run ID and preservation operation';
+    if ($failedChecks!==[]) {
+        $planMessage.=' (failed checks: '.implode(', ',$failedChecks)
+            .'; reason: '.($plan['reason']??'none').')';
+    }
+    finalize_test($failedChecks===[],$planMessage);
 
     $report=restore_recovery_diagnose($pdo);
     finalize_test($report['status']==='target_verified_pending_review'
        &&$report['maintenance_must_remain']===true,
        'full database and target photo bytes are already restored and match');
+    foreach([$targetRefusal,$laterRefusal] as $hash){
+        $deleteRefusal->execute([$hash]);
+        try {
+            $blocked=recovery_finalize_plan($pdo,$safety,$operator);
+            finalize_test($blocked['ready']===false
+                &&$blocked['reason']==='target_not_independently_verified',
+                'a missing refusal from either archive blocks finalization');
+        } finally {
+            $insertRefusal->execute([$hash]);
+        }
+    }
     [$code,$out,$err]=finalize_cli([
        '--plan','--safety-snapshot',$safety,'--operator',$operator],$root);
     $cliPlan=json_decode($out,true,512,JSON_THROW_ON_ERROR);
@@ -330,6 +349,9 @@ PHP;
     if(restore_journal_pending()&&is_file(restore_journal_path()))
         @unlink(restore_journal_path());
     if($safety!==null&&is_file(snap_path($safety)))@unlink(snap_path($safety));
+    if($target!==null&&is_file(snap_path($target)))@unlink(snap_path($target));
+    $deleteRefusal->execute([$targetRefusal]);
+    $deleteRefusal->execute([$laterRefusal]);
     if($extraId>0)$pdo->prepare('DELETE FROM lot_images WHERE source_name=?')
         ->execute(['ci-approval-only.jpg']);
     $pdo->prepare('UPDATE lots SET title=? WHERE lot_number=101')->execute([$oldTitle]);

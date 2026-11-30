@@ -1,0 +1,45 @@
+{
+  "schema": 1,
+  "files": [
+    {
+      "path": "catalogus-public/assets/catalogus.css",
+      "source_sha256": "ba3fd1e2d1ba4be1abe4b8dc7148ce78f4fde8f5a1b1d07244b4ecd1773dd30b",
+      "remote_sha256": "ce4987a042951f4f0c4d528eead16a22407ba7c54ea62e7240f254e7fb0ef52b"
+    },
+    {
+      "path": "catalogus-public/kunstenaars.php",
+      "source_sha256": "2956f1525fa12b02c5f3830a263931ef363274365c264d81dafe7fd6a6ca52ea",
+      "remote_sha256": "1b7e0fd6662126626f0499a14192de37d833964765252476d2cc74605401867a"
+    },
+    {
+      "path": "private/bootstrap.php",
+      "source_sha256": "f2ac20250be06e443fedd09747df02af1f5432d859422e08c3ed0535cffcf1ab",
+      "remote_sha256": "1418cdd379edb4ffd62c7649b618d012ed61ec05d11cee77fbebf24c983ec06e"
+    },
+    {
+      "path": "private/visitor_stats.php",
+      "source_sha256": "60c48a107a1d5851752491f0d5fb5a795ff563224f0a62a1a40cfa1a393b28bb",
+      "remote_sha256": "23895bd238dfc979a20df8bcfdca63f00c6caaa8dfe6f093040e88a34fd40c1e"
+    },
+    {
+      "path": "private/restore_diagnosis.php",
+      "source_sha256": "80cdd1db1f0db74a8840e34b5896425ef17258895b4326547ff76121368cf65f",
+      "remote_sha256": "fd0646bcc8b61ad3c9ab24dd7e54f3857e9e2b8c77eecf6587c9a59c166d1285"
+    },
+    {
+      "path": "private/restore_finalize.php",
+      "source_sha256": "a3eb1b55ad10e62b290175b63a9cb15a547591133e1b1e8a8d7424d2f7185157",
+      "remote_sha256": "ABSENT"
+    },
+    {
+      "path": "private/restore_mixed_diagnosis.php",
+      "source_sha256": "f1bc7b4de26f19834b8d1fe0b6163ecbe5a8b8c02c4d6f166d0c08b8c48571e1",
+      "remote_sha256": "08e57ccc0b2110194509e2f45182bc50bc5758b7c532b221ede0b246a89a8820"
+    },
+    {
+      "path": "private/restore_precommit.php",
+      "source_sha256": "1d0f033686df8278ccdc3d9f6fafa7e22fcce6ee7df53019ea8f9db979dd6f5f",
+      "remote_sha256": "ABSENT"
+    }
+  ]
+}

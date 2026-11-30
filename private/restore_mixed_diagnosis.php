@@ -49,11 +49,17 @@ function recovery_mixed_db_view(PDO $pdo, array $safety, array $target): array {
         foreach (SNAP_TABLES as $table) {
             $rows = $pdo->query('SELECT * FROM ' . chr(96) . $table . chr(96))
                 ->fetchAll(PDO::FETCH_ASSOC);
-            $current = recovery_table_digest($rows);
-            $fromSafety = recovery_table_digest($safety['tables'][$table]);
-            $fromTarget = recovery_table_digest($target['tables'][$table]);
-            $safetyMatch = hash_equals($fromSafety, $current);
-            $targetMatch = hash_equals($fromTarget, $current);
+            if ($table === 'artist_submission_refusals') {
+                $refusals = recovery_refusal_index($rows);
+                $current = hash('sha256', json_encode($refusals, JSON_THROW_ON_ERROR));
+                $safetyMatch = recovery_refusals_match($refusals, $safety['tables'], allowAdditional: false);
+                $targetMatch = recovery_refusals_match($refusals, $target['tables'],
+                    recovery_refusal_index($safety['tables'][$table]));
+            } else {
+                $current = recovery_table_digest($rows);
+                $safetyMatch = hash_equals(recovery_table_digest($safety['tables'][$table]), $current);
+                $targetMatch = hash_equals(recovery_table_digest($target['tables'][$table]), $current);
+            }
             $labels[$table] = $safetyMatch && $targetMatch ? 'both' :
                 ($safetyMatch ? 'safety_only' :
                 ($targetMatch ? 'target_only' : 'neither'));
