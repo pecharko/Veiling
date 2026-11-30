@@ -64,5 +64,5 @@
     input.files = transfer.files;
   }
 
-  window.photoUpload = { isHeif, validAdminPhoto, optimize, convertHeif, replaceSelectedFile, uploadName };
+  window.photoUpload = { maxUploadBytes, isHeif, validAdminPhoto, optimize, convertHeif, replaceSelectedFile, uploadName };
 })();
