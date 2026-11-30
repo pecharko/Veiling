@@ -55,7 +55,8 @@ admin_top($isArtist ? 'Kunstenaar bekijken' : 'Verkoper bekijken');
     <?php if ($isArtist): ?>
       <div class="seller-fields-section">
         <h3>Kunstenaarprofiel</h3>
-        <p><strong>Status:</strong> <?=((int)$seller['artist_published'] === 1 ? 'Gepubliceerd' : ((int)$seller['artist_published'] === 2 ? 'Nieuw' : 'Niet gepubliceerd'))?></p>
+        <?php $artistStatus=(int)$seller['artist_published']; ?>
+        <p><strong>Status:</strong> <span class="<?=$artistStatus===ARTIST_REFUSED?'seller-publication-status is-refused':''?>"><?=e(ARTIST_STATUS_LABELS[$artistStatus]??ARTIST_STATUS_LABELS[0])?></span></p>
         <?php if ((string)$seller['artist_slogan'] !== ''): ?><p><strong>Slogan:</strong> <?=e((string)$seller['artist_slogan'])?></p><?php endif; ?>
         <?php if ((string)$seller['artist_intro'] !== ''): ?><p><?=nl2br(e((string)$seller['artist_intro']))?></p><?php endif; ?>
         <?php $website = (string)$seller['artist_url']; ?>

@@ -59,7 +59,9 @@ function recovery_refusals_match(array $actual,array $tables,array $additionalRe
     $required=recovery_refusal_index($tables['artist_submission_refusals'])+$additionalRequired;
     if(array_diff_key($required,$actual)||(!$allowAdditional&&count($actual)!==count($required)))return false;
     foreach($tables['lot_sellers'] as $seller){
-        if(isset($seller['submission_hash'])&&isset($actual[$seller['submission_hash']]))return false;
+        if(!isset($seller['submission_hash']))continue;
+        $refused=(int)($seller['artist_published']??0)===3;
+        if($refused!==isset($actual[$seller['submission_hash']]))return false;
     }
     return true;
 }

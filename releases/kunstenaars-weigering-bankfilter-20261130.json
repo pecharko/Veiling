@@ -1,0 +1,55 @@
+{
+  "schema": 1,
+  "files": [
+    {
+      "path": "private/lot_sellers.php",
+      "source_sha256": "c3c21df9b72bb860f4017047665bc83ad00ff90a075db0043091c93dad5eb557",
+      "remote_sha256": "a810b918c511de5c77013ce10a648faa7b30950862854936c4fd25b8e9473c1d"
+    },
+    {
+      "path": "private/restore_diagnosis.php",
+      "source_sha256": "da4bf9833fdc0e2950b5901ef29c0b71e2aa61054e45ae61aafa938717fafdc4",
+      "remote_sha256": "80cdd1db1f0db74a8840e34b5896425ef17258895b4326547ff76121368cf65f"
+    },
+    {
+      "path": "private/artist_refusal_fields.php",
+      "source_sha256": "b84e8a9fba2d9f1f9690fff6e46fa0cd6c80282665dd1d9fc6d83871d76d9462",
+      "remote_sha256": "ABSENT"
+    },
+    {
+      "path": "private/artist_submissions.php",
+      "source_sha256": "d47cced6a7a633c48c95b5586825337e7dc2fb5d685279064d31fcfcae336602",
+      "remote_sha256": "74ea2f71c639089437e725d689b7270d3d7062fe60a8a533d796e78ac7d3d41f"
+    },
+    {
+      "path": "catalogus-public/admin/admin.css",
+      "source_sha256": "d3aa1a06a221542ca97a4675d9153a75003489003f4700ce102fd7bcd16f984c",
+      "remote_sha256": "09e167d07edaef32d7bbded7fbc9c3295ef58ccfaa50f33f6c21e5f526273b19"
+    },
+    {
+      "path": "catalogus-public/admin/seller-search.php",
+      "source_sha256": "fc5214eef0d628d698ab86cb4318fb137f56270346d928f5444abe11c4a5086f",
+      "remote_sha256": "79a0e75015a76fdc9eb5e632813ec315552d96d06077f07eeac4a9432c870c70"
+    },
+    {
+      "path": "catalogus-public/admin/kavel.php",
+      "source_sha256": "92999191678605c430f07c59b4d5af19c9527c0bdbb5ee45bd5b4e029347493a",
+      "remote_sha256": "e9739c66ae4b422cc5b931209baaa65eca1ba00d9890d2c6947019b495c8373e"
+    },
+    {
+      "path": "catalogus-public/admin/verkoper-bekijken.php",
+      "source_sha256": "0066df192f8d54bbe63860d72bad67ccbdf58af3d0576634db4de739f7238e80",
+      "remote_sha256": "0c13b1f42a0661d7fdab12fb25b8a00c257f656fa0b5175a85e5fd5a5bb589e8"
+    },
+    {
+      "path": "catalogus-public/admin/verkoper.php",
+      "source_sha256": "ca6718f2695255c1e34feea281a64664a8c31d0298ecd7e8ab091ffd970d9a9f",
+      "remote_sha256": "decae0316ecdb98fc31961181cf609002c13a67cac46b6b9344b89df4d0d4615"
+    },
+    {
+      "path": "catalogus-public/admin/verkopers.php",
+      "source_sha256": "943816aafd56166ffc14b140b856f0c6c56d53ae6db4cc438340c9053543c14a",
+      "remote_sha256": "28fb763b38c99992a55583b9a737da4794b7aa9355dbd109daed6ccf0cd8fd61"
+    }
+  ]
+}
