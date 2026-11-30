@@ -232,21 +232,41 @@ if ($sellerScreen==='kunstenaar') {
     </div>
   </div>
   <div class="dashboard-stats seller-dashboard-stats" data-dashboard-filter-part="stats" aria-label="Statistieken <?=$sellerScreen==='kunstenaar'?'kunstenaars':'verkopers'?>">
-    <a class="dashboard-stat" href="<?=e(url($screenUrl,$mine?['mine'=>'1']:[]))?>" <?=$activeTile==='total'?'aria-current="page"':''?>><span class="dashboard-icon" aria-hidden="true">◇</span><div><small>TOTAAL</small><div><strong><?=$stats['total']?></strong> <?=$sellerScreen==='kunstenaar'?'kunstenaars':'verkopers'?></div></div></a>
-    <?php if ($sellerScreen==='kunstenaar'): ?>
-      <a class="dashboard-stat" href="<?=e(seller_dashboard_url(['status'=>'new']))?>" <?=$activeTile==='new'?'aria-current="page"':''?>><span class="dashboard-icon" aria-hidden="true">✦</span><div><small>NIEUW</small><div><strong><?=$stats['new']?></strong> kunstenaars</div></div></a>
-      <a class="dashboard-stat" href="<?=e(seller_dashboard_url(['status'=>'published']))?>" <?=$activeTile==='published'?'aria-current="page"':''?>><span class="dashboard-icon" aria-hidden="true">◉</span><div><small>GEPUBLICEERD</small><div><strong><?=$stats['published']?></strong> kunstenaars</div></div></a>
-      <a class="dashboard-stat" href="<?=e(seller_dashboard_url(['status'=>'unpublished']))?>" <?=$activeTile==='unpublished'?'aria-current="page"':''?>><span class="dashboard-icon" aria-hidden="true">◎</span><div><small>NIET GEPUBLICEERD</small><div><strong><?=$stats['unpublished']?></strong> kunstenaars</div></div></a>
-      <a class="dashboard-stat" href="<?=e(url($screenUrl,['status'=>'refused']))?>" <?=$activeTile==='refused'?'aria-current="page"':''?>><span class="dashboard-icon" aria-hidden="true">×</span><div><small>GEWEIGERD</small><div><strong><?=$stats['refused']?></strong> kunstenaars</div></div></a>
-      <a class="dashboard-stat" href="<?=e(seller_dashboard_url(['readiness'=>'no_portrait']))?>" <?=$activeTile==='no_portrait'?'aria-current="page"':''?>><span class="dashboard-icon" aria-hidden="true">▧</span><div><small>ZONDER PORTRET</small><div><strong><?=$stats['no_portrait']?></strong> kunstenaars</div></div></a>
-      <a class="dashboard-stat" href="<?=e(seller_dashboard_url(['tile'=>'incomplete']))?>" <?=$activeTile==='incomplete'?'aria-current="page"':''?>><span class="dashboard-icon" aria-hidden="true">!</span><div><small>PROFIEL ONVOLLEDIG</small><div><strong><?=$stats['incomplete']?></strong> kunstenaars</div></div></a>
-    <?php else: ?>
-      <a class="dashboard-stat" href="<?=e(seller_dashboard_url(['tile'=>'with_lots']))?>" <?=$activeTile==='with_lots'?'aria-current="page"':''?>><span class="dashboard-icon" aria-hidden="true">▧</span><div><small>MET KAVELS</small><div><strong><?=$stats['with_lots']?></strong> verkopers</div></div></a>
-      <a class="dashboard-stat" href="<?=e(seller_dashboard_url(['tile'=>'without_lots']))?>" <?=$activeTile==='without_lots'?'aria-current="page"':''?>><span class="dashboard-icon" aria-hidden="true">◎</span><div><small>ZONDER KAVELS</small><div><strong><?=$stats['without_lots']?></strong> verkopers</div></div></a>
-    <?php endif; ?>
-    <a class="dashboard-stat" href="<?=e(seller_dashboard_url(['tile'=>'bank_missing']))?>" aria-label="<?=e(ucfirst($sellerScreen==='kunstenaar'?'kunstenaars':'verkopers').' met ontbrekende bankgegevens tonen')?>" <?=$activeTile==='bank_missing'?'aria-current="page"':''?>>
-      <span class="dashboard-icon" aria-hidden="true">!</span><div><small>Bankgegevens missing</small><div><strong><?=$stats['bank_missing']?></strong> <?=$sellerScreen==='kunstenaar'?'kunstenaars':'verkopers'?></div></div>
-    </a>
+    <?php
+    $artistOverview=$sellerScreen==='kunstenaar';
+    $bankTile=['Bankgegevens missing','!',['tile'=>'bank_missing']];
+    $tiles=['total'=>['Totaal','◇',[]]] + ($artistOverview ? [
+      'no_portrait'=>['Zonder portret','!',['readiness'=>'no_portrait']],
+      'incomplete'=>['Profiel onvolledig','!',['tile'=>'incomplete']],
+      'bank_missing'=>$bankTile,
+      'new'=>['Nieuw','✦',['status'=>'new']],
+      'published'=>['Gepubliceerd','◉',['status'=>'published']],
+      'unpublished'=>['Niet gepubliceerd','◎',['status'=>'unpublished']],
+      'refused'=>['Geweigerd','×',['status'=>'refused']],
+    ] : [
+      'bank_missing'=>$bankTile,
+      'without_lots'=>['Zonder kavels','!',['tile'=>'without_lots']],
+      'with_lots'=>['Met kavels','▧',['tile'=>'with_lots']],
+    ]);
+    foreach ($tiles as $tileKey=>[$label,$icon,$params]):
+      $count=$stats[$tileKey];
+      if ($count===0) continue;
+      $href=match ($tileKey) {
+        'total'=>url($screenUrl,$mine?['mine'=>'1']:[]),
+        'refused'=>url($screenUrl,$params),
+        default=>seller_dashboard_url($params),
+      };
+      $warning=in_array($tileKey,['no_portrait','incomplete','bank_missing','without_lots'],true);
+    ?>
+      <a class="dashboard-stat<?=$warning?' is-warning':''?>" href="<?=e($href)?>" <?=$activeTile===$tileKey?'aria-current="page"':''?>
+        <?php if ($tileKey==='bank_missing'): ?>aria-label="<?=e(($artistOverview?'Kunstenaars':'Verkopers').' met ontbrekende bankgegevens tonen')?>"<?php endif; ?>>
+        <span class="dashboard-icon" aria-hidden="true"><?=e($icon)?></span>
+        <div><small><?=e($tileKey==='bank_missing'?$label:mb_strtoupper($label))?></small><div>
+          <strong><?=$count?></strong>
+          <?=$artistOverview?($count===1?'kunstenaar':'kunstenaars'):($count===1?'verkoper':'verkopers')?>
+        </div></div>
+      </a>
+    <?php endforeach; ?>
   </div>
   <p class="dashboard-subtitle"><?=$sellerScreen==='kunstenaar'?'Beheer kunstenaars, portretten en publicatiestatus. Contact- en bankgegevens blijven privé.':'Beheer particuliere verkopers en hun contact- en bankgegevens op één afgeschermde plaats.'?></p>
   <?php if ($error): ?><div class="alert error" role="alert"><?=e($error)?></div><?php endif; ?>
@@ -427,6 +447,7 @@ if ($sellerScreen==='kunstenaar') {
           badge.classList.add(statusClasses[data.status]);
         }
         notice.textContent='Publicatiestatus opgeslagen.';
+        document.dispatchEvent(new Event('dashboard:refresh'));
       } catch (error) {
         select.value=previous;
         notice.textContent='Opslaan mislukt.';

@@ -178,7 +178,7 @@ admin_top('Kaveloverzicht');
     <?php
     $tiles = [
       'total'=>['Totaal','◇',$total,[], $mine?'Al mijn kavels tonen':'Alle kavels tonen'],
-      'no_photo'=>['Kavels zonder foto','▧',$withoutPhoto,['photos'=>'none'],'Kavels zonder foto tonen'],
+      'no_photo'=>['Kavels zonder foto','!',$withoutPhoto,['photos'=>'none'],'Kavels zonder foto tonen'],
       'bank_missing'=>['Bankgegevens missing','!',$withoutBankDetails,['bank_details'=>'missing'],'Kavels met ontbrekende bankgegevens tonen'],
       'draft'=>[$statusLabels['draft'],'✦',$statusCounts['draft']??0,['status'=>'draft'],'Nieuwe kavels tonen'],
       'published'=>[$statusLabels['published'],'◉',$statusCounts['published']??0,['status'=>'published'],'Gepubliceerde kavels tonen'],
@@ -188,6 +188,7 @@ admin_top('Kaveloverzicht');
       'canceled'=>[$statusLabels['canceled'],'×',$statusCounts['canceled']??0,['status'=>'canceled'],'Geannuleerde kavels tonen'],
     ];
     foreach ($tiles as $tileKey=>[$label,$icon,$tileCount,$params,$accessibleLabel]):
+      if ((int)$tileCount===0) continue;
     ?>
       <a class="dashboard-stat<?=in_array($tileKey,['no_photo','bank_missing','canceled'],true)?' is-warning':''?>" href="<?=e(dashboard_stat_url($params, $mine))?>" aria-label="<?=e($accessibleLabel)?>" <?=$activeTile===$tileKey?'aria-current="page"':''?>>
         <span class="dashboard-icon" aria-hidden="true"><?=e($icon)?></span>
