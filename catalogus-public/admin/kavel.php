@@ -187,7 +187,7 @@ if(is_post()){
     elseif(!in_array($saleLocation,['markt','veiling'],true))$error='Kies een geldige verkoopplaats.';
     elseif($status==='canceled' && ($saleLocation==='veiling' || (($lot['sale_location'] ?? '')==='veiling')))$error='Zet dit kavel eerst afzonderlijk over naar Markt en sla op voordat je het kunt annuleren.';
     elseif($title==='')$error='Een titel is verplicht.';
-    elseif (lot_publication_conflict($status, $saleLocation, $auctionOnly)) $error='Dit kavel is uitsluitend voor de veiling en mag niet op Markt gepubliceerd worden. Publicatie afgebroken.';
+    elseif (lot_publication_conflict($status, $saleLocation, $auctionOnly)) $error='Dit kavel is uitsluitend voor de veiling. Kies Veiling als verkoopplaats om het te publiceren. Publicatie afgebroken.';
     elseif($marketPrice!=='' && !lot_whole_euro_valid($marketPrice))$error='Marktprijs: vul een geheel aantal euro’s in (zonder decimalen, maximaal 10 cijfers).';
     elseif($startingBid!=='' && !lot_whole_euro_valid($startingBid))$error='Startbod: vul een geheel aantal euro’s in (zonder decimalen, maximaal 10 cijfers).';
     else{
@@ -411,7 +411,8 @@ if ($error === $cancelAuctionWarning) {
       <div class="lot-editor-main">
         <section class="lot-editor-card"><div class="lot-editor-card-header"><span class="lot-editor-step">01</span><div><h2>Basisinformatie</h2><p>De belangrijkste gegevens die bezoekers in de catalogus zien.</p></div></div>
           <div class="lot-editor-fields lot-editor-two">
-            <label class="lot-editor-checkbox lot-full lot-editor-auction-flag"><input type="checkbox" name="auction_only" value="1" <?=!empty($d['auction_only'])?'checked':''?>> Uitsluitend veiling (niet op Markt publiceren)</label>
+            <label class="lot-editor-checkbox lot-full lot-editor-auction-flag"><input type="checkbox" name="auction_only" value="1" aria-describedby="lot-auction-only-help" <?=!empty($d['auction_only'])?'checked':''?>> Uitsluitend veiling</label>
+            <p class="lot-editor-help lot-full" id="lot-auction-only-help">Je kunt een nieuw kavel met deze optie op Markt bewaren. Kies bij publicatie Veiling als verkoopplaats.</p>
             <label class="lot-editor-lot-number"><span class="lot-editor-label">Lotnummer <span class="lot-required">*</span></span><input type="number" name="lot_number" min="1" max="999999" value="<?=e($d['lot_number'])?>" required></label>
             <div class="lot-editor-category-control"><label class="lot-editor-category">Categorie<select name="category"><option value="">Geen categorie</option><?php foreach ($availableCategories as $categoryName): ?><option value="<?=e($categoryName)?>" <?=$d['category']===$categoryName?'selected':''?>><?=e($categoryName)?></option><?php endforeach; ?></select></label><?php if (lot_category_can_manage(effective_admin_role())): ?><a class="secondary lot-editor-category-edit" href="<?=e(url('admin/categorieen.php'))?>" target="_blank" rel="noopener" aria-label="Categorieën bewerken (opent in een nieuw tabblad)">Bewerken</a><?php endif; ?></div>
             <div class="lot-editor-seller-picker lot-full">

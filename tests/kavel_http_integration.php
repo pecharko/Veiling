@@ -1442,6 +1442,9 @@ try {
 
   // A lot now stores only the seller foreign key; private bank data is not duplicated.
   [$status, $newSellerForm] = request_page('/admin/kunstenaar-bewerken.php');
+  claim($status===200 && substr_count($newSellerForm, '>Kunstenaar opslaan</button>')===2
+    && !str_contains($newSellerForm, 'Verkoper opslaan'),
+    'New artist editor uses Kunstenaar opslaan on both save buttons');
   $sellerCreate=[
     'csrf'=>token($newSellerForm),'action'=>'save','seller_type'=>'kunstenaar',
     'name'=>'Fictieve maker','email'=>'maker@example.invalid','street'=>'Teststraat',
@@ -1461,12 +1464,17 @@ try {
   $artistPost=[
     'csrf'=>token($artistForm),'action'=>'save','id'=>'0',
     'lot_number'=>'750000','title'=>'Kunstwerk met maker',
-    'seller_id'=>(string)$artistSellerId,'status'=>'draft','sale_location'=>'markt'
+    'seller_id'=>(string)$artistSellerId,'status'=>'draft','sale_location'=>'markt','auction_only'=>'1'
   ];
+  [$status, $publicationError] = request_page('/admin/kavel.php', array_replace($artistPost, ['status'=>'published']));
+  claim($status===200 && str_contains($publicationError,'Kies Veiling als verkoopplaats')
+    && !by_number(750000), 'Explicit publication on Markt is rejected at creation for an auction-only lot');
   [$status] = request_page('/admin/kavel.php',$artistPost);
   $artistStored=by_number(750000);
   claim($status===303 && $artistStored && (int)$artistStored['seller_id']===$artistSellerId,
     'Lot persists only its referenced seller ID');
+  claim($artistStored['status']==='draft' && $artistStored['sale_location']==='markt'
+    && (int)$artistStored['auction_only']===1, 'New auction-only lot is saved as a draft on Markt');
   [$status, $artistEditor] = request_page('/admin/kavel.php?id='.$artistStored['id']);
   claim($status===200 && str_contains($artistEditor,'value="'.$artistSellerId.'" selected'),
     'Existing lot reload selects the linked seller');

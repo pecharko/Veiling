@@ -23,6 +23,13 @@ if ($email!=='test@example.invalid' || $subject!=='Je kunstenaarspagina staat on
   throw new RuntimeException('Publication mail must contain the direct profile link, sharing request, instructions for requesting changes and noreply sender.');
 }
 echo "PASS publication mail address, content and direct link with mock transport.\n";
+$smtp=['host'=>'smtp.mail.ovh.ca','passwords'=>['noreply@41lokeren.be'=>'fixture-only']];
+if (artist_smtp_deliver($smtp,'test@example.invalid',"Invalid\r\nBcc: other@example.invalid",'Body',$headers)
+    || artist_smtp_deliver($smtp,'test@example.invalid','Subject','Body',['From'=>'veiling@41lokeren.be'])
+    || artist_smtp_deliver($smtp,'test@example.invalid','Subject','Body',['From'=>'outside@example.invalid'])) {
+  throw new RuntimeException('Invalid headers and missing SMTP credentials must be rejected before connecting.');
+}
+echo "PASS SMTP rejects header injection, unauthorized senders and missing sender credentials.\n";
 
 $queue=new PDO('sqlite::memory:');
 $queue->setAttribute(PDO::ATTR_ERRMODE,PDO::ERRMODE_EXCEPTION);

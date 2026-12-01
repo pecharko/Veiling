@@ -162,6 +162,69 @@ function seller_record_artist_mail(PDO $pdo, string $artistName, string $kind): 
 }
 
 /** Send only after the change commits. Mail failure leaves the saved change intact. */
+/** Artist notifications only. The optional SMTP configuration is private. */
+function artist_deliver_mail(string $email, string $subject, string $body, array $headers): bool {
+  $smtp = cfg('artist_smtp');
+  if ($smtp === null) return mail($email, $subject, $body, $headers);
+  if (!is_array($smtp)) return false;
+  return artist_smtp_deliver($smtp, $email, $subject, $body, $headers);
+}
+
+function artist_smtp_deliver(array $smtp, string $email, string $subject, string $body, array $headers): bool {
+  $sender = match ($headers['From'] ?? '') {
+    '41 Lokeren <noreply@41lokeren.be>', 'noreply@41lokeren.be' => 'noreply@41lokeren.be',
+    '41 Lokeren <veiling@41lokeren.be>', 'veiling@41lokeren.be' => 'veiling@41lokeren.be',
+    default => null,
+  };
+  if ($sender === null || !filter_var($email, FILTER_VALIDATE_EMAIL)
+      || preg_match('/[\x00-\x1f\x7f]/', $email . $subject)) return false;
+
+  $host = $smtp['host'] ?? null;
+  $port = $smtp['port'] ?? 465;
+  $password = $smtp['passwords'][$sender] ?? null;
+  if (!is_string($host) || !preg_match('/\A[a-z0-9.-]+\z/D', $host)
+      || !is_int($port) || $port < 1 || $port > 65535
+      || !is_string($password) || $password === '' || !function_exists('curl_init')) return false;
+
+  $message = implode("\r\n", [
+    'Date: '.gmdate(DATE_RFC2822),
+    'Message-ID: <'.bin2hex(random_bytes(16)).'@41lokeren.be>',
+    'From: 41 Lokeren <'.$sender.'>',
+    'To: <'.$email.'>',
+    'Subject: '.mb_encode_mimeheader($subject, 'UTF-8', 'B', "\r\n", 9),
+    'Reply-To: veiling@41lokeren.be',
+    'Auto-Submitted: auto-generated',
+    'MIME-Version: 1.0',
+    'Content-Type: text/plain; charset=UTF-8',
+    'Content-Transfer-Encoding: base64',
+    '',
+    chunk_split(base64_encode(str_replace(["\r\n", "\r", "\n"], ["\n", "\n", "\r\n"], $body))),
+  ]);
+
+  $offset = 0;
+  $curl = curl_init('smtps://'.$host.':'.$port);
+  if ($curl === false) return false;
+  if (!curl_setopt_array($curl, [
+    CURLOPT_USERNAME => $sender,
+    CURLOPT_PASSWORD => $password,
+    CURLOPT_MAIL_FROM => '<'.$sender.'>',
+    CURLOPT_MAIL_RCPT => ['<'.$email.'>'],
+    CURLOPT_SSL_VERIFYPEER => true,
+    CURLOPT_SSL_VERIFYHOST => 2,
+    CURLOPT_PROXY => '',
+    CURLOPT_CONNECTTIMEOUT => 4,
+    CURLOPT_TIMEOUT => 10,
+    CURLOPT_UPLOAD => true,
+    CURLOPT_RETURNTRANSFER => true,
+    CURLOPT_READFUNCTION => static function ($handle, $stream, int $length) use ($message, &$offset): string {
+      $chunk = substr($message, $offset, $length);
+      $offset += strlen($chunk);
+      return $chunk;
+    },
+  ])) return false;
+  return curl_exec($curl) !== false;
+}
+
 function seller_send_artist_publication_mail(int $sellerId, string $artistName, string $email, ?callable $send=null, bool $isProfileUpdate=false): bool {
   if ($send===null && (getenv('LOCAL_PREVIEW_ISOLATED')==='1'
       || getenv('GITHUB_ACTIONS')==='true'
@@ -193,7 +256,7 @@ function seller_send_artist_publication_mail(int $sellerId, string $artistName, 
     'Content-Type'=>'text/plain; charset=UTF-8',
     'Auto-Submitted'=>'auto-generated',
   ];
-  $send??='mail';
+  $send??='artist_deliver_mail';
   try {
     if ($send($email,$subject,$message,$headers)) return true;
   } catch (Throwable $ex) {

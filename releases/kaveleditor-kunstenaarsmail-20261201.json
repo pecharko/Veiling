@@ -1,0 +1,25 @@
+{
+  "schema": 1,
+  "files": [
+    {
+      "path": "private/lot_sellers.php",
+      "source_sha256": "68151a5caebdc2917d3d052d6a5c45bf4e9af4ef07d986c7e654004052d6459e",
+      "remote_sha256": "001579b0c9132e2cdbb420ab325e489b0f871cb470dc631904c0ed91a2a7dc43"
+    },
+    {
+      "path": "private/artist_submissions.php",
+      "source_sha256": "1051b3459a058f44457cce0c1e11f8a8c88d69b719fac6f036ebf3926b2bf8d7",
+      "remote_sha256": "d086619301af164fd81540ec853f58cfb969b260ed8e4d596e0877bf0d29bb6f"
+    },
+    {
+      "path": "catalogus-public/admin/kavel.php",
+      "source_sha256": "c7e50f8f2f202ac15fc1e91bd175d2f651ee65e326c0686151c44e5ab5cafdb0",
+      "remote_sha256": "92999191678605c430f07c59b4d5af19c9527c0bdbb5ee45bd5b4e029347493a"
+    },
+    {
+      "path": "catalogus-public/admin/verkoper.php",
+      "source_sha256": "6869cc072c92cf500466fa53ccedce6cfc723d422269ebdb61e6e563f6885f89",
+      "remote_sha256": "11ceabd94997908f3bc89ec110bd88b71efacbe3d045f870ade41d7da1ab2294"
+    }
+  ]
+}
