@@ -24,6 +24,8 @@ if (is_post() && array_key_exists('admin_preview_action', $_POST)) {
   redirect('index.php');
 }
 require_public_site_online();
+$artistPageUnavailable = ($_GET['kunstenaar'] ?? null) === 'niet-beschikbaar';
+if ($artistPageUnavailable) header('Cache-Control: no-store');
 require_once dirname(__DIR__) . '/private/visitor_stats.php';
 track_catalog_view();
 $s = settings();
@@ -115,6 +117,9 @@ $subtitle = (string)($s['subtitle'] ?? 'Een bijzondere selectie');
     </div>
   </header>
   <main>
+    <?php if ($artistPageUnavailable): ?>
+      <p class="shell artists-overview-empty" role="status"><strong>Kunstenaarspagina niet beschikbaar</strong></p>
+    <?php endif; ?>
     <section class="front-hero" aria-labelledby="front-title">
       <div class="shell front-hero-inner">
         <div class="front-hero-heading">
