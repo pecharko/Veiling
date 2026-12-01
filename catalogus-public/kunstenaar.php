@@ -4,6 +4,11 @@ require dirname(__DIR__) . '/private/bootstrap.php';
 require_once dirname(__DIR__) . '/private/public_social_footer.php';
 require_once dirname(__DIR__) . '/private/lot_artist.php';
 require_public_site_online();
+// Always recheck visibility when an artist reopens an earlier mail link.
+header('Cache-Control: no-store');
+if ((int)(settings()['show_artists_overview'] ?? 1) !== 1) {
+  redirect('index.php', ['kunstenaar'=>'niet-beschikbaar']);
+}
 // Artist publication is independent from lot/catalog publication.
 // The directory can list published artists while the catalog itself is hidden.
 $artistId = filter_input(INPUT_GET, 'id', FILTER_VALIDATE_INT, ['options'=>['min_range'=>1]]);
@@ -21,7 +26,9 @@ $stmt = db()->prepare("
   LIMIT 1");
 $stmt->execute([$artistId]);
 $artist = $stmt->fetch(PDO::FETCH_ASSOC);
-if (!$artist) { http_response_code(404); exit('Kunstenaar niet gevonden.'); }
+if (!$artist) {
+  redirect('index.php', ['kunstenaar'=>'niet-beschikbaar']);
+}
 // Only allow a return link to a real, public lot belonging to this artist.
 // Reject arbitrary URLs and unrelated, unpublished or nonexistent lots.
 $returnLotNum = filter_input(INPUT_GET, 'kavel', FILTER_VALIDATE_INT, ['options'=>['min_range'=>1]]);

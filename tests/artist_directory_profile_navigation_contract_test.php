@@ -7,7 +7,8 @@ $root = dirname(__DIR__);
 $directory = file_get_contents($root . '/catalogus-public/kunstenaars.php');
 $profile = file_get_contents($root . '/catalogus-public/kunstenaar.php');
 $lot = file_get_contents($root . '/catalogus-public/kavel.php');
-if (!is_string($directory) || !is_string($profile) || !is_string($lot)) {
+$home = file_get_contents($root . '/catalogus-public/index.php');
+if (!is_string($directory) || !is_string($profile) || !is_string($lot) || !is_string($home)) {
     throw new RuntimeException('Public detail or directory pages missing');
 }
 $checks = [
@@ -24,11 +25,16 @@ $checks = [
         => str_contains($profile, "s.artist_published=1"),
     'profile requires artist seller type'
         => str_contains($profile, "s.seller_type='kunstenaar'"),
-    'profile maintains 404 for absent or invalid artist'
-        => substr_count($profile, "exit('Kunstenaar niet gevonden.')") === 2,
+    'malformed artist identifiers still return 404'
+        => str_contains($profile, "exit('Kunstenaar niet gevonden.')"),
+    'disabled overview and unavailable profiles redirect to the homepage'
+        => str_contains($profile, "settings()['show_artists_overview']")
+            && substr_count($profile, "redirect('index.php', ['kunstenaar'=>'niet-beschikbaar']);") === 2,
+    'homepage shows the unavailable profile notice'
+        => str_contains($home, "['kunstenaar'] ?? null) === 'niet-beschikbaar'")
+            && str_contains($home, 'role="status"><strong>Kunstenaarspagina niet beschikbaar</strong>'),
     'profile is independent of catalog publication status'
-        => !str_contains($profile, "['is_published']")
-            && !str_contains($profile, 'settings()'),
+        => !str_contains($profile, "['is_published']"),
     'no private seller fields exposed'
         => !preg_match('/SELECT\\s+s\\.\\*/i', $profile),
     'lot has a bottom return link with the catalog target'
