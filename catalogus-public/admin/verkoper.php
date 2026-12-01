@@ -10,6 +10,7 @@ $sellerScreen=($sellerScreen??'particulier')==='kunstenaar'?'kunstenaar':'partic
 $screenUrl=$sellerScreen==='kunstenaar'?'admin/kunstenaars.php':'admin/verkopers.php';
 $editorUrl=$sellerScreen==='kunstenaar'?'admin/kunstenaar-bewerken.php':'admin/verkoper.php';
 $screenLabel=$sellerScreen==='kunstenaar'?'kunstenaar':'verkoper';
+$newSaveLabel=ucfirst($screenLabel).' opslaan';
 $pdo=db();
 $error='';
 $actorId=(int)$_SESSION['admin_id'];
@@ -203,7 +204,7 @@ admin_top($editId===null?'Nieuwe '.$screenLabel:ucfirst($screenLabel).' bewerken
       <p class="dashboard-subtitle">Beheer persoonsgegevens en bankgegevens op één afgeschermde plek.</p></div>
     <div class="lot-editor-toolbar-actions">
       <a class="secondary seller-editor-cancel" href="<?=e($fromLot?$returnLotUrl:url($screenUrl))?>" <?=$fromLot?'data-return-to-lot="1"':''?>>Annuleren</a>
-      <button class="primary seller-save-trigger" type="submit" form="seller-manager-form"><?=$editId!==null?'Wijzigingen opslaan':($sellerScreen==='kunstenaar'?'Kunstenaar opslaan':'Verkoper opslaan')?></button>
+      <button class="primary seller-save-trigger" type="submit" form="seller-manager-form"><?=e($editId!==null?'Wijzigingen opslaan':$newSaveLabel)?></button>
     </div>
   </div>
   <?php if ($error): ?><div class="alert error" role="alert"><?=e($error)?></div><?php endif; ?>
@@ -339,12 +340,12 @@ admin_top($editId===null?'Nieuwe '.$screenLabel:ucfirst($screenLabel).' bewerken
             </div>
           </div>
           <p class="lot-editor-help seller-photo-group-status" data-seller-status="portrait" role="status" aria-live="polite"></p>
-          <p class="lot-editor-help">JPG, PNG, WebP, HEIC of HEIF · maximaal 16 MB en 48 megapixel per foto. Foto’s worden automatisch verkleind tot maximaal 1800 pixels en als WebP bewaard. Bij een nieuwe verkoper verschijnen foto's meteen als voorbeeld en worden ze pas bij Verkoper opslaan bewaard. Bij een bestaande verkoper worden ze meteen opgeslagen.</p>
+          <p class="lot-editor-help">JPG, PNG, WebP, HEIC of HEIF · maximaal 16 MB en 48 megapixel per foto. Foto’s worden automatisch verkleind tot maximaal 1800 pixels en als WebP bewaard. Bij een nieuwe <?=e($screenLabel)?> verschijnen foto's meteen als voorbeeld. De foto's worden bewaard zodra je op <?=e($newSaveLabel)?> klikt. Bij een bestaande <?=e($screenLabel)?> worden ze meteen opgeslagen.</p>
         </div>
       </div>
       <div class="seller-form-actions">
         <a class="secondary" href="<?=e($fromLot?$returnLotUrl:url($screenUrl))?>" <?=$fromLot?'data-return-to-lot="1"':''?>>Annuleren</a>
-        <button class="primary seller-save-trigger" type="submit" id="seller-save-button"><?=$editId!==null?'Wijzigingen opslaan':'Verkoper opslaan'?></button>
+        <button class="primary seller-save-trigger" type="submit" id="seller-save-button"><?=e($editId!==null?'Wijzigingen opslaan':$newSaveLabel)?></button>
       </div>
       <div id="seller-save-progress" class="seller-save-progress" role="status" aria-live="polite" hidden>
         <div class="seller-save-progress-heading"><strong id="seller-save-status">Gegevens uploaden…</strong><span id="seller-save-percent" hidden></span></div>
@@ -395,7 +396,7 @@ admin_top($editId===null?'Nieuwe '.$screenLabel:ucfirst($screenLabel).' bewerken
       xhr.responseType='json';
       const fail=message => {
         saving=false;
-        submits.forEach(button=>{button.disabled=false;button.textContent=button.dataset.originalText||'Verkoper opslaan';});
+        submits.forEach(button=>{button.disabled=false;button.textContent=button.dataset.originalText;});
         panel.hidden=true;
         error.textContent=message;
         error.hidden=false;
