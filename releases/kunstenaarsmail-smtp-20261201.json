@@ -1,0 +1,15 @@
+{
+  "schema": 1,
+  "files": [
+    {
+      "path": "private/lot_sellers.php",
+      "source_sha256": "68151a5caebdc2917d3d052d6a5c45bf4e9af4ef07d986c7e654004052d6459e",
+      "remote_sha256": "001579b0c9132e2cdbb420ab325e489b0f871cb470dc631904c0ed91a2a7dc43"
+    },
+    {
+      "path": "private/artist_submissions.php",
+      "source_sha256": "1051b3459a058f44457cce0c1e11f8a8c88d69b719fac6f036ebf3926b2bf8d7",
+      "remote_sha256": "d086619301af164fd81540ec853f58cfb969b260ed8e4d596e0877bf0d29bb6f"
+    }
+  ]
+}
