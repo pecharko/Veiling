@@ -161,7 +161,7 @@ function artist_send_submission_mail(string $email, string $subject, string $bod
         }
         if (getenv('LOCAL_PREVIEW_ISOLATED')==='1' || getenv('GITHUB_ACTIONS')==='true'
             || in_array(cfg('setup_key'),['local-preview-only-nonproduction','ci-test-only-nonproduction'],true)) return false;
-        return mail($email,$subject,$body,[
+        return artist_deliver_mail($email,$subject,$body,[
             'From'=>$from,
             'Reply-To'=>'veiling@41lokeren.be',
             'Content-Type'=>'text/plain; charset=UTF-8',
