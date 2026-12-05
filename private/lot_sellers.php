@@ -38,18 +38,21 @@ function seller_artist_publication_readiness(array $seller,bool $hasPortrait,boo
 }
 
 /** Caller validates CSRF and acquires the catalog lock; only an artist may be published. */
-function seller_set_artist_publication(PDO $pdo,int $sellerId,int $status,string $role,int $actorId): void {
-  if ($sellerId<1 || $actorId<1 || !in_array($status,[0,1,2],true) || !seller_can_publish_artist($role)) {
+function seller_set_artist_publication(PDO $pdo,int $sellerId,int $status,string $role,int $actorId,bool $reactivate=false): void {
+  if ($sellerId<1 || $actorId<1 || !in_array($status,[0,1,2],true) || ($reactivate && $status!==2) || !seller_can_publish_artist($role)) {
     throw new InvalidArgumentException('Geen rechten om kunstenaars te publiceren.');
   }
   $pdo->beginTransaction();
   try {
-    $st=$pdo->prepare('SELECT seller_type,artist_published FROM lot_sellers WHERE id=? FOR UPDATE');
+    $st=$pdo->prepare('SELECT seller_type,artist_published,submission_hash FROM lot_sellers WHERE id=? FOR UPDATE');
     $st->execute([$sellerId]);
     $seller=$st->fetch(PDO::FETCH_ASSOC);
     if (!$seller || $seller['seller_type']!=='kunstenaar') throw new InvalidArgumentException('Kunstenaar niet gevonden.');
-    if ((int)$seller['artist_published']===ARTIST_REFUSED) {
-      throw new InvalidArgumentException('Deze kunstenaar is al geweigerd.');
+    $isRefused=(int)$seller['artist_published']===ARTIST_REFUSED;
+    if ($reactivate && !$isRefused) throw new InvalidArgumentException('Deze kunstenaar is niet geweigerd.');
+    if (!$reactivate && $isRefused) throw new InvalidArgumentException('Deze kunstenaar is al geweigerd.');
+    if ($reactivate && !empty($seller['submission_hash'])) {
+      $pdo->prepare('DELETE FROM artist_submission_refusals WHERE submission_hash=?')->execute([$seller['submission_hash']]);
     }
     if ($status===1) {
       $portraitQuery=$pdo->prepare("SELECT path FROM seller_images WHERE seller_id=? AND image_kind='portrait' AND slot=1");

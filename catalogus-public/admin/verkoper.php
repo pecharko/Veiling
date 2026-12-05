@@ -65,9 +65,11 @@ if (is_post()) {
     if ($action==='artist-publication') {
       if ($editId===null) throw new InvalidArgumentException('Bewaar eerst de kunstenaar.');
       $status=(string)($_POST['artist_status']??'');
+      $reactivate=$status==='reactivate';
+      if ($reactivate) $status='new';
       if (!in_array($status,['new','published','unpublished'],true)) throw new InvalidArgumentException('Ongeldige publicatiestatus.');
-      seller_set_artist_publication($pdo,$editId,['unpublished'=>0,'published'=>1,'new'=>2][$status],$actorRole,$actorId);
-      flash('Publicatiestatus kunstenaar aangepast.');
+      seller_set_artist_publication($pdo,$editId,['unpublished'=>0,'published'=>1,'new'=>2][$status],$actorRole,$actorId,$reactivate);
+      flash($reactivate?'Kunstenaar teruggezet op Nieuw.':'Publicatiestatus kunstenaar aangepast.');
       redirect($editorUrl,['id'=>$editId]+($fromLot?['from_lot'=>1,'lot_id'=>$returnLotId]:[]));
     }
     if ($action==='upload-photo' || $action==='delete-photo') {
@@ -223,6 +225,14 @@ admin_top($editId===null?'Nieuwe '.$screenLabel:ucfirst($screenLabel).' bewerken
         <h3>Publicatiestatus kunstenaar</h3>
         <?php if ($artistStatus===ARTIST_REFUSED): ?>
           <p><span class="seller-publication-status is-refused">Geweigerd</span></p>
+          <?php if (seller_can_publish_artist($actorRole)): ?>
+            <form method="post">
+              <?=csrf_field()?>
+              <input type="hidden" name="action" value="artist-publication">
+              <input type="hidden" name="seller_id" value="<?=(int)$editId?>">
+              <button class="secondary" type="submit" name="artist_status" value="reactivate">Terugzetten op Nieuw</button>
+            </form>
+          <?php endif; ?>
         <?php elseif (seller_can_publish_artist($actorRole)): ?>
           <form method="post" class="seller-status-form">
             <?=csrf_field()?>

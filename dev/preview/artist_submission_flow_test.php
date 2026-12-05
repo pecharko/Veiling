@@ -20,7 +20,7 @@ function request(string $path, ?array $data=null): array {
     curl_setopt_array($c,[CURLOPT_RETURNTRANSFER=>true,CURLOPT_TIMEOUT=>25]);
     if ($data!==null) curl_setopt_array($c,[CURLOPT_POSTFIELDS=>$data,CURLOPT_HTTPHEADER=>['X-Artist-Proposal: 1']]);
     $body=curl_exec($c);
-    return [(int)curl_getinfo($c,CURLINFO_RESPONSE_CODE),$body];
+    return [(int)curl_getinfo($c,CURLINFO_RESPONSE_CODE),$body,curl_getinfo($c,CURLINFO_REDIRECT_URL)];
 }
 $pdo=db();
 $email='flow-'.bin2hex(random_bytes(8)).'@example.invalid';
@@ -70,7 +70,12 @@ try {
     $images->execute([$id]); $rows=$images->fetchAll();
     expect(count($rows)===4 && getimagesizefromstring(base64_decode($rows[0]['submission_webp']))['mime']==='image/webp','Private WebP storage');
     $url=$rows[0]['path'];
-    expect(request($url)[0]===404 && request('kunstenaar.php?id='.$id)[0]===404,'Unpublished photo and profile hidden');
+    $profileUnavailable=static function () use ($id): bool {
+        [$status, , $redirect]=request('kunstenaar.php?id='.$id);
+        return in_array($status,[302,303],true) && is_string($redirect)
+            && str_ends_with($redirect,'/index.php?kunstenaar=niet-beschikbaar');
+    };
+    expect(request($url)[0]===404 && $profileUnavailable(),'Unpublished photo and profile hidden');
     $byId=array_column(seller_list($pdo),null,'id');
     expect((int)$byId[$id]['duplicate_profile']===1 && (int)$byId[$internalId]['duplicate_profile']===1,'Both duplicates visible');
     expect($byId[$internalId]['creator_role']==='assistant' && $byId[$internalId]['submission_hash']===null,'Internal origin preserved');
@@ -123,9 +128,32 @@ try {
     expect((int)$artists[$id]['artist_published']===ARTIST_REFUSED && (int)$artists[$internalId]['artist_published']===2,'External artist remains visible as refused; internal status stays new');
     snap_check_artist_refusals($pdo,['lot_sellers'=>[$artists[$id]],'artist_submission_refusals'=>[['submission_hash'=>$hash]]]);
     $images->execute([$id]); expect(count($images->fetchAll())===4,'Photo bytes retained privately');
-    expect(request($url)[0]!==200 && request('kunstenaar.php?id='.$id)[0]===404,'Refused artist and portfolio are hidden publicly');
+    expect(request($url)[0]!==200 && $profileUnavailable(),'Refused artist and portfolio are hidden publicly');
     $payload['email']=' '.strtoupper($email).' ';
     expect(request('kunstenaarsformulier.php',$payload)[0]===409,'Refusal blocks normalized original email');
+    catalog_data_lock($pdo);
+    try {
+        $before=glob(sys_get_temp_dir().'/artist-preview-mail/*.eml');
+        $refusal=$pdo->prepare('SELECT 1 FROM artist_submission_refusals WHERE submission_hash=?');
+        try { seller_set_artist_publication($pdo,$id,2,'assistant',$actor,reactivate:true); throw new RuntimeException('Assistant reactivation accepted'); } catch(InvalidArgumentException) {}
+        $refusal->execute([$hash]);
+        expect((bool)$refusal->fetchColumn(),'Unauthorized reactivation keeps the refusal');
+        seller_set_artist_publication($pdo,$id,2,'veilingmeester',$actor,reactivate:true);
+        $reactivated=array_column(seller_list($pdo),null,'id')[$id];
+        expect((int)$reactivated['artist_published']===2 && $reactivated['submission_hash']===$hash && (int)$reactivated['updated_by_admin_id']===$actor,'Reactivation restores the same artist as new and records the editor');
+        $refusal->execute([$hash]);
+        expect(!$refusal->fetchColumn() && seller_valid_id($pdo,$id),'Refusal marker removed and artist available for lots');
+        try { seller_set_artist_publication($pdo,$id,2,'administrator',$actor,reactivate:true); throw new RuntimeException('Repeated reactivation accepted'); } catch(InvalidArgumentException) {}
+        expect($before===glob(sys_get_temp_dir().'/artist-preview-mail/*.eml'),'No reactivation message generated');
+        $history->execute([$artistName]);
+        expect($history->fetchAll(PDO::FETCH_COLUMN)===['receipt','refusal'],'Reactivation preserves sent-mail history');
+        expect(str_contains(artist_refuse($pdo,$id,'administrator',$actor,false,''),'Geen e-mail'),'Reactivated artist can be refused again');
+        seller_set_artist_publication($pdo,$id,2,'administrator',$actor,reactivate:true);
+    } finally { catalog_data_unlock($pdo); }
+    expect(request($url)[0]!==200 && $profileUnavailable(),'Reactivated profile remains private until published');
+    expect(request('kunstenaarsformulier.php',$payload)[0]===409,'Reactivation does not allow a duplicate submission');
+    echo "PASS reactivation by publication roles, no mail and private until publication\n";
+
     echo "PASS four photos, private readback, publication and refusal with local mail\n";
     $children=[];
     foreach ([$raceEmail,' '.strtoupper($raceEmail).' '] as $address) {
