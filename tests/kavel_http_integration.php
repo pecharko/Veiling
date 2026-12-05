@@ -418,7 +418,15 @@ try {
   ]));
   claim($payoutStatus===200 && str_contains($payoutPage,'0%, 30% of 60%')
     && (int)by_number(876571)['seller_percentage']===30,'Forged percentage is rejected without changing the lot');
-  [$payoutStatus,$payoutPage]=request_page('/admin/index.php?q=876571');
+  [$payoutStatus,,$payoutLocation]=request_page('/admin/kavel.php?id='.$payoutId,array_replace($payoutPost,[
+    'id'=>(string)$payoutId,'seller_id'=>(string)$noBankSeller,'title'=>'Gewijzigd zonder IBAN',
+  ]));
+  claim($payoutStatus===303 && $payoutLocation==='/admin/index.php'
+    && by_number(876571)['title']==='Gewijzigd zonder IBAN',
+    'A successful existing lot edit returns to the lot overview even when bank details are missing');
+  [$payoutStatus,$payoutPage]=request_page($payoutLocation.'?q=876571');
+  claim($payoutStatus===200 && str_contains($payoutPage,'Bankgegevens ontbreken voor dit verkoperspercentage'),
+    'The lot overview shows the bank details warning after a successful edit');
   $bankLink='/admin/verkoper.php?id='.$noBankSeller.'#verkoper-bankgegevens';
   claim($payoutStatus===200 && str_contains($payoutPage,'<th scope="col">Bank</th>')
     && str_contains($payoutPage,'href="'.$bankLink.'" aria-label="Missing'),

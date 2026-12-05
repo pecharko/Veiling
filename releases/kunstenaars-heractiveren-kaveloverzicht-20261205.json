@@ -1,0 +1,25 @@
+{
+  "schema": 1,
+  "files": [
+    {
+      "path": "private/lot_sellers.php",
+      "source_sha256": "9267f48a118d080c74398298c384daf879e9840b0eb076fc54aaa5946b0b22d6",
+      "remote_sha256": "68151a5caebdc2917d3d052d6a5c45bf4e9af4ef07d986c7e654004052d6459e"
+    },
+    {
+      "path": "catalogus-public/admin/verkoper.php",
+      "source_sha256": "12918b00941783af49f869cdd40e12649c2b2078d9afbba7e25a4641ce0d14a3",
+      "remote_sha256": "6869cc072c92cf500466fa53ccedce6cfc723d422269ebdb61e6e563f6885f89"
+    },
+    {
+      "path": "catalogus-public/admin/verkopers.php",
+      "source_sha256": "0a47eb9862b3d9047d187f733f4339fece3554a451818a50221cd5bf67bc8792",
+      "remote_sha256": "420030c91de4d8661a423301300843a35bbfeaaf316b983e5ef59c25bbd58bb2"
+    },
+    {
+      "path": "catalogus-public/admin/kavel.php",
+      "source_sha256": "3314621addb804ffa70245d7dfa58f51c21a4048e1dd0fceee8ddd7f8d32d38f",
+      "remote_sha256": "c7e50f8f2f202ac15fc1e91bd175d2f651ee65e326c0686151c44e5ab5cafdb0"
+    }
+  ]
+}

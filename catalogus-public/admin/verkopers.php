@@ -48,8 +48,10 @@ if (is_post()) {
     }
     if (($_POST['action']??'')==='artist-publication') {
       $status=(string)($_POST['artist_status']??'');
+      $reactivate=$status==='reactivate';
+      if ($reactivate) $status='new';
       if (!in_array($status,['new','published','unpublished'],true)) throw new InvalidArgumentException('Ongeldige publicatiestatus.');
-      seller_set_artist_publication($pdo,(int)$sellerId,['unpublished'=>0,'published'=>1,'new'=>2][$status],effective_admin_role(),(int)$_SESSION['admin_id']);
+      seller_set_artist_publication($pdo,(int)$sellerId,['unpublished'=>0,'published'=>1,'new'=>2][$status],effective_admin_role(),(int)$_SESSION['admin_id'],$reactivate);
       if (($_SERVER['HTTP_X_REQUESTED_WITH']??'')==='XMLHttpRequest') {
         header('Content-Type: application/json; charset=utf-8');
         header('Cache-Control: no-store');
@@ -58,7 +60,11 @@ if (is_post()) {
         echo json_encode(['ok'=>true,'status'=>$status,'editor'=>$audit->fetchColumn()],JSON_UNESCAPED_UNICODE);
         exit;
       }
-      flash('Publicatiestatus kunstenaar aangepast.');
+      flash($reactivate?'Kunstenaar teruggezet op Nieuw.':'Publicatiestatus kunstenaar aangepast.');
+      if ($reactivate) {
+        header('Location: '.url($screenUrl,['status'=>'new']).'#seller-row-'.(int)$sellerId,true,303);
+        exit;
+      }
       $returnStatus=in_array(($_GET['status']??''),['new','published','unpublished','refused'],true)?(string)$_GET['status']:'';
       $returnSearch=mb_substr(trim((string)($_GET['q']??'')),0,100);
       $returnReadiness=in_array(($_GET['readiness']??''),['no_portrait','missing_text','texts_ready','complete'],true)?(string)$_GET['readiness']:'';
@@ -356,7 +362,16 @@ if ($sellerScreen==='kunstenaar') {
                 <?php endif; ?>
               </td>
               <td><div class="seller-row-actions">
-                <?php $canChangeArtistStatus=$r['seller_type']==='kunstenaar' && $artistStatus!==ARTIST_REFUSED && seller_can_publish_artist(effective_admin_role()); ?>
+                <?php $canManageArtistStatus=$r['seller_type']==='kunstenaar' && seller_can_publish_artist(effective_admin_role());
+                $canChangeArtistStatus=$canManageArtistStatus && $artistStatus!==ARTIST_REFUSED; ?>
+                <?php if ($canManageArtistStatus && $artistStatus===ARTIST_REFUSED): ?>
+                  <form method="post">
+                    <?=csrf_field()?>
+                    <input type="hidden" name="action" value="artist-publication">
+                    <input type="hidden" name="seller_id" value="<?=(int)$r['id']?>">
+                    <button class="secondary" type="submit" name="artist_status" value="reactivate">Terugzetten op Nieuw</button>
+                  </form>
+                <?php endif; ?>
                 <?php if($canChangeArtistStatus): ?>
                   <form method="post" class="seller-status-form" action="<?=e(url($screenUrl,array_merge(['status'=>$filterStatus,'readiness'=>$filterReadiness,'q'=>$search,'per_page'=>$perPage],array_intersect_key($_GET,array_flip(['pagina_kunstenaar','pagina_particulier','mine','tile','source'])))))?>">
                     <?=csrf_field()?>
