@@ -275,8 +275,13 @@ if(is_post()){
             flash($notice,'warning');
             redirect('admin/kavel.php',['id'=>$id]);
           }
-          flash(!$lotFieldsChanged && !$photos ? 'Geen wijzigingen aan dit kavel.' : "Kavel en foto's bewaard.",'success');
-          if ($sellerBankMissing) redirect('admin/kavel.php',['id'=>$id]);
+          $notice=!$lotFieldsChanged && !$photos ? 'Geen wijzigingen aan dit kavel.' : "Kavel en foto's bewaard.";
+          if ($sellerBankMissing && $lot!==null) {
+            flash($notice.' Bankgegevens ontbreken voor dit verkoperspercentage.','warning');
+          } else {
+            flash($notice,'success');
+            if ($sellerBankMissing) redirect('admin/kavel.php',['id'=>$id]);
+          }
           redirect('admin/index.php');
         }catch(PDOException $ex){
           if ($pdo->inTransaction()) $pdo->rollBack();
