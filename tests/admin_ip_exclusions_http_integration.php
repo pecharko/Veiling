@@ -3,7 +3,6 @@ declare(strict_types=1);
 /** Actual HTTP, separate source IPs, auth/CSRF and isolated MySQL. */
 require dirname(__DIR__).'/private/bootstrap.php';
 require_once dirname(__DIR__).'/private/analytics_control.php';
-require_once dirname(__DIR__).'/private/visitor_geo_state.php';
 if (getenv('GITHUB_ACTIONS') !== 'true' || cfg('setup_key') !== 'ci-test-only-nonproduction'
     || (cfg('database')['host'] ?? '') !== '127.0.0.1'
     || db()->query('SELECT DATABASE()')->fetchColumn() !== 'auction_test') {
@@ -41,7 +40,7 @@ $oldPublished=settings()['is_published'];$enabledBefore=analytics_collection_ena
 $adminId=(int)$pdo->query("SELECT id FROM admins WHERE email='ci-admin@example.invalid'")->fetchColumn();
 $assistantId=0;$lotId=0;
 try {
-    set_analytics_collection_enabled(true);visitor_geo_set_enabled($pdo);
+    set_analytics_collection_enabled(true);
     analytics_ip_set_exclusion($pdo,true);$pdo->exec('DELETE FROM visitor_stats_ip_exclusions');
     $pdo->exec('UPDATE settings SET is_published=1 WHERE id=1');
     $pdo->prepare("INSERT INTO lots(lot_number,title,category,description,details,status) VALUES (999111,'IP fixture','CI','','','published')")->execute();
@@ -59,12 +58,12 @@ try {
         ->execute([password_hash('ci-password-not-a-real-secret',PASSWORD_DEFAULT)]);
     $assistantId=(int)$pdo->lastInsertId();
     ip_check(ip_login('127.0.0.2','assistant','ci-ip-assistant@example.invalid')===303 && ip_rows()===3,'Two administrators sharing one address retain separate admin IDs');
-    $before=ip_views();$geoBefore=ip_views('visitor_geo_daily');
+    $before=ip_views();
     ip_http('/index.php');ip_http('/kavel.php?nr=999111');
     ip_http('/index.php',null,'127.0.0.2','anonymous-same-ip');
-    ip_check(ip_views()===$before && ip_views('visitor_geo_daily')===$geoBefore,'Known IP suppresses home, lot and geo across anonymous sessions');
+    ip_check(ip_views()===$before,'Known IP suppresses home and lot views across anonymous sessions');
     ip_http('/index.php',null,'127.0.0.3','guest');
-    ip_check(ip_views()===$before && ip_views('visitor_geo_daily')===$geoBefore,'Different non-Belgian localhost IP stays excluded from visitor and geo counts');
+    ip_check(ip_views()===$before+1,'Unknown location does not block eligible public traffic');
     [$status]=ip_http('/admin/statistieken.php',['action'=>'toggle_ip_exclusion','enabled'=>'0','csrf'=>'invalid']);
     ip_check($status===403 && analytics_ip_exclusion_enabled($pdo),'CSRF blocks switch mutations');
     [$status]=ip_http('/admin/statistieken.php',['action'=>'toggle_ip_exclusion','enabled'=>'0','csrf'=>'invalid'],'127.0.0.2','assistant');
@@ -97,8 +96,7 @@ try {
         $_SERVER['REMOTE_ADDR']='192.0.2.222';
         ip_check(!str_contains($groupedPage,'192.0.2.222') && !analytics_ip_is_excluded($pdo),
             'Legacy orphaned addresses are hidden and no longer exclude visitors');
-        ip_check(str_contains($groupedPage,'Het GeoLite2 City-databasebestand ontbreekt.')
-            && str_contains($groupedPage,'GeoLite2 bijwerken'),'Statistics shows exact missing database status and update control');
+        ip_check(!str_contains($groupedPage,'GeoLite2'), 'Statistics has no GeoLite2 controls');
     } finally {
         $remove=$pdo->prepare('DELETE FROM visitor_stats_ip_exclusions WHERE ip_address=? AND admin_id=?');
         foreach ($extras as $address) $remove->execute([$address,$adminId]);
@@ -109,9 +107,9 @@ try {
     [$status]=ip_http('/admin/statistieken.php',['action'=>'toggle_ip_exclusion','enabled'=>'0','csrf'=>$csrf]);
     ip_check($status===303 && !analytics_ip_exclusion_enabled($pdo) && ip_rows()===3,'Disabling preserves every address/admin pair');
     ip_http('/index.php',['admin_preview_action'=>'start','csrf'=>$csrf]);
-    $before=ip_views();$geoBefore=ip_views('visitor_geo_daily');
+    $before=ip_views();
     [, $page]=ip_http('/index.php');ip_http('/kavel.php?nr=999111');
-    ip_check(ip_views()===$before && ip_views('visitor_geo_daily')===$geoBefore && str_contains($page,'Statistieken kunnen worden verzameld'),'Disabling IP exclusion never bypasses Belgium-only collection during preview');
+    ip_check(ip_views()===$before && str_contains($page,'Statistieken kunnen worden verzameld'),'Active admin still excluded while the IP exclusion switch is off');
     ip_check(ip_login('127.0.0.5','off-login')===303 && ip_rows()===4,'Login continues registering addresses while exclusion is off');
     [$status]=ip_http('/admin/statistieken.php',['action'=>'toggle_ip_exclusion','enabled'=>'1','csrf'=>$csrf]);
     ip_check($status===303 && analytics_ip_exclusion_enabled($pdo) && ip_rows()===4,'Re-enabling reuses the complete preserved list');
@@ -120,7 +118,7 @@ try {
     ip_http('/index.php',['admin_preview_action'=>'start','csrf'=>$csrf],'127.0.0.6');
     ip_check(ip_rows()===4,'Preview click from changed network never registers or changes an IP');
     $before=ip_views();ip_http('/index.php',null,'127.0.0.6');
-    ip_check(ip_views()===$before,'Unresolved address is excluded even while a preview session is active');
+    ip_check(ip_views()===$before,'Admin remains excluded on a new IP in an active preview session');
     ip_check(ip_login('127.0.0.8','assistant-moved','ci-ip-assistant@example.invalid')===303,
         'Assistant registers a second, unshared address');
     $add->execute([$missingAddress,$missingId]);
@@ -157,4 +155,4 @@ try {
     set_analytics_collection_enabled($enabledBefore);
     foreach ($jars as $jar) if (is_file($jar)) unlink($jar);
 }
-echo "PASS $checks isolated login/IP/admin/switch/visitor/geo HTTP checks\n";
+echo "PASS $checks isolated login/IP/admin/switch/visitor HTTP checks\n";

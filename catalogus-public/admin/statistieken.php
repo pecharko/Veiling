@@ -7,38 +7,19 @@ require_once dirname(__DIR__, 2) . '/private/analytics_control.php';
 require_once dirname(__DIR__, 2) . '/private/admin_names.php';
 require_once dirname(__DIR__, 2) . '/private/visitor_stats_archive_one_day_experimental.php';
 require_once dirname(__DIR__, 2) . '/private/visitor_stats_cron_log.php';
-require_once dirname(__DIR__, 2) . '/private/visitor_geo_dashboard.php';
-require_once dirname(__DIR__, 2) . '/private/visitor_geo_state.php';
-require_once dirname(__DIR__, 2) . '/private/visitor_geo_delete.php';
 require_once dirname(__DIR__, 2) . '/private/catalog_mutex.php';
 require_once dirname(__DIR__, 2) . '/private/catalog_popular_lots.php';
-require_once dirname(__DIR__, 2) . '/private/visitor_geo_update.php';
-$geoDirectory = dirname(__DIR__, 2) . '/private/geoip';
 
 // All deletion requires a current authenticated session, a valid CSRF token,
 // a server-generated preview token and explicit confirmation in a second POST.
 $deleteError = '';
 $toggleError = '';
-$geoToggleError = '';
 $ipToggleError = '';
 $deletePreview = null;
 $archivePreview = null;
 if (is_post()) {
     check_csrf();
     $action = (string)($_POST['action'] ?? '');
-    if ($action === 'update_geo_database') {
-        require_administrator();
-        try {
-            [$result, $build] = geo_update_from_maxmind($geoDirectory);
-            flash(($result === 'updated' ? 'GeoLite2 City bijgewerkt.' : 'GeoLite2 City is al actueel.')
-                . ' Bouwdatum ' . gmdate('Y-m-d', $build) . ' (UTC).');
-        } catch (Throwable $e) {
-            flash(in_array($e->getMessage(), ['prerequisites', 'credentials'], true)
-                ? 'De MaxMind-configuratie of PHP-vereisten ontbreken of zijn ongeldig.'
-                : 'GeoLite2 kon niet worden bijgewerkt. De bestaande database blijft beschikbaar.', 'error');
-        }
-        redirect('admin/statistieken.php');
-    }
     if ($action === 'toggle_ip_exclusion') {
         require_administrator();
         $enabled = $_POST['enabled'] ?? null;
@@ -50,7 +31,7 @@ if (is_post()) {
                 analytics_ip_set_exclusion(db(), $enabled === '1');
                 flash($enabled === '1'
                     ? 'IP-uitsluiting ingeschakeld. Opgeslagen IP-adressen tellen niet mee.'
-                    : 'IP-uitsluiting uitgeschakeld. Alleen bezoeken uit België kunnen meetellen; de IP-lijst blijft bewaard.');
+                    : 'IP-uitsluiting uitgeschakeld. De IP-lijst blijft bewaard.');
                 redirect('admin/statistieken.php');
             } catch (Throwable $e) {
                 $ipToggleError = 'IP-uitsluiting kon niet worden aangepast. Probeer later opnieuw.';
@@ -63,34 +44,14 @@ if (is_post()) {
             $toggleError = 'Ongeldige keuze voor bezoekersregistratie.';
         } else {
             try {
-                if ($enabled === '0') visitor_geo_set_disabled();
                 set_analytics_collection_enabled($enabled === '1');
                 flash($enabled === '1'
-                    ? 'Bezoekersregistratie ingeschakeld. Nieuwe bezoeken uit België kunnen weer meetellen.'
+                    ? 'Bezoekersregistratie ingeschakeld. Nieuwe bezoeken kunnen weer meetellen.'
                     : 'Bezoekersregistratie uitgeschakeld. Bestaande statistieken blijven bewaard.');
                 redirect('admin/statistieken.php');
             } catch (Throwable $exception) {
                 error_log('Analytics toggle failed (no visitor data logged).');
                 $toggleError = 'Wijzigen mislukt. Controleer de schrijfrechten van de private map.';
-            }
-        }
-    } elseif ($action === 'toggle_geo_collection') {
-        $enabled = (string)($_POST['enabled'] ?? '');
-        if (!in_array($enabled, ['0', '1'], true)) {
-            $geoToggleError = 'Ongeldige keuze voor geografische registratie.';
-        } else {
-            try {
-                if ($enabled === '1') {
-                    visitor_geo_set_enabled(db());
-                    flash('Geografische registratie ingeschakeld. Locaties worden uitsluitend vanaf de ingestelde startdatum geschat.');
-                } else {
-                    visitor_geo_set_disabled();
-                    flash('Geografische registratie uitgeschakeld. Bestaande geografische gegevens blijven bewaard.');
-                }
-                redirect('admin/statistieken.php');
-            } catch (Throwable $exception) {
-                error_log('Geo registration toggle failed (no visitor data logged).');
-                $geoToggleError = 'Geografische registratie wijzigen mislukt. Controleer de configuratie en database.';
             }
         }
     } elseif ($action === 'preview_archive') {
@@ -173,13 +134,6 @@ if (is_post()) {
                     $count = (int)$pdo->query('SELECT COUNT(*) FROM visitor_stats_daily')->fetchColumn();
                     $count += (int)$pdo->query('SELECT COUNT(*) FROM visitor_stats_day_totals')->fetchColumn();
                 }
-                if (visitor_geo_state($pdo)!==null) {
-                    foreach (['visitor_geo_daily','visitor_geo_day_totals'] as $table) {
-                        $geoCount=$pdo->prepare('SELECT COUNT(*) FROM '.$table.($scope==='before'?' WHERE visit_date < ?':''));
-                        $geoCount->execute($scope==='before'?[$cutoff]:[]);
-                        $count+=(int)$geoCount->fetchColumn();$geoCount->closeCursor();
-                    }
-                }
                 $token = bin2hex(random_bytes(24));
                 $_SESSION['analytics_delete_pending'] = [
                     'token' => $token, 'scope' => $scope,
@@ -223,7 +177,6 @@ if (is_post()) {
                         || $cutoff > gmdate('Y-m-d')) {
                         throw new RuntimeException('Ongeldige opgeslagen grensdatum.');
                     }
-                    $geoDeleted=visitor_geo_delete_rows($pdo,$cutoff);
                     $stmt = $pdo->prepare('DELETE FROM visitor_stats_lot_totals WHERE visit_date < ?');
                     $stmt->execute([$cutoff]);
                     $stmt = $pdo->prepare('DELETE FROM visitor_stats_day_totals WHERE visit_date < ?');
@@ -233,14 +186,12 @@ if (is_post()) {
                     $stmt->execute([$cutoff]);
                     $deleted += $stmt->rowCount();
                 } else {
-                    $geoDeleted=visitor_geo_delete_rows($pdo,null);
                     $pdo->exec('DELETE FROM visitor_stats_lot_totals');
                     $deleted = $pdo->exec('DELETE FROM visitor_stats_day_totals');
                     $deleted += $pdo->exec('DELETE FROM visitor_stats_daily');
                 }
                 $pdo->commit();
                 $analyticsLocked=false;catalog_data_unlock($pdo);
-                $deleted+=$geoDeleted;
                 flash((string)$deleted . ' statistiekrecords definitief verwijderd.');
                 redirect('admin/statistieken.php');
             } catch (Throwable $exception) {
@@ -336,18 +287,6 @@ try {
     $ipAvailable = true;
 } catch (Throwable $e) { /* No raw address or database details in logs/output. */ }
 
-$geoState = null;
-$geoStatusError = '';
-try { $geoState = visitor_geo_state(db()); }
-catch (Throwable $e) { $geoStatusError = 'Geografische registratie niet beschikbaar: controleer de databasetabellen.'; }
-$geoEnabled = $geoStatusError === '' && visitor_geo_collection_enabled($geoState);
-$geoReports=[];
-foreach (['Laatste 30 dagen'=>30,'Veilingcampagne sinds geografische registratie'=>null] as $title=>$days) {
-    try { $geoReports[$title]=visitor_geo_dashboard(db(),$days); }
-    catch (Throwable $e) { $geoReports[$title]=['status'=>'error']; }
-}
-[$geoDatabaseStatus, $geoBuild, $geoRemainingDays] = geo_update_database_status($geoDirectory, time());
-$geoUpdateConfigured = geo_update_configured($geoDirectory);
 admin_top('Bezoekersstatistieken');
 ?>
 <div class="dashboard-modern">
@@ -355,7 +294,7 @@ admin_top('Bezoekersstatistieken');
     <h2 id="analytics-switch-title">Bezoekersregistratie</h2>
     <p><strong>Huidige status: <?= $collectionEnabled ? 'Aan' : 'Uit' ?></strong></p>
     <p><?= $collectionEnabled
-      ? 'Nieuwe bezoekers- en kavelweergaven uit België worden geregistreerd.'
+      ? 'Nieuwe bezoekers- en kavelweergaven worden geregistreerd.'
       : 'Nieuwe bezoekers- en kavelweergaven worden niet geregistreerd. De bestaande statistieken blijven beschikbaar.' ?></p>
     <?php if ($toggleError !== ''): ?><div class="alert error" role="alert"><?=e($toggleError)?></div><?php endif; ?>
     <form method="post" action="<?=e(url('admin/statistieken.php'))?>">
@@ -364,39 +303,7 @@ admin_top('Bezoekersstatistieken');
       <input type="hidden" name="enabled" value="<?= $collectionEnabled ? '0' : '1' ?>">
       <button type="submit" class="<?= $collectionEnabled ? '' : 'primary' ?>"><?= $collectionEnabled ? 'Registratie uitschakelen' : 'Registratie inschakelen' ?></button>
     </form>
-    <div class="dashboard-table-scroll">
-      <h3>Geografische bezoekersregistratie</h3>
-      <p><strong>Huidige status: <?= $geoEnabled ? 'Aan' : 'Uit' ?></strong></p>
-      <p>Alleen bezoekers waarvan de geolocatie België bevestigt, tellen mee. Provincie en stad worden uitsluitend geregistreerd wanneer zowel de algemene als de geografische bezoekersregistratie aanstaat. Bij uitschakeling blijven bestaande gegevens bewaard.</p>
-      <?php if ($geoStatusError !== ''): ?><div class="alert error" role="alert"><?=e($geoStatusError)?></div><?php endif; ?>
-      <?php if ($geoToggleError !== ''): ?><div class="alert error" role="alert"><?=e($geoToggleError)?></div><?php endif; ?>
-      <form method="post" action="<?=e(url('admin/statistieken.php'))?>">
-        <?=csrf_field()?>
-        <input type="hidden" name="action" value="toggle_geo_collection">
-        <input type="hidden" name="enabled" value="<?= $geoEnabled ? '0' : '1' ?>">
-        <button type="submit" class="<?= $geoEnabled ? '' : 'primary' ?>" <?= (!$collectionEnabled || $geoStatusError !== '' || $geoState === null) ? 'disabled' : '' ?>><?= $geoEnabled ? 'Geostatistieken uitschakelen' : 'Geostatistieken inschakelen' ?></button>
-      </form>
-      <?php if (!$collectionEnabled): ?><p><small>Schakel eerst de algemene bezoekersregistratie in. Geostatistieken blijven afzonderlijk uitgeschakeld tot je ze opnieuw inschakelt.</small></p><?php endif; ?>
-      <?php if ($geoState !== null && $geoState['start_date'] === null): ?><p><small>De eerste activering start de geografische meting vanaf de huidige UTC-dag. Oudere bezoeken worden niet achteraf gelokaliseerd.</small></p><?php endif; ?>
-    </div>
-    <p><small>Dit wist geen bestaande gegevens. Handmatige archivering en verwijdering blijven afzonderlijke acties.</small></p>
-  </section>
-  <section class="dashboard-panel" aria-labelledby="geo-update-title">
-    <h2 id="geo-update-title">GeoLite2 City-database</h2>
-    <p><?=e(match ($geoDatabaseStatus) {
-      'missing' => 'Het GeoLite2 City-databasebestand ontbreekt.',
-      'unreadable' => 'Het GeoLite2 City-databasebestand is aanwezig maar onleesbaar of beschadigd.',
-      'reader' => 'Het databasebestand is aanwezig, maar PHP kan de GeoIP2-reader niet laden.',
-      'invalid_date' => 'Het databasebestand heeft een bouwdatum in de toekomst.',
-      'expired' => 'De database is verlopen. Bouwdatum ' . gmdate('Y-m-d', $geoBuild) . ' (UTC).',
-      'current' => 'De database is leesbaar. Bouwdatum ' . gmdate('Y-m-d', $geoBuild) . ' (UTC). '
-        . ($geoRemainingDays === 0 ? 'Vervalt vandaag.' : 'Vervalt binnen ' . $geoRemainingDays . ($geoRemainingDays === 1 ? ' dag.' : ' dagen.')),
-    })?></p>
-    <?php if (!$geoUpdateConfigured): ?><p>De MaxMind-configuratie of PHP-vereisten voor handmatig bijwerken ontbreken.</p><?php endif; ?>
-    <form method="post" action="<?=e(url('admin/statistieken.php'))?>">
-      <?=csrf_field()?>
-      <button type="submit" class="primary" name="action" value="update_geo_database" <?=$geoUpdateConfigured ? '' : 'disabled'?>>GeoLite2 bijwerken</button>
-    </form>
+    <p><small>Bestaande statistieken blijven bewaard bij uitschakeling.</small></p>
   </section>
   <section class="dashboard-panel" aria-labelledby="ip-exclusion-title">
     <h2 id="ip-exclusion-title">IP-adressen uitsluiten van statistieken</h2>
@@ -405,7 +312,7 @@ admin_top('Bezoekersstatistieken');
     <?php else: ?>
       <p><strong>Huidige status: <?= $ipEnabled ? 'Aan' : 'Uit' ?></strong> · <?=e($ipCount)?> opgeslagen IP-adressen.</p>
     <?php endif; ?>
-    <p>Na elke geslaagde login slaan we het IP-adres per account op. Bestaande combinaties worden niet dubbel toegevoegd. Bij verwijdering van een account worden ook de bijbehorende IP-adressen verwijderd. Een IP-adres dat bij een ander account staat, blijft uitgesloten. Bij ingeschakelde uitsluiting telt geen enkel bezoek vanaf deze adressen mee in bezoekers- of geostatistieken, ook na uitloggen en vanuit een andere browser. Gebruikers die hetzelfde internetadres delen vallen onder dezelfde uitsluiting.</p>
+    <p>Na elke geslaagde login slaan we het IP-adres per account op. Bestaande combinaties worden niet dubbel toegevoegd. Bij verwijdering van een account worden ook de bijbehorende IP-adressen verwijderd. Een IP-adres dat bij een ander account staat, blijft uitgesloten. Bij ingeschakelde uitsluiting telt geen enkel bezoek vanaf deze adressen mee in bezoekers- of kavelstatistieken, ook na uitloggen en vanuit een andere browser. Gebruikers die hetzelfde internetadres delen vallen onder dezelfde uitsluiting.</p>
     <p>Deze functie staat standaard aan. Uitschakelen bewaart de lijst en laat bezoeken weer normaal tellen wanneer bezoekersregistratie aan staat. Lijst en instelling zitten niet in snapshots en blijven bij herstel behouden.</p>
     <?php if ($ipToggleError !== ''): ?><div class="alert error" role="alert"><?=e($ipToggleError)?></div><?php endif; ?>
     <form method="post" action="<?=e(url('admin/statistieken.php'))?>">
@@ -475,7 +382,6 @@ admin_top('Bezoekersstatistieken');
       </tbody></table></div>
     </section>
   <?php endif; ?>
-  <?=visitor_geo_render_dashboard($geoReports)?>
   <section class="dashboard-panel" aria-labelledby="analytics-cron-title">
     <h2 id="analytics-cron-title">Automatische archivering — cronlog</h2>
     <p>De drie recentste geslaagde uitvoeringen en maximaal drie uitvoeringen met een fout of waarschuwing, uit de laatste 30 geregistreerde runs (UTC). Een waarschuwing betekent dat de inhaallimiet van 14 dagen bereikt is. Een ontbrekend log bewijst niet dat de cronjob niet actief is.</p>

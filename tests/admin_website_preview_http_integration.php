@@ -3,7 +3,6 @@ declare(strict_types=1);
 /** Real HTTP/session/CSRF + disposable MySQL; refuses all production targets. */
 require dirname(__DIR__) . '/private/bootstrap.php';
 require_once dirname(__DIR__) . '/private/analytics_control.php';
-require_once dirname(__DIR__) . '/private/visitor_geo_state.php';
 if (getenv('GITHUB_ACTIONS') !== 'true' || cfg('setup_key') !== 'ci-test-only-nonproduction'
     || (cfg('database')['host'] ?? '') !== '127.0.0.1'
     || db()->query('SELECT DATABASE()')->fetchColumn() !== 'auction_test') {
@@ -59,21 +58,17 @@ function preview_views(): int {
 $settingsBefore = settings();
 $accountBefore = $pdo->query("SELECT id,password_hash,is_active,role FROM admins WHERE email='ci-admin@example.invalid'")->fetch();
 $wasEnabled = analytics_collection_enabled();
-$geoWasDisabled = is_file(visitor_geo_disabled_marker());
 try {
     set_analytics_collection_enabled(true);
     if (!$pdo->query("SHOW COLUMNS FROM settings LIKE 'is_site_online'")->fetch()) {
         $pdo->exec("ALTER TABLE settings ADD COLUMN is_site_online TINYINT NOT NULL DEFAULT 1");
     }
-    foreach (['database/visitor_stats.sql','database/visitor_stats_aggregates.sql',
-              'database/migrations/20261029_visitor_geo_analytics.sql'] as $fixtureSql) {
+    foreach (['database/visitor_stats.sql','database/visitor_stats_aggregates.sql'] as $fixtureSql) {
         $sql = file_get_contents(dirname(__DIR__).'/'.$fixtureSql);
         $sql = preg_replace('/^\s*--[^\n]*$/m', '', (string)$sql);
         foreach (explode(';', (string)$sql) as $statement) if (trim($statement) !== '') $pdo->exec($statement);
     }
     $pdo->exec("ALTER TABLE admins MODIFY COLUMN role ENUM('administrator','assistant','veilingmeester') NOT NULL DEFAULT 'administrator'");
-    visitor_geo_set_enabled($pdo);
-    $pdo->exec('DELETE FROM visitor_geo_daily');
     $pdo->exec('DELETE FROM visitor_stats_ip_exclusions');
     analytics_ip_set_exclusion($pdo, true);
     $pdo->exec('DELETE FROM visitor_stats_daily');
@@ -95,9 +90,7 @@ try {
     [$status,$body] = preview_request('/index.php?admin_preview_action=start');
     preview_check($status === 200 && !str_contains($body,'ADMINVOORBEELD') && !str_contains($body,'Preview fixture'), 'Login alone or GET flag cannot enter preview');
     $before = preview_views();
-    $geoBefore = (int)$pdo->query('SELECT COALESCE(SUM(views),0) FROM visitor_geo_daily')->fetchColumn();
-    preview_check($geoBefore === 0, 'Unresolved localhost traffic has no geographic records before admin preview');
-    preview_check($before === 0, 'Unresolved localhost traffic has no visitor records before admin preview');
+    preview_check($before === 1, 'Only the public home page counts before admin preview');
     [$status] = preview_request('/index.php', ['admin_preview_action'=>'start','csrf'=>'invalid']);
     preview_check($status === 403, 'Missing valid CSRF blocks preview activation');
     [$status] = preview_request('/index.php', ['admin_preview_action'=>'start','csrf'=>$csrf]);
@@ -120,7 +113,6 @@ try {
     [$status] = preview_request('/kavel.php?nr=990103');
     preview_check($status === 404, 'Preview direct draft URL stays forbidden');
     preview_check(preview_views() === $before, 'Preview home/detail/navigation produces no statistics writes');
-    preview_check((int)$pdo->query('SELECT COALESCE(SUM(views),0) FROM visitor_geo_daily')->fetchColumn() === $geoBefore, 'Preview also produces no geographic statistics writes');
     preview_check((int)settings()['is_published'] === 0, 'Preview does not publish global settings');
     [$status,$body] = preview_request('/index.php', null, true);
     preview_check($status === 200 && !str_contains($body,'ADMINVOORBEELD') && !str_contains($body,'Preview fixture'), 'Concurrent public session remains unaffected');
@@ -166,7 +158,6 @@ try {
     $pdo->prepare('UPDATE settings SET is_published=?,is_site_online=? WHERE id=1')->execute([$settingsBefore['is_published'],$settingsBefore['is_site_online'] ?? 1]);
     $pdo->prepare('UPDATE admins SET password_hash=?,is_active=?,role=? WHERE id=?')->execute([$accountBefore['password_hash'],$accountBefore['is_active'],$accountBefore['role'],$accountBefore['id']]);
     $pdo->exec('DELETE FROM lots WHERE lot_number IN (990101,990102,990103)');
-    if ($geoWasDisabled) visitor_geo_set_disabled();
     set_analytics_collection_enabled($wasEnabled);
     foreach ([$jar,$guestJar] as $file) if (is_string($file) && is_file($file)) unlink($file);
 }

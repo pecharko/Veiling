@@ -3,7 +3,6 @@ declare(strict_types=1);
 /** 41 Lokeren snapshot engine; lives outside the public document root. */
 require_once __DIR__ . '/catalog_mutex.php';
 require_once __DIR__ . '/restore_journal.php';
-require_once __DIR__ . '/visitor_geo_snapshot.php';
 const SNAP_TABLES = ['settings','lot_categories','lot_sellers','lots','lot_images','seller_images','artist_submission_refusals'];
 const SNAP_INSERT = [
  'artist_submission_refusals'=>['submission_hash'],

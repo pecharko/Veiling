@@ -1,0 +1,35 @@
+{
+  "schema": 1,
+  "files": [
+    {
+      "path": "private/visitor_stats.php",
+      "source_sha256": "0b29d7ff49720d50c6d76f3aac65e8e14a58cadbd81af9c00dfd799786574025",
+      "remote_sha256": "60c48a107a1d5851752491f0d5fb5a795ff563224f0a62a1a40cfa1a393b28bb"
+    },
+    {
+      "path": "private/visitor_stats_archive.php",
+      "source_sha256": "254bebc328a115e73d705430c19c8bfe6f46c3a8e1818b92e2780a19a9b3ee08",
+      "remote_sha256": "5691563ee3553153ab2dff15c2c774a5ac62478a8ebcf11aed6e9161b8986354"
+    },
+    {
+      "path": "private/visitor_stats_archive_one_day_experimental.php",
+      "source_sha256": "525fda02f221765c001b140bebe50caf56875c49d1c246610076786aaf695641",
+      "remote_sha256": "3f7d9bd0e63fe4fb4a8c6f4cf06b1239749657661ceffa9809f59b506d346093"
+    },
+    {
+      "path": "catalogus-public/admin/statistieken.php",
+      "source_sha256": "0470f823b18c2a501dada137b959ae5d9c3c875eee825d92d0cd90e7c3d4581a",
+      "remote_sha256": "c529eee49776288ae63569930e242cc62f7d82692b3b8e7475e17a6d7dacd0ce"
+    },
+    {
+      "path": "catalogus-public/admin/systeemcheck.php",
+      "source_sha256": "5b8dce0aaf6f9fce6b2897d40a2bce0d2837d5137555c797dcae1a257699547c",
+      "remote_sha256": "f7f23b0ee114e2fdb3baeec60682a6b8a27605acdc5ba3e070ddec0c6f4a6462"
+    },
+    {
+      "path": "catalogus-public/privacy.php",
+      "source_sha256": "b84f3a051b9e43d20c5a01f17e3f092bbca4b103d0c31695b4c806ea6a6aa93a",
+      "remote_sha256": "5261a21957b2fdd2b99ec303fc109f69253c58279dff3b1735545cfb06b74c98"
+    }
+  ]
+}

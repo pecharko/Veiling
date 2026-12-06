@@ -2,8 +2,6 @@
 declare(strict_types=1);
 require_once __DIR__ . '/catalog_mutex.php';
 require_once __DIR__ . '/restore_journal.php';
-require_once __DIR__ . '/visitor_geo_state.php';
-require_once __DIR__ . '/visitor_geo_archive.php';
 
 function archive_visitor_stats_before(PDO $pdo, string $cutoff): array
 {
@@ -36,7 +34,6 @@ function visitor_stats_archive_before_locked(PDO $pdo, string $cutoff): array
     if (!$parsed || $parsed->format('Y-m-d') !== $cutoff || $cutoff > $limit) {
         throw new InvalidArgumentException('Grensdatum moet ten minste 30 UTC-dagen geleden zijn.');
     }
-    $geoState = visitor_geo_state($pdo);
     // Repeatable-read next-key locks protect historical date ranges.
     $pdo->exec('SET TRANSACTION ISOLATION LEVEL REPEATABLE READ');
     $pdo->beginTransaction();
@@ -108,8 +105,6 @@ function visitor_stats_archive_before_locked(PDO $pdo, string $cutoff): array
             }
             if ($n === 0) continue;
             if ($geoState !== null) {
-                if (visitor_geo_covers_day($geoState, $day)) visitor_geo_archive_day($pdo, $day);
-                else visitor_geo_require_empty_legacy_day($pdo, $day);
             }
             // SQL-side aggregation; no visitor ID values materialized in PHP.
             $insertDay->execute([$day]);

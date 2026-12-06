@@ -1,7 +1,6 @@
 <?php
 declare(strict_types=1);
-// Disposable localhost CI only. GeoLite2 is intentionally absent in this
-// isolated harness: unresolved IPs must not create any analytics records.
+// Disposable localhost CI only. Statistics must work without any GeoIP dependency.
 $dsn = (string)(getenv('ANALYTICS_TEST_DSN') ?: '');
 if (!str_starts_with($dsn, 'mysql:host=127.0.0.1;port=3306;dbname=visitor_stats_ci;')
     || !str_contains($dsn, 'charset=utf8mb4')) {
@@ -31,8 +30,9 @@ $pdo->exec('DELETE FROM visitor_stats_ip_exclusions');
 function failUnless(bool $condition, string $description): void {
     if (!$condition) throw new RuntimeException($description);
 }
-function checkNoStats(PDO $pdo, string $description): void {
-    failUnless((int)$pdo->query('SELECT COUNT(*) FROM visitor_stats_daily')->fetchColumn() === 0, $description);
+function checkViews(PDO $pdo, int $expected, string $description): void {
+    $views = (int)$pdo->query('SELECT COALESCE(SUM(views),0) FROM visitor_stats_daily')->fetchColumn();
+    failUnless($views === $expected, $description);
 }
 failUnless(analytics_ip_exclusion_enabled($pdo), 'Fresh exclusion migration must default ON');
 analytics_ip_set_exclusion($pdo, true);
@@ -44,11 +44,15 @@ unset($_SERVER['HTTP_DNT'], $_SERVER['HTTP_X_FORWARDED_FOR']);
 track_catalog_view();
 track_catalog_view();
 track_catalog_view(7);
-checkNoStats($pdo, 'Unknown-origin home and lot views must not be stored');
+checkViews($pdo, 3, 'Eligible home and lot views must count without location');
+failUnless((int)$pdo->query('SELECT COUNT(DISTINCT visitor_id) FROM visitor_stats_daily')->fetchColumn() === 1,
+    'Repeated home and lot visits share one daily visitor ID');
+failUnless((int)$pdo->query("SELECT SUM(views) FROM visitor_stats_daily WHERE page_kind='lot' AND lot_id=7")->fetchColumn() === 1,
+    'A kavel view contributes to the correct lot counter');
 
 $_SERVER['REMOTE_ADDR'] = '192.0.2.2';
 track_catalog_view();
-checkNoStats($pdo, 'Additional unresolved visitors must be excluded');
+checkViews($pdo, 4, 'A second valid address is counted');
 $_SERVER['HTTP_DNT'] = '1';
 track_catalog_view();
 unset($_SERVER['HTTP_DNT']);
@@ -62,7 +66,7 @@ track_catalog_view();
 $_SERVER['REQUEST_METHOD'] = 'GET';
 $secret = '';
 track_catalog_view();
-checkNoStats($pdo, 'Blocked requests must not create daily records');
+checkViews($pdo, 4, 'Blocked requests must not create daily records');
 $secret = str_repeat('a', 64);
 
 // Admin-IP exclusion records must remain functional and untouched.
@@ -83,7 +87,7 @@ failUnless(analytics_ip_key('2001:db8::1') === analytics_ip_key('2001:0db8:0:0:0
 $_SERVER['REMOTE_ADDR'] = '::ffff:192.0.2.2';
 track_catalog_view();
 track_catalog_view(7);
-checkNoStats($pdo, 'Excluded admin IP must not record home or lot views');
+checkViews($pdo, 4, 'Excluded admin IP must not record home or lot views');
 
 analytics_ip_set_exclusion($pdo, false);
 foreach (explode(';', (string)$ipSql) as $sql) if (trim($sql) !== '') $pdo->exec($sql);
@@ -91,16 +95,19 @@ failUnless(!analytics_ip_exclusion_enabled($pdo)
     && (int)$pdo->query('SELECT COUNT(*) FROM visitor_stats_ip_exclusions')->fetchColumn() === 2,
     'Reapplying migration must preserve disabled switch and registered pairs');
 track_catalog_view();
-checkNoStats($pdo, 'Disabling admin-IP exclusion cannot bypass Belgium-only policy');
+checkViews($pdo, 5, 'Disabling admin-IP exclusion lets the same address count');
 analytics_ip_set_exclusion($pdo, true);
 track_catalog_view();
-checkNoStats($pdo, 'Re-enabling admin-IP exclusion must keep unknown origins excluded');
+checkViews($pdo, 5, 'Re-enabling admin-IP exclusion suppresses the same address');
 
 // A spoofed forwarding header may never override trusted REMOTE_ADDR.
-$_SERVER['REMOTE_ADDR'] = '192.0.2.44';
-$_SERVER['HTTP_X_FORWARDED_FOR'] = '81.82.83.84';
+$_SERVER['REMOTE_ADDR'] = '192.0.2.2';
+$_SERVER['HTTP_X_FORWARDED_FOR'] = '192.0.2.44';
 track_catalog_view();
 track_catalog_view(7);
-checkNoStats($pdo, 'Untrusted forwarded IP must not admit unknown-origin traffic');
+checkViews($pdo, 5, 'Untrusted forwarded IP must not bypass admin-IP exclusion');
+$_SERVER['REMOTE_ADDR'] = 'invalid';
+track_catalog_view();
+checkViews($pdo, 5, 'Invalid remote address must not be counted');
 $pdo->exec('DELETE FROM visitor_stats_ip_exclusions');
-echo "PASS isolated MySQL country-fail-closed tracking and admin IP exclusion contracts\n";
+echo "PASS isolated MySQL location-independent tracking and admin IP exclusion contracts\n";

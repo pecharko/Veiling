@@ -202,7 +202,11 @@ jobs:
         run: |
           php tests/admin_zero_users_fail_closed_contract_test.php
           python3 -m unittest discover -s tests -p admin_zero_users_http_test.py -v
-          python3 scripts/shared_ovh_release.py plan issue4-admin-recovery-systeemcheck-20261120
+          # Validate the immutable release against the source it shipped.
+          history="$(mktemp -d "$RUNNER_TEMP/historical-admin-recovery.XXXXXXXX")"
+          git worktree add --detach "$history" e790c2802dd574e64c67ac6a05651625636e47f6
+          trap 'git worktree remove --force "$history"' EXIT
+          python3 "$history/scripts/shared_ovh_release.py" plan issue4-admin-recovery-systeemcheck-20261120
 
       - name: Verify CSV import is disabled in source
         run: php tests/csv_import_disabled_test.php
