@@ -11,6 +11,7 @@ if (!str_starts_with($dsn, 'mysql:host=127.0.0.1;port=3306;dbname=visitor_stats_
 $pdo = new PDO($dsn, (string)getenv('ANALYTICS_TEST_USER'), (string)getenv('ANALYTICS_TEST_PASSWORD'), [
     PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
 ]);
+$pdo->exec('CREATE TABLE IF NOT EXISTS admins (id INT UNSIGNED PRIMARY KEY) ENGINE=InnoDB');
 $pdo->exec('DROP TABLE IF EXISTS visitor_stats_daily');
 $pdo->exec('CREATE TABLE visitor_stats_daily (
     visit_date DATE NOT NULL, visitor_id BINARY(32) NOT NULL,
@@ -65,6 +66,7 @@ checkNoStats($pdo, 'Blocked requests must not create daily records');
 $secret = str_repeat('a', 64);
 
 // Admin-IP exclusion records must remain functional and untouched.
+$pdo->exec('INSERT IGNORE INTO admins (id) VALUES (7), (8)');
 analytics_ip_register_login($pdo, 7);
 $created = $pdo->query('SELECT created_at FROM visitor_stats_ip_exclusions')->fetchColumn();
 analytics_ip_register_login($pdo, 7);

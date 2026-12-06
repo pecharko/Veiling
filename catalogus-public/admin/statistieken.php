@@ -4,6 +4,7 @@ require dirname(__DIR__, 2) . '/private/bootstrap.php';
 require_auth();
 require_no_index();
 require_once dirname(__DIR__, 2) . '/private/analytics_control.php';
+require_once dirname(__DIR__, 2) . '/private/admin_names.php';
 require_once dirname(__DIR__, 2) . '/private/visitor_stats_archive_one_day_experimental.php';
 require_once dirname(__DIR__, 2) . '/private/visitor_stats_cron_log.php';
 require_once dirname(__DIR__, 2) . '/private/visitor_geo_dashboard.php';
@@ -317,11 +318,21 @@ $ipAddressesByAdmin = [];
 $ipCount = 0;
 try {
     $ipEnabled = analytics_ip_exclusion_enabled(db());
-    $ipCount = (int)db()->query('SELECT COUNT(DISTINCT ip_address) FROM visitor_stats_ip_exclusions')->fetchColumn();
-    $addresses = db()->query('SELECT ip_address,admin_id FROM visitor_stats_ip_exclusions ORDER BY admin_id,created_at DESC,ip_address');
+    $uniqueAddresses = [];
+    $addresses = db()->query('SELECT x.ip_address, x.admin_id, a.name
+        FROM visitor_stats_ip_exclusions x JOIN admins a ON a.id=x.admin_id
+        ORDER BY x.admin_id,x.created_at DESC,x.ip_address');
     while ($row = $addresses->fetch(PDO::FETCH_ASSOC)) {
-        $ipAddressesByAdmin[(int)$row['admin_id']][] = inet_ntop((string)$row['ip_address']);
+        $adminId = (int)$row['admin_id'];
+        $ipAddressesByAdmin[$adminId] ??= [
+            'name' => admin_name_label($row['name']),
+            'addresses' => [],
+        ];
+        $address = inet_ntop((string)$row['ip_address']);
+        $ipAddressesByAdmin[$adminId]['addresses'][] = $address;
+        $uniqueAddresses[$address] = true;
     }
+    $ipCount = count($uniqueAddresses);
     $ipAvailable = true;
 } catch (Throwable $e) { /* No raw address or database details in logs/output. */ }
 
@@ -394,7 +405,7 @@ admin_top('Bezoekersstatistieken');
     <?php else: ?>
       <p><strong>Huidige status: <?= $ipEnabled ? 'Aan' : 'Uit' ?></strong> · <?=e($ipCount)?> opgeslagen IP-adressen.</p>
     <?php endif; ?>
-    <p>Na elke geslaagde login slaan we het IP-adres met het admin-ID op. Bestaande combinaties worden niet dubbel toegevoegd. Bij ingeschakelde uitsluiting telt geen enkel bezoek vanaf deze adressen mee in bezoekers- of geostatistieken, ook na uitloggen en vanuit een andere browser. Gebruikers die hetzelfde internetadres delen vallen onder dezelfde uitsluiting.</p>
+    <p>Na elke geslaagde login slaan we het IP-adres per account op. Bestaande combinaties worden niet dubbel toegevoegd. Bij verwijdering van een account worden ook de bijbehorende IP-adressen verwijderd. Een IP-adres dat bij een ander account staat, blijft uitgesloten. Bij ingeschakelde uitsluiting telt geen enkel bezoek vanaf deze adressen mee in bezoekers- of geostatistieken, ook na uitloggen en vanuit een andere browser. Gebruikers die hetzelfde internetadres delen vallen onder dezelfde uitsluiting.</p>
     <p>Deze functie staat standaard aan. Uitschakelen bewaart de lijst en laat bezoeken weer normaal tellen wanneer bezoekersregistratie aan staat. Lijst en instelling zitten niet in snapshots en blijven bij herstel behouden.</p>
     <?php if ($ipToggleError !== ''): ?><div class="alert error" role="alert"><?=e($ipToggleError)?></div><?php endif; ?>
     <form method="post" action="<?=e(url('admin/statistieken.php'))?>">
@@ -405,9 +416,9 @@ admin_top('Bezoekersstatistieken');
     </form>
     <?php if ($ipAvailable && $ipAddressesByAdmin): ?>
       <div>
-        <?php foreach ($ipAddressesByAdmin as $adminId => $addresses): ?>
+        <?php foreach ($ipAddressesByAdmin as ['name'=>$adminName, 'addresses'=>$addresses]): ?>
           <details>
-            <summary><strong>Admin-ID <?=e($adminId)?></strong> · <?=e(count($addresses))?> <?=count($addresses) === 1 ? 'IP-adres' : 'IP-adressen'?></summary>
+            <summary><strong><?=e($adminName)?></strong> · <?=e(count($addresses))?> <?=count($addresses) === 1 ? 'IP-adres' : 'IP-adressen'?></summary>
             <ul>
               <?php foreach ($addresses as $address): ?><li><?=e($address)?></li><?php endforeach; ?>
             </ul>

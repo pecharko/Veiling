@@ -70,29 +70,39 @@ try {
     [$status]=ip_http('/admin/statistieken.php',['action'=>'toggle_ip_exclusion','enabled'=>'0','csrf'=>'invalid'],'127.0.0.2','assistant');
     ip_check($status===403 && analytics_ip_exclusion_enabled($pdo),'Assistant cannot change administrator statistics switch');
     [, $page]=ip_http('/admin/statistieken.php');$csrf=ip_csrf($page);
-    ip_check(str_contains($page,'IP-adressen uitsluiten') && str_contains($page,(string)$adminId),'Statistics module shows exclusion control and admin IDs');
+    ip_check(str_contains($page,'IP-adressen uitsluiten'),'Statistics module shows exclusion control');
     $extras=[];
+    $add=$pdo->prepare('INSERT INTO visitor_stats_ip_exclusions (ip_address,admin_id) VALUES (?,?)');
+    $missingId=(int)$pdo->query('SELECT COALESCE(MAX(id),0)+1 FROM admins')->fetchColumn();
+    $missingAddress=analytics_ip_key('192.0.2.222');
+    $names=$pdo->prepare('SELECT name FROM admins WHERE id=?');
+    $names->execute([$adminId]);
+    $adminName=trim((string)$names->fetchColumn()) ?: 'Naam nog niet ingevuld';
     try {
-        $add=$pdo->prepare('INSERT INTO visitor_stats_ip_exclusions (ip_address,admin_id) VALUES (?,?)');
         for ($i=1; $i<=51; ++$i) {
             $address=analytics_ip_key('192.0.2.'.$i);
             $add->execute([$address,$adminId]);
             $extras[]=$address;
         }
+        $add->execute([$missingAddress,$missingId]);
         [$status,$groupedPage]=ip_http('/admin/statistieken.php');
-        preg_match_all('~<details>\s*<summary><strong>Admin-ID (\d+)</strong>[^<]*</summary>\s*<ul>(.*?)</ul>\s*</details>~s',$groupedPage,$groups,PREG_SET_ORDER);
+        preg_match_all('~<details>\s*<summary><strong>([^<]+)</strong>[^<]*</summary>\s*<ul>(.*?)</ul>\s*</details>~s',$groupedPage,$groups,PREG_SET_ORDER);
         $lists=array_column($groups,2,1);
-        $owned=$lists[$adminId]??'';
-        $shared=$lists[$assistantId]??'';
+        $owned=$lists[e($adminName)]??'';
+        $shared=$lists['CI IP assistant']??'';
         ip_check($status===200 && count($lists)===2 && substr_count($owned,'<li>')===53
             && str_contains($owned,'<li>192.0.2.51</li>') && str_contains($owned,'<li>127.0.0.2</li>')
             && str_contains($owned,'<li>127.0.0.4</li>') && substr_count($shared,'<li>')===1
-            && str_contains($shared,'<li>127.0.0.2</li>'),'Closed dropdowns contain all addresses by admin ID, even beyond 50');
+            && str_contains($shared,'<li>127.0.0.2</li>'),'Closed dropdowns show account names and all addresses, even beyond 50');
+        $_SERVER['REMOTE_ADDR']='192.0.2.222';
+        ip_check(!str_contains($groupedPage,'192.0.2.222') && !analytics_ip_is_excluded($pdo),
+            'Legacy orphaned addresses are hidden and no longer exclude visitors');
         ip_check(str_contains($groupedPage,'Het GeoLite2 City-databasebestand ontbreekt.')
             && str_contains($groupedPage,'GeoLite2 bijwerken'),'Statistics shows exact missing database status and update control');
     } finally {
         $remove=$pdo->prepare('DELETE FROM visitor_stats_ip_exclusions WHERE ip_address=? AND admin_id=?');
         foreach ($extras as $address) $remove->execute([$address,$adminId]);
+        $remove->execute([$missingAddress,$missingId]);
     }
     [$status,$page]=ip_http('/admin/statistieken.php',['action'=>'toggle_ip_exclusion','enabled'=>['0'],'csrf'=>$csrf]);
     ip_check($status===200 && analytics_ip_exclusion_enabled($pdo) && str_contains($page,'Ongeldige keuze voor IP-uitsluiting'),'Malformed switch value cannot change state');
@@ -111,6 +121,22 @@ try {
     ip_check(ip_rows()===4,'Preview click from changed network never registers or changes an IP');
     $before=ip_views();ip_http('/index.php',null,'127.0.0.6');
     ip_check(ip_views()===$before,'Unresolved address is excluded even while a preview session is active');
+    ip_check(ip_login('127.0.0.8','assistant-moved','ci-ip-assistant@example.invalid')===303,
+        'Assistant registers a second, unshared address');
+    $add->execute([$missingAddress,$missingId]);
+    [, $usersPage]=ip_http('/admin/gebruikers.php');
+    [$status]=ip_http('/admin/gebruikers.php',['action'=>'delete','user_id'=>$assistantId,
+        'csrf'=>ip_csrf($usersPage),'current_password'=>'ci-password-not-a-real-secret']);
+    $remaining=$pdo->prepare('SELECT COUNT(*) FROM visitor_stats_ip_exclusions WHERE admin_id IN (?,?)');
+    $remaining->execute([$assistantId,$missingId]);
+    ip_check($status===303 && (int)$remaining->fetchColumn()===0 && ip_rows()===3,
+        'Account deletion removes all its IP addresses and legacy orphans but preserves shared addresses');
+    analytics_ip_register_login($pdo,$assistantId);
+    ip_check(ip_rows()===3,'A login already in progress cannot reinsert an address for a deleted account');
+    $_SERVER['REMOTE_ADDR']='127.0.0.2';
+    ip_check(analytics_ip_is_excluded($pdo),'Shared IP remains excluded for the other administrator');
+    $_SERVER['REMOTE_ADDR']='127.0.0.8';
+    ip_check(!analytics_ip_is_excluded($pdo),'Unshared IP stops excluding visitors after deletion');
     ip_http('/admin/logout.php',['csrf'=>$csrf]);$before=ip_views();ip_http('/index.php');
     ip_check(ip_views()===$before,'Logout never removes the persistent IP exclusion');
     $pdo->exec('RENAME TABLE visitor_stats_ip_exclusions TO visitor_stats_ip_exclusions_ci_hidden');

@@ -50,14 +50,17 @@ function analytics_ip_exclusion_enabled(PDO $pdo): bool {
 function analytics_ip_register_login(PDO $pdo, int $adminId): void {
     if ($adminId <= 0) throw new RuntimeException('Ongeldige beheerder.');
     $key = analytics_ip_key((string)($_SERVER['REMOTE_ADDR'] ?? ''));
-    $stmt = $pdo->prepare('INSERT IGNORE INTO visitor_stats_ip_exclusions (ip_address,admin_id) VALUES (?,?)');
+    // Serialize registration with the account deletion transaction.
+    $stmt = $pdo->prepare('INSERT IGNORE INTO visitor_stats_ip_exclusions (ip_address,admin_id)
+        SELECT ?, id FROM admins WHERE id=? LOCK IN SHARE MODE');
     $stmt->execute([$key,$adminId]);
 }
 
 function analytics_ip_is_excluded(PDO $pdo): bool {
     if (!analytics_ip_exclusion_enabled($pdo)) return false;
     $key = analytics_ip_key((string)($_SERVER['REMOTE_ADDR'] ?? ''));
-    $stmt = $pdo->prepare('SELECT 1 FROM visitor_stats_ip_exclusions WHERE ip_address=? LIMIT 1');
+    $stmt = $pdo->prepare('SELECT 1 FROM visitor_stats_ip_exclusions x
+        JOIN admins a ON a.id=x.admin_id WHERE x.ip_address=? LIMIT 1');
     $stmt->execute([$key]);
     return $stmt->fetchColumn() !== false;
 }
