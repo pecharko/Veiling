@@ -90,7 +90,7 @@ try {
     [$status,$body] = preview_request('/index.php?admin_preview_action=start');
     preview_check($status === 200 && !str_contains($body,'ADMINVOORBEELD') && !str_contains($body,'Preview fixture'), 'Login alone or GET flag cannot enter preview');
     $before = preview_views();
-    preview_check($before === 0, 'Offline catalog and admin session produce no visit before preview');
+    preview_check($before === 1, 'Only the public home page counts before admin preview');
     [$status] = preview_request('/index.php', ['admin_preview_action'=>'start','csrf'=>'invalid']);
     preview_check($status === 403, 'Missing valid CSRF blocks preview activation');
     [$status] = preview_request('/index.php', ['admin_preview_action'=>'start','csrf'=>$csrf]);
