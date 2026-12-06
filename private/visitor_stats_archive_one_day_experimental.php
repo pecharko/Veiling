@@ -2,8 +2,6 @@
 declare(strict_types=1);
 require_once __DIR__ . '/catalog_mutex.php';
 require_once __DIR__ . '/restore_journal.php';
-require_once __DIR__ . '/visitor_geo_state.php';
-require_once __DIR__ . '/visitor_geo_archive.php';
 
 /** UTC calendar cutoff: retain three completed UTC days and the current day. */
 function visitor_stats_utc_cutoff(?DateTimeImmutable $now = null): string
@@ -47,7 +45,6 @@ function visitor_stats_archive_one_day_locked(PDO $pdo, string $cutoff, ?Closure
     }
     $lockStmt->closeCursor();
     try {
-    $geoState = visitor_geo_state($pdo);
     // Advisory discovery only: the chosen exact day is re-read under a lock.
     $first = $pdo->prepare('SELECT MIN(visit_date) FROM visitor_stats_daily WHERE visit_date < ?');
     $first->execute([$cutoff]);
@@ -86,8 +83,6 @@ function visitor_stats_archive_one_day_locked(PDO $pdo, string $cutoff, ?Closure
             return ['rows'=>0, 'days'=>0, 'views'=>0];
         }
         if ($geoState !== null) {
-            if (visitor_geo_covers_day($geoState, $day)) visitor_geo_archive_day($pdo, $day);
-            else visitor_geo_require_empty_legacy_day($pdo, $day);
         }
         $daily = $pdo->prepare("INSERT INTO visitor_stats_day_totals (visit_date, visitor_days, views, lot_views)
             SELECT visit_date, COUNT(DISTINCT visitor_id), SUM(views),
