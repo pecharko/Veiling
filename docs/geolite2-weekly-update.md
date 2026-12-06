@@ -2,6 +2,10 @@
 
 OVH Managed Web Hosting ondersteunt een wekelijkse PHP-taak in de Cron-tab. Voor deze site is PHP-cron al in gebruik voor bezoekersarchivering. GeoLite2 krijgt een eigen taak met PHP 8.5 en pad `private/visitor_geo_update_cron.php` vanaf de hostingroot. De bestaande archivering gebruikt een ander script. De precieze planning volgt de tijdzone in OVHcloud Manager. [OVH-handleiding voor geplande taken](https://docs.ovhcloud.com/en/guides/web-cloud/web-hosting/cron-tasks)
 
+## OVH-limiet vóór activering controleren
+
+OVH documenteert een limiet van 5 MB voor gegevens die een geplande taak genereert. De documentatie noemt standaardstreams en geeft ook een voorbeeld met een bestand. Zowel het City-archief als de uitgepakte MMDB kunnen ruimschoots groter zijn. Vraag OVH of deze limiet op het betrokken pakket ook geldt voor binaire bestanden die PHP in de private map schrijft. Plan de taak op OVH alleen als die schrijfacties en uitgaand HTTPS worden ondersteund. Als de limiet geldt, laat MaxMind GeoIP Update op een aparte machine draaien en bereid een afzonderlijk gecontroleerde SFTP-overzet voor. Deze PR bevat de PHP-updater voor de OVH-route. [OVH-cronlimieten](https://docs.ovhcloud.com/en/guides/web-cloud/web-hosting/cron-tasks) · [MaxMind GeoIP Update](https://dev.maxmind.com/geoip/updating-databases/)
+
 ## Voorbereiding
 
 - Gebruik de bestaande private map `private/geoip` met de Composer-reader uit `dependencies/geoip/composer.lock`. PHP CLI heeft cURL, Phar, zlib en mbstring nodig. Controleer beschikbare schrijfruimte voor het huidige bestand én de tijdelijke download, uitgepakte tar en kandidaat. Zorg dat PHP-web en de PHP-cron de geïnstalleerde database kunnen lezen.
