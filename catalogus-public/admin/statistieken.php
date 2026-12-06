@@ -11,6 +11,8 @@ require_once dirname(__DIR__, 2) . '/private/visitor_geo_state.php';
 require_once dirname(__DIR__, 2) . '/private/visitor_geo_delete.php';
 require_once dirname(__DIR__, 2) . '/private/catalog_mutex.php';
 require_once dirname(__DIR__, 2) . '/private/catalog_popular_lots.php';
+require_once dirname(__DIR__, 2) . '/private/visitor_geo_update.php';
+$geoDirectory = dirname(__DIR__, 2) . '/private/geoip';
 
 // All deletion requires a current authenticated session, a valid CSRF token,
 // a server-generated preview token and explicit confirmation in a second POST.
@@ -23,6 +25,19 @@ $archivePreview = null;
 if (is_post()) {
     check_csrf();
     $action = (string)($_POST['action'] ?? '');
+    if ($action === 'update_geo_database') {
+        require_administrator();
+        try {
+            [$result, $build] = geo_update_from_maxmind($geoDirectory);
+            flash(($result === 'updated' ? 'GeoLite2 City bijgewerkt.' : 'GeoLite2 City is al actueel.')
+                . ' Bouwdatum ' . gmdate('Y-m-d', $build) . ' (UTC).');
+        } catch (Throwable $e) {
+            flash(in_array($e->getMessage(), ['prerequisites', 'credentials'], true)
+                ? 'De MaxMind-configuratie of PHP-vereisten ontbreken of zijn ongeldig.'
+                : 'GeoLite2 kon niet worden bijgewerkt. De bestaande database blijft beschikbaar.', 'error');
+        }
+        redirect('admin/statistieken.php');
+    }
     if ($action === 'toggle_ip_exclusion') {
         require_administrator();
         $enabled = $_POST['enabled'] ?? null;
@@ -317,6 +332,8 @@ foreach (['Laatste 30 dagen'=>30,'Veilingcampagne sinds geografische registratie
     try { $geoReports[$title]=visitor_geo_dashboard(db(),$days); }
     catch (Throwable $e) { $geoReports[$title]=['status'=>'error']; }
 }
+[$geoDatabaseStatus, $geoBuild, $geoRemainingDays] = geo_update_database_status($geoDirectory, time());
+$geoUpdateConfigured = geo_update_configured($geoDirectory);
 admin_top('Bezoekersstatistieken');
 ?>
 <div class="dashboard-modern">
@@ -349,6 +366,23 @@ admin_top('Bezoekersstatistieken');
       <?php if ($geoState !== null && $geoState['start_date'] === null): ?><p><small>De eerste activering start de geografische meting vanaf de huidige UTC-dag. Oudere bezoeken worden niet achteraf gelokaliseerd.</small></p><?php endif; ?>
     </div>
     <p><small>Dit wist geen bestaande gegevens. Handmatige archivering en verwijdering blijven afzonderlijke acties.</small></p>
+  </section>
+  <section class="dashboard-panel" aria-labelledby="geo-update-title">
+    <h2 id="geo-update-title">GeoLite2 City-database</h2>
+    <p><?=e(match ($geoDatabaseStatus) {
+      'missing' => 'Het GeoLite2 City-databasebestand ontbreekt.',
+      'unreadable' => 'Het GeoLite2 City-databasebestand is aanwezig maar onleesbaar of beschadigd.',
+      'reader' => 'Het databasebestand is aanwezig, maar PHP kan de GeoIP2-reader niet laden.',
+      'invalid_date' => 'Het databasebestand heeft een bouwdatum in de toekomst.',
+      'expired' => 'De database is verlopen. Bouwdatum ' . gmdate('Y-m-d', $geoBuild) . ' (UTC).',
+      'current' => 'De database is leesbaar. Bouwdatum ' . gmdate('Y-m-d', $geoBuild) . ' (UTC). '
+        . ($geoRemainingDays === 0 ? 'Vervalt vandaag.' : 'Vervalt binnen ' . $geoRemainingDays . ($geoRemainingDays === 1 ? ' dag.' : ' dagen.')),
+    })?></p>
+    <?php if (!$geoUpdateConfigured): ?><p>De MaxMind-configuratie of PHP-vereisten voor handmatig bijwerken ontbreken.</p><?php endif; ?>
+    <form method="post" action="<?=e(url('admin/statistieken.php'))?>">
+      <?=csrf_field()?>
+      <button type="submit" class="primary" name="action" value="update_geo_database" <?=$geoUpdateConfigured ? '' : 'disabled'?>>GeoLite2 bijwerken</button>
+    </form>
   </section>
   <section class="dashboard-panel" aria-labelledby="ip-exclusion-title">
     <h2 id="ip-exclusion-title">IP-adressen uitsluiten van statistieken</h2>
