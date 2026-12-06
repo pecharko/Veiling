@@ -1,0 +1,30 @@
+{
+  "schema": 1,
+  "files": [
+    {
+      "path": "private/visitor_geo_update.php",
+      "source_sha256": "93fd205cfe259239ef50e250a6fcc78e83fccad62b77dc30f628756e24a6337c",
+      "remote_sha256": "ABSENT"
+    },
+    {
+      "path": "private/analytics_control.php",
+      "source_sha256": "13f32ddcaf1c0d969e11a05bbbb57d9db6a706d7d594f90c832f85d4095b5de6",
+      "remote_sha256": "3ae6f1bafe54db417d6f01ef8d2cf8f147a7d4faedf2a0c1ee4d77d6300b7bd5"
+    },
+    {
+      "path": "catalogus-public/admin/gebruikers.php",
+      "source_sha256": "293ae6de828333a400b6c91b3ea38581953430949516fc175f7bf292decab82b",
+      "remote_sha256": "87a20e6872ec6f8768da08dd903093f7d7640b47fc6e385bf2813f339703e11f"
+    },
+    {
+      "path": "catalogus-public/admin/statistieken.php",
+      "source_sha256": "c529eee49776288ae63569930e242cc62f7d82692b3b8e7475e17a6d7dacd0ce",
+      "remote_sha256": "786de6538a445941afc2da59fa8c8d2b4d1e51e085d35c0eccdb8bca2d14eb6d"
+    },
+    {
+      "path": "private/visitor_geo_reminder_cron.php",
+      "source_sha256": "6fa03ec3f4d6a6fbd35d28b9ecbf8e8b20c0c5119711396f8238b97b163e45c8",
+      "remote_sha256": "ABSENT"
+    }
+  ]
+}

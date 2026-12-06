@@ -45,6 +45,7 @@ function lc_confirmed_be_fixture(PDO $pdo, ?int $lotId=null, bool $withGeo=false
         $pdo->commit();
     }catch(Throwable $e){if($pdo->inTransaction())$pdo->rollBack();throw $e;}
 }
+$pdo->exec('CREATE TABLE IF NOT EXISTS admins (id INT UNSIGNED PRIMARY KEY) ENGINE=InnoDB');
 lc_install($pdo,'database/migrations/20261102_visitor_stats_ip_exclusions.sql');
 $pdo->exec('DELETE FROM visitor_stats_ip_exclusions');analytics_ip_set_exclusion($pdo,true);
 lc_install($pdo,'database/visitor_stats.sql');lc_install($pdo,'database/visitor_stats_aggregates.sql');

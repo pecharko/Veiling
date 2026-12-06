@@ -109,8 +109,11 @@ if (is_post()) {
                 }
                 $stmt = $pdo->prepare('DELETE FROM admins WHERE id=?');
                 $stmt->execute([$target]);
+                // Remove the deleted account's addresses and any older orphaned records.
+                $pdo->exec('DELETE x FROM visitor_stats_ip_exclusions x
+                    LEFT JOIN admins a ON a.id=x.admin_id WHERE a.id IS NULL');
                 $pdo->commit();
-                flash('Beheerder verwijderd. Bestaande sessies van dit account zijn niet meer geldig.');
+                flash('Beheerder en opgeslagen IP-adressen verwijderd. Bestaande sessies van dit account zijn niet meer geldig.');
             } else {
                 throw new InvalidArgumentException('Onbekende actie.');
             }
@@ -267,7 +270,7 @@ $roleName = static fn(string $role): string => $role === 'administrator' ? 'Admi
             </form>
           <?php else: ?><div class="ua-security"><span>✓</span><div><strong>Altijd actief</strong><p>Administratoraccounts kunnen niet gedeactiveerd worden.</p></div></div><?php endif; ?>
           <?php if ((int)$selectedUser['id'] !== $currentId): ?>
-            <div class="ua-danger-zone"><h3>Account definitief verwijderen</h3><p class="ua-hint">Deze actie is onomkeerbaar.</p><form method="post" class="ua-security-form" onsubmit="return confirm('Deze gebruiker definitief verwijderen?')">
+            <div class="ua-danger-zone"><h3>Account definitief verwijderen</h3><p class="ua-hint">Deze actie verwijdert ook de opgeslagen IP-adressen van dit account en is onomkeerbaar.</p><form method="post" class="ua-security-form" onsubmit="return confirm('Deze gebruiker definitief verwijderen?')">
               <?= csrf_field() ?><input type="hidden" name="action" value="delete"><input type="hidden" name="user_id" value="<?= (int)$selectedUser['id'] ?>">
               <label>Jouw huidige wachtwoord<input type="password" name="current_password" required autocomplete="current-password"></label><div><button class="ua-button danger" type="submit">Gebruiker verwijderen</button></div>
             </form></div>

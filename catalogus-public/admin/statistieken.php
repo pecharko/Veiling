@@ -4,6 +4,7 @@ require dirname(__DIR__, 2) . '/private/bootstrap.php';
 require_auth();
 require_no_index();
 require_once dirname(__DIR__, 2) . '/private/analytics_control.php';
+require_once dirname(__DIR__, 2) . '/private/admin_names.php';
 require_once dirname(__DIR__, 2) . '/private/visitor_stats_archive_one_day_experimental.php';
 require_once dirname(__DIR__, 2) . '/private/visitor_stats_cron_log.php';
 require_once dirname(__DIR__, 2) . '/private/visitor_geo_dashboard.php';
@@ -11,6 +12,8 @@ require_once dirname(__DIR__, 2) . '/private/visitor_geo_state.php';
 require_once dirname(__DIR__, 2) . '/private/visitor_geo_delete.php';
 require_once dirname(__DIR__, 2) . '/private/catalog_mutex.php';
 require_once dirname(__DIR__, 2) . '/private/catalog_popular_lots.php';
+require_once dirname(__DIR__, 2) . '/private/visitor_geo_update.php';
+$geoDirectory = dirname(__DIR__, 2) . '/private/geoip';
 
 // All deletion requires a current authenticated session, a valid CSRF token,
 // a server-generated preview token and explicit confirmation in a second POST.
@@ -23,6 +26,19 @@ $archivePreview = null;
 if (is_post()) {
     check_csrf();
     $action = (string)($_POST['action'] ?? '');
+    if ($action === 'update_geo_database') {
+        require_administrator();
+        try {
+            [$result, $build] = geo_update_from_maxmind($geoDirectory);
+            flash(($result === 'updated' ? 'GeoLite2 City bijgewerkt.' : 'GeoLite2 City is al actueel.')
+                . ' Bouwdatum ' . gmdate('Y-m-d', $build) . ' (UTC).');
+        } catch (Throwable $e) {
+            flash(in_array($e->getMessage(), ['prerequisites', 'credentials'], true)
+                ? 'De MaxMind-configuratie of PHP-vereisten ontbreken of zijn ongeldig.'
+                : 'GeoLite2 kon niet worden bijgewerkt. De bestaande database blijft beschikbaar.', 'error');
+        }
+        redirect('admin/statistieken.php');
+    }
     if ($action === 'toggle_ip_exclusion') {
         require_administrator();
         $enabled = $_POST['enabled'] ?? null;
@@ -298,12 +314,25 @@ $cronAlerts = array_slice(array_values(array_filter($cronRuns, static fn(array $
 $collectionEnabled = analytics_collection_enabled();
 $ipAvailable = false;
 $ipEnabled = true;
-$ipRows = [];
+$ipAddressesByAdmin = [];
 $ipCount = 0;
 try {
     $ipEnabled = analytics_ip_exclusion_enabled(db());
-    $ipCount = (int)db()->query('SELECT COUNT(DISTINCT ip_address) FROM visitor_stats_ip_exclusions')->fetchColumn();
-    $ipRows = db()->query('SELECT ip_address,admin_id FROM visitor_stats_ip_exclusions ORDER BY created_at DESC,ip_address,admin_id LIMIT 50')->fetchAll(PDO::FETCH_ASSOC);
+    $uniqueAddresses = [];
+    $addresses = db()->query('SELECT x.ip_address, x.admin_id, a.name
+        FROM visitor_stats_ip_exclusions x JOIN admins a ON a.id=x.admin_id
+        ORDER BY x.admin_id,x.created_at DESC,x.ip_address');
+    while ($row = $addresses->fetch(PDO::FETCH_ASSOC)) {
+        $adminId = (int)$row['admin_id'];
+        $ipAddressesByAdmin[$adminId] ??= [
+            'name' => admin_name_label($row['name']),
+            'addresses' => [],
+        ];
+        $address = inet_ntop((string)$row['ip_address']);
+        $ipAddressesByAdmin[$adminId]['addresses'][] = $address;
+        $uniqueAddresses[$address] = true;
+    }
+    $ipCount = count($uniqueAddresses);
     $ipAvailable = true;
 } catch (Throwable $e) { /* No raw address or database details in logs/output. */ }
 
@@ -317,6 +346,8 @@ foreach (['Laatste 30 dagen'=>30,'Veilingcampagne sinds geografische registratie
     try { $geoReports[$title]=visitor_geo_dashboard(db(),$days); }
     catch (Throwable $e) { $geoReports[$title]=['status'=>'error']; }
 }
+[$geoDatabaseStatus, $geoBuild, $geoRemainingDays] = geo_update_database_status($geoDirectory, time());
+$geoUpdateConfigured = geo_update_configured($geoDirectory);
 admin_top('Bezoekersstatistieken');
 ?>
 <div class="dashboard-modern">
@@ -350,6 +381,23 @@ admin_top('Bezoekersstatistieken');
     </div>
     <p><small>Dit wist geen bestaande gegevens. Handmatige archivering en verwijdering blijven afzonderlijke acties.</small></p>
   </section>
+  <section class="dashboard-panel" aria-labelledby="geo-update-title">
+    <h2 id="geo-update-title">GeoLite2 City-database</h2>
+    <p><?=e(match ($geoDatabaseStatus) {
+      'missing' => 'Het GeoLite2 City-databasebestand ontbreekt.',
+      'unreadable' => 'Het GeoLite2 City-databasebestand is aanwezig maar onleesbaar of beschadigd.',
+      'reader' => 'Het databasebestand is aanwezig, maar PHP kan de GeoIP2-reader niet laden.',
+      'invalid_date' => 'Het databasebestand heeft een bouwdatum in de toekomst.',
+      'expired' => 'De database is verlopen. Bouwdatum ' . gmdate('Y-m-d', $geoBuild) . ' (UTC).',
+      'current' => 'De database is leesbaar. Bouwdatum ' . gmdate('Y-m-d', $geoBuild) . ' (UTC). '
+        . ($geoRemainingDays === 0 ? 'Vervalt vandaag.' : 'Vervalt binnen ' . $geoRemainingDays . ($geoRemainingDays === 1 ? ' dag.' : ' dagen.')),
+    })?></p>
+    <?php if (!$geoUpdateConfigured): ?><p>De MaxMind-configuratie of PHP-vereisten voor handmatig bijwerken ontbreken.</p><?php endif; ?>
+    <form method="post" action="<?=e(url('admin/statistieken.php'))?>">
+      <?=csrf_field()?>
+      <button type="submit" class="primary" name="action" value="update_geo_database" <?=$geoUpdateConfigured ? '' : 'disabled'?>>GeoLite2 bijwerken</button>
+    </form>
+  </section>
   <section class="dashboard-panel" aria-labelledby="ip-exclusion-title">
     <h2 id="ip-exclusion-title">IP-adressen uitsluiten van statistieken</h2>
     <?php if (!$ipAvailable): ?>
@@ -357,7 +405,7 @@ admin_top('Bezoekersstatistieken');
     <?php else: ?>
       <p><strong>Huidige status: <?= $ipEnabled ? 'Aan' : 'Uit' ?></strong> · <?=e($ipCount)?> opgeslagen IP-adressen.</p>
     <?php endif; ?>
-    <p>Na elke geslaagde login slaan we het IP-adres met het admin-ID op. Bestaande combinaties worden niet dubbel toegevoegd. Bij ingeschakelde uitsluiting telt geen enkel bezoek vanaf deze adressen mee in bezoekers- of geostatistieken, ook na uitloggen en vanuit een andere browser. Gebruikers die hetzelfde internetadres delen vallen onder dezelfde uitsluiting.</p>
+    <p>Na elke geslaagde login slaan we het IP-adres per account op. Bestaande combinaties worden niet dubbel toegevoegd. Bij verwijdering van een account worden ook de bijbehorende IP-adressen verwijderd. Een IP-adres dat bij een ander account staat, blijft uitgesloten. Bij ingeschakelde uitsluiting telt geen enkel bezoek vanaf deze adressen mee in bezoekers- of geostatistieken, ook na uitloggen en vanuit een andere browser. Gebruikers die hetzelfde internetadres delen vallen onder dezelfde uitsluiting.</p>
     <p>Deze functie staat standaard aan. Uitschakelen bewaart de lijst en laat bezoeken weer normaal tellen wanneer bezoekersregistratie aan staat. Lijst en instelling zitten niet in snapshots en blijven bij herstel behouden.</p>
     <?php if ($ipToggleError !== ''): ?><div class="alert error" role="alert"><?=e($ipToggleError)?></div><?php endif; ?>
     <form method="post" action="<?=e(url('admin/statistieken.php'))?>">
@@ -366,10 +414,17 @@ admin_top('Bezoekersstatistieken');
       <input type="hidden" name="enabled" value="<?= $ipEnabled ? '0' : '1' ?>">
       <button type="submit" <?= !$ipAvailable ? 'disabled' : '' ?>><?= $ipEnabled ? 'IP-uitsluiting uitschakelen' : 'IP-uitsluiting inschakelen' ?></button>
     </form>
-    <?php if ($ipRows): ?>
-      <div class="dashboard-table-scroll"><table><thead><tr><th>IP-adres</th><th>Admin-ID</th></tr></thead><tbody>
-      <?php foreach ($ipRows as $row): ?><tr><td><?=e(inet_ntop((string)$row['ip_address']))?></td><td><?=e($row['admin_id'])?></td></tr><?php endforeach; ?>
-      </tbody></table></div><p><small>Maximaal de 50 laatst toegevoegde combinaties. Alle opgeslagen adressen blijven meetellen voor uitsluiting.</small></p>
+    <?php if ($ipAvailable && $ipAddressesByAdmin): ?>
+      <div>
+        <?php foreach ($ipAddressesByAdmin as ['name'=>$adminName, 'addresses'=>$addresses]): ?>
+          <details>
+            <summary><strong><?=e($adminName)?></strong> · <?=e(count($addresses))?> <?=count($addresses) === 1 ? 'IP-adres' : 'IP-adressen'?></summary>
+            <ul>
+              <?php foreach ($addresses as $address): ?><li><?=e($address)?></li><?php endforeach; ?>
+            </ul>
+          </details>
+        <?php endforeach; ?>
+      </div>
     <?php endif; ?>
   </section>
   <p class="dashboard-subtitle">Overzicht van de afgelopen 30 UTC-dagen. Unieke bezoekers zijn daggebonden schattingen: wie op meerdere dagen terugkomt telt opnieuw mee.</p>
