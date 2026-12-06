@@ -71,6 +71,29 @@ try {
     ip_check($status===403 && analytics_ip_exclusion_enabled($pdo),'Assistant cannot change administrator statistics switch');
     [, $page]=ip_http('/admin/statistieken.php');$csrf=ip_csrf($page);
     ip_check(str_contains($page,'IP-adressen uitsluiten') && str_contains($page,(string)$adminId),'Statistics module shows exclusion control and admin IDs');
+    $extras=[];
+    try {
+        $add=$pdo->prepare('INSERT INTO visitor_stats_ip_exclusions (ip_address,admin_id) VALUES (?,?)');
+        for ($i=1; $i<=51; ++$i) {
+            $address=analytics_ip_key('192.0.2.'.$i);
+            $add->execute([$address,$adminId]);
+            $extras[]=$address;
+        }
+        [$status,$groupedPage]=ip_http('/admin/statistieken.php');
+        preg_match_all('~<details>\s*<summary><strong>Admin-ID (\d+)</strong>[^<]*</summary>\s*<ul>(.*?)</ul>\s*</details>~s',$groupedPage,$groups,PREG_SET_ORDER);
+        $lists=array_column($groups,2,1);
+        $owned=$lists[$adminId]??'';
+        $shared=$lists[$assistantId]??'';
+        ip_check($status===200 && count($lists)===2 && substr_count($owned,'<li>')===53
+            && str_contains($owned,'<li>192.0.2.51</li>') && str_contains($owned,'<li>127.0.0.2</li>')
+            && str_contains($owned,'<li>127.0.0.4</li>') && substr_count($shared,'<li>')===1
+            && str_contains($shared,'<li>127.0.0.2</li>'),'Closed dropdowns contain all addresses by admin ID, even beyond 50');
+        ip_check(str_contains($groupedPage,'Het GeoLite2 City-databasebestand ontbreekt.')
+            && str_contains($groupedPage,'GeoLite2 bijwerken'),'Statistics shows exact missing database status and update control');
+    } finally {
+        $remove=$pdo->prepare('DELETE FROM visitor_stats_ip_exclusions WHERE ip_address=? AND admin_id=?');
+        foreach ($extras as $address) $remove->execute([$address,$adminId]);
+    }
     [$status,$page]=ip_http('/admin/statistieken.php',['action'=>'toggle_ip_exclusion','enabled'=>['0'],'csrf'=>$csrf]);
     ip_check($status===200 && analytics_ip_exclusion_enabled($pdo) && str_contains($page,'Ongeldige keuze voor IP-uitsluiting'),'Malformed switch value cannot change state');
     [$status]=ip_http('/admin/statistieken.php',['action'=>'toggle_ip_exclusion','enabled'=>'0','csrf'=>$csrf]);

@@ -313,12 +313,15 @@ $cronAlerts = array_slice(array_values(array_filter($cronRuns, static fn(array $
 $collectionEnabled = analytics_collection_enabled();
 $ipAvailable = false;
 $ipEnabled = true;
-$ipRows = [];
+$ipAddressesByAdmin = [];
 $ipCount = 0;
 try {
     $ipEnabled = analytics_ip_exclusion_enabled(db());
     $ipCount = (int)db()->query('SELECT COUNT(DISTINCT ip_address) FROM visitor_stats_ip_exclusions')->fetchColumn();
-    $ipRows = db()->query('SELECT ip_address,admin_id FROM visitor_stats_ip_exclusions ORDER BY created_at DESC,ip_address,admin_id LIMIT 50')->fetchAll(PDO::FETCH_ASSOC);
+    $addresses = db()->query('SELECT ip_address,admin_id FROM visitor_stats_ip_exclusions ORDER BY admin_id,created_at DESC,ip_address');
+    while ($row = $addresses->fetch(PDO::FETCH_ASSOC)) {
+        $ipAddressesByAdmin[(int)$row['admin_id']][] = inet_ntop((string)$row['ip_address']);
+    }
     $ipAvailable = true;
 } catch (Throwable $e) { /* No raw address or database details in logs/output. */ }
 
@@ -400,10 +403,17 @@ admin_top('Bezoekersstatistieken');
       <input type="hidden" name="enabled" value="<?= $ipEnabled ? '0' : '1' ?>">
       <button type="submit" <?= !$ipAvailable ? 'disabled' : '' ?>><?= $ipEnabled ? 'IP-uitsluiting uitschakelen' : 'IP-uitsluiting inschakelen' ?></button>
     </form>
-    <?php if ($ipRows): ?>
-      <div class="dashboard-table-scroll"><table><thead><tr><th>IP-adres</th><th>Admin-ID</th></tr></thead><tbody>
-      <?php foreach ($ipRows as $row): ?><tr><td><?=e(inet_ntop((string)$row['ip_address']))?></td><td><?=e($row['admin_id'])?></td></tr><?php endforeach; ?>
-      </tbody></table></div><p><small>Maximaal de 50 laatst toegevoegde combinaties. Alle opgeslagen adressen blijven meetellen voor uitsluiting.</small></p>
+    <?php if ($ipAvailable && $ipAddressesByAdmin): ?>
+      <div>
+        <?php foreach ($ipAddressesByAdmin as $adminId => $addresses): ?>
+          <details>
+            <summary><strong>Admin-ID <?=e($adminId)?></strong> · <?=e(count($addresses))?> <?=count($addresses) === 1 ? 'IP-adres' : 'IP-adressen'?></summary>
+            <ul>
+              <?php foreach ($addresses as $address): ?><li><?=e($address)?></li><?php endforeach; ?>
+            </ul>
+          </details>
+        <?php endforeach; ?>
+      </div>
     <?php endif; ?>
   </section>
   <p class="dashboard-subtitle">Overzicht van de afgelopen 30 UTC-dagen. Unieke bezoekers zijn daggebonden schattingen: wie op meerdere dagen terugkomt telt opnieuw mee.</p>
