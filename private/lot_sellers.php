@@ -439,6 +439,11 @@ function seller_save(PDO $pdo, ?int $id, array $input, int $actorId, string $rol
   }
 }
 
+function seller_can_delete_refused_artist(string $role,array $seller): bool {
+  return $role==='administrator' && $seller['seller_type']==='kunstenaar'
+    && (int)$seller['artist_published']===ARTIST_REFUSED;
+}
+
 function seller_delete(PDO $pdo, int $id, string $role, int $actorId): void {
   $photos=[];
   $pdo->beginTransaction();
@@ -452,17 +457,33 @@ function seller_delete(PDO $pdo, int $id, string $role, int $actorId): void {
         && !seller_can_publish_artist($role)) {
       throw new InvalidArgumentException('Enkel veilingmeester of administrator kan een gepubliceerde kunstenaar verwijderen.');
     }
-    if (!empty($record['submission_hash'])) throw new InvalidArgumentException('Een externe kunstenaar kan alleen worden geweigerd, nadat alle kavels zijn ontkoppeld.');
+    $refusedArtist=$record['seller_type']==='kunstenaar' && (int)$record['artist_published']===ARTIST_REFUSED;
+    if ($refusedArtist && !seller_can_delete_refused_artist($role,$record)) {
+      throw new InvalidArgumentException('Alleen een administrator kan een geweigerde kunstenaar verwijderen.');
+    }
+    if (!$refusedArtist && !empty($record['submission_hash'])) {
+      throw new InvalidArgumentException('Een externe kunstenaar kan alleen worden geweigerd, nadat alle kavels zijn ontkoppeld.');
+    }
     $used=$pdo->prepare('SELECT COUNT(*) FROM lots WHERE seller_id=?');
     $used->execute([$id]);
     if ((int)$used->fetchColumn()>0) throw new InvalidArgumentException('Deze verkoper is gekoppeld aan kavels. Verwijder eerst de koppeling.');
-    $paths=$pdo->prepare('SELECT path FROM seller_images WHERE seller_id=?');
+    $paths=$pdo->prepare('SELECT path,submission_webp FROM seller_images WHERE seller_id=?');
     $paths->execute([$id]);
-    $photos=$paths->fetchAll(PDO::FETCH_COLUMN);
+    $photos=$paths->fetchAll(PDO::FETCH_ASSOC);
     $delete=$pdo->prepare('DELETE FROM lot_sellers WHERE id=?');
     $delete->execute([$id]);
+    if ($refusedArtist && !empty($record['submission_hash'])) {
+      $pdo->prepare('DELETE FROM artist_submission_refusals WHERE submission_hash=?')->execute([$record['submission_hash']]);
+    }
     $pdo->commit();
-    foreach($photos as $path) catalog_safe_unlink_photo((string)$path,dirname(__DIR__).'/catalogus-public');
+    foreach ($photos as $photo) {
+      if (artist_submission_photo_path($photo['path']) && is_string($photo['submission_webp'])) {
+        $bytes=base64_decode($photo['submission_webp'],true);
+        if ($bytes!==false) catalog_delete_private_overview_webp($bytes);
+      } else {
+        catalog_safe_unlink_photo((string)$photo['path'],dirname(__DIR__).'/catalogus-public');
+      }
+    }
   } catch(Throwable $ex) {
     if ($pdo->inTransaction()) $pdo->rollBack();
     throw $ex;

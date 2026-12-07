@@ -67,19 +67,38 @@ function catalog_prepare_overview_photo(string $path, string $publicRoot): void 
     catalog_write_overview_file($publicRoot . '/' . $variant, $overview, 0644);
 }
 
+function catalog_private_overview_dir(bool $create): ?string {
+    $root = realpath(sys_get_temp_dir());
+    if ($root === false) return null;
+    $directory = $root . '/veiling-overview-' . hash('sha256', __DIR__);
+    if ($create && !is_dir($directory)) @mkdir($directory, 0700);
+    if (realpath($directory) !== $directory || (fileperms($directory) & 0777) !== 0700) return null;
+    return $directory;
+}
+
+function catalog_private_overview_key(string $bytes): string {
+    return hash('sha256', "overview-webp-v1\0" . $bytes);
+}
+
+/** Delete only the cached variant matching the removed submission photo. */
+function catalog_delete_private_overview_webp(string $bytes): void {
+    $directory = catalog_private_overview_dir(false);
+    if ($directory === null) return;
+    $key = catalog_private_overview_key($bytes);
+    $slot = $directory . '/' . substr($key, 0, 2);
+    if (realpath($slot) !== $slot || !is_file($slot)) return;
+    $prefix = $key . "\n";
+    if (@file_get_contents($slot, false, null, 0, strlen($prefix)) === $prefix) @unlink($slot);
+}
+
 /** Call only after the private portrait endpoint has authorized the source photo. */
 function catalog_private_overview_webp(string $bytes): ?string {
-    $root = realpath(sys_get_temp_dir());
-    if ($root === false) return catalog_overview_webp($bytes);
-    $directory = $root . '/veiling-overview-' . hash('sha256', __DIR__);
-    if ((!is_dir($directory) && !@mkdir($directory, 0700) && !is_dir($directory))
-        || realpath($directory) !== $directory || (fileperms($directory) & 0777) !== 0700) {
-        return catalog_overview_webp($bytes);
-    }
+    $directory = catalog_private_overview_dir(true);
+    if ($directory === null) return catalog_overview_webp($bytes);
 
     // A fixed set of slots bounds cache usage. The complete digest prevents a
     // slot collision or a restored/replaced photo from returning old bytes.
-    $key = hash('sha256', "overview-webp-v1\0" . $bytes);
+    $key = catalog_private_overview_key($bytes);
     $slot = $directory . '/' . substr($key, 0, 2);
     $prefix = $key . "\n";
     $cached = realpath($slot) === $slot && is_file($slot)

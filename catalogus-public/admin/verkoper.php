@@ -244,6 +244,14 @@ admin_top($editId===null?'Nieuwe '.$screenLabel:ucfirst($screenLabel).' bewerken
               <button class="secondary" type="submit" name="artist_status" value="reactivate">Terugzetten op Nieuw</button>
             </form>
           <?php endif; ?>
+          <?php if (seller_can_delete_refused_artist($actorRole,$values)): ?>
+            <form method="post" class="seller-delete-form" action="<?=e(url($screenUrl,['status'=>'refused']))?>" onsubmit="return window.confirm('Wil je deze kunstenaar en alle bijbehorende foto’s definitief verwijderen?');">
+              <?=csrf_field()?>
+              <input type="hidden" name="action" value="delete">
+              <input type="hidden" name="seller_id" value="<?=(int)$editId?>">
+              <button class="secondary seller-delete" type="submit" <?=seller_has_lots($pdo,$editId)?'disabled title="Ontkoppel eerst alle kavels"':''?>>Kunstenaar en foto’s verwijderen</button>
+            </form>
+          <?php endif; ?>
         <?php elseif (seller_can_publish_artist($actorRole)): ?>
           <form method="post" class="seller-status-form">
             <?=csrf_field()?>

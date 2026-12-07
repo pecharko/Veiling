@@ -1276,6 +1276,66 @@ try {
   claim($masterArtistListStatus===200 && $masterUnpublishStatus===303
     && (int)db()->query('SELECT artist_published FROM lot_sellers WHERE id='.$ownArtistId)->fetchColumn()===0,
     'Veilingmeester may unpublish artist');
+  require_once dirname(__DIR__).'/private/photo_overview.php';
+  $refusalHash=hash('sha256','ci-artist-refusal');
+  db()->prepare("INSERT INTO lot_sellers(seller_type,name,artist_name,email,created_by_admin_id,artist_published,submission_hash)
+    VALUES ('kunstenaar','CI geweigerde kunstenaar','CI geweigerd atelier','refused@example.invalid',?,2,?)")->execute([$actor,$refusalHash]);
+  $refusedArtistId=(int)db()->lastInsertId();
+  $artistList='/admin/kunstenaars.php?status=refused';
+  $refusedEditor='/admin/kunstenaar-bewerken.php?id='.$refusedArtistId;
+  $deleteArtist=['csrf'=>token($masterArtistList),'action'=>'delete','seller_id'=>(string)$refusedArtistId];
+  [$deleteStatus,$deletePage]=request_page($artistList,$deleteArtist);
+  claim($deleteStatus===200 && str_contains($deletePage,'Een externe kunstenaar kan alleen worden geweigerd'),
+    'External artist cannot be deleted before refusal');
+
+  $privateRef='kunstenaarsfoto.php?ref='.bin2hex(random_bytes(16));
+  $publicRoot=dirname(__DIR__).'/catalogus-public';
+  $unrelatedPortrait=(string)db()->query('SELECT path FROM seller_images WHERE id='.$ownPortraitId)->fetchColumn();
+  $workPath=dirname($unrelatedPortrait).'/'.bin2hex(random_bytes(16)).'.webp';
+  $variantPath=catalog_overview_variant_path($workPath);
+  claim(copy($publicRoot.'/'.$unrelatedPortrait,$publicRoot.'/'.$workPath)
+    && copy($publicRoot.'/'.$unrelatedPortrait,$publicRoot.'/'.$variantPath),'Deletion fixture has an uploaded work and an overview variant');
+  $privateBytes=$ownDownloadBytes;
+  $cacheKey=catalog_private_overview_key($privateBytes);
+  $cacheSlot=catalog_private_overview_dir(true).'/'.substr($cacheKey,0,2);
+  file_put_contents($cacheSlot,$cacheKey."\n".$privateBytes);
+  $insertPhoto=db()->prepare('INSERT INTO seller_images (seller_id,image_kind,slot,path,submission_webp) VALUES (?,?,1,?,?)');
+  $insertPhoto->execute([$refusedArtistId,'work',$workPath,null]);
+  $insertPhoto->execute([$refusedArtistId,'portrait',$privateRef,base64_encode($privateBytes)]);
+  [$refuseStatus]=request_page($artistList,array_replace($deleteArtist,['action'=>'refuse']));
+  claim($refuseStatus===303, 'Veilingmeester can refuse the external artist');
+
+  foreach (['veilingmeester','assistant'] as $limitedRole) {
+    db()->prepare('UPDATE admins SET role=? WHERE id=?')->execute([$limitedRole,$actor]);
+    [$listStatus,$listPage]=request_page($artistList);
+    [$deleteStatus,$deletePage]=request_page($artistList,$deleteArtist);
+    claim($listStatus===200 && !str_contains($listPage,'class="seller-delete-form"')
+      && $deleteStatus===200 && str_contains($deletePage,'Alleen een administrator kan een geweigerde kunstenaar verwijderen.')
+      && (int)db()->query('SELECT COUNT(*) FROM seller_images WHERE seller_id='.$refusedArtistId)->fetchColumn()===2,
+      $limitedRole.' cannot delete the refused artist, even by sending the POST directly');
+  }
+
+  db()->prepare("UPDATE admins SET role='administrator' WHERE id=?")->execute([$actor]);
+  [$listStatus,$listPage]=request_page($artistList);
+  [$editStatus,$editPage]=request_page($refusedEditor);
+  claim($listStatus===200 && str_contains($listPage,'class="seller-delete-form"')
+    && $editStatus===200 && str_contains($editPage,'Kunstenaar en foto’s verwijderen'),
+    'Administrator sees the refused artist delete action in the list and the editor');
+  [$invalidCsrf]=request_page($artistList,array_replace($deleteArtist,['csrf'=>'invalid']));
+  claim($invalidCsrf===403,'Refused artist deletion requires a valid CSRF token');
+  [$deleteStatus,,$deleteLocation]=request_page($artistList,$deleteArtist);
+  clearstatcache();
+  [$missingPrivatePhoto]=request_page('/'.$privateRef);
+  claim($deleteStatus===303 && $deleteLocation===$artistList
+    && (int)db()->query('SELECT COUNT(*) FROM lot_sellers WHERE id='.$refusedArtistId)->fetchColumn()===0
+    && (int)db()->query('SELECT COUNT(*) FROM seller_images WHERE seller_id='.$refusedArtistId)->fetchColumn()===0
+    && !is_file($publicRoot.'/'.$workPath) && !is_file($publicRoot.'/'.$variantPath) && !is_file($cacheSlot)
+    && $missingPrivatePhoto===404 && is_file($publicRoot.'/'.$unrelatedPortrait),
+    'Administrator deletes refused artist, uploaded work, private portrait and derived photos without touching another artist');
+  $refusal=db()->prepare('SELECT 1 FROM artist_submission_refusals WHERE submission_hash=?');
+  $refusal->execute([$refusalHash]);
+  claim(!$refusal->fetchColumn(),'Deleting a refused artist removes the submission block');
+
   db()->prepare("UPDATE admins SET role='assistant' WHERE id=?")->execute([$actor]);
   [$unlockedArtistStatus]=request_page('/admin/kunstenaar-bewerken.php?id='.$ownArtistId);
   claim($unlockedArtistStatus===200, 'Assistant regains own artist edit access after unpublishing');
