@@ -1,6 +1,7 @@
 <?php
 declare(strict_types=1);
 require dirname(__DIR__) . '/private/bootstrap.php';
+require_once dirname(__DIR__) . '/private/photo_overview.php';
 require_once dirname(__DIR__) . '/private/public_social_footer.php';
 require_once dirname(__DIR__).'/private/lot_artist.php';
 require_public_site_online();
@@ -71,7 +72,7 @@ $artists = $stmt->fetchAll(PDO::FETCH_ASSOC);
       <a class="artists-overview-card" href="<?=e(url('kunstenaar.php',['id'=>(int)$artist['id'], 'van'=>'kunstenaars']))?>" aria-label="Ontdek kunstenaar <?=e($name)?>">
         <span class="artists-overview-image">
           <?php if ($portrait !== ''): ?>
-            <img src="<?=e(url($portrait))?>" alt="Portret van <?=e($name)?>" loading="lazy" decoding="async" width="480" height="600">
+            <img src="<?=e(url(catalog_overview_photo_path($portrait, __DIR__)))?>" alt="Portret van <?=e($name)?>" loading="lazy" decoding="async" width="480" height="600">
           <?php else: ?>
             <span class="artists-overview-placeholder" aria-hidden="true">41</span>
           <?php endif; ?>

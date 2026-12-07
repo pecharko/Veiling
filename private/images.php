@@ -1,9 +1,10 @@
 <?php
 declare(strict_types=1);
 require_once __DIR__ . '/bootstrap.php';
+require_once __DIR__ . '/photo_delete_safety.php';
 
 /** Controleer bestanden op echte afbeeldingsinhoud en bewaar ze onder een nieuwe naam. */
-function store_image(string $inputFile, string $origName): string {
+function store_image(string $inputFile, string $origName, bool $prepareOverview = true): string {
   $relativeDir = 'uploads/' . date('Y/m');
   $absoluteDir = dirname(__DIR__) . '/catalogus-public/' . $relativeDir;
   if (!is_dir($absoluteDir) && !mkdir($absoluteDir, 0755, true) && !is_dir($absoluteDir)) {
@@ -13,7 +14,9 @@ function store_image(string $inputFile, string $origName): string {
   $dest = $absoluteDir . '/' . $filename . '.webp';
 
   write_optimized_webp($inputFile, $dest);
-  return $relativeDir . '/' . $filename . '.webp';
+  $relativePath = $relativeDir . '/' . $filename . '.webp';
+  if ($prepareOverview) catalog_prepare_overview_photo($relativePath, dirname(__DIR__) . '/catalogus-public');
+  return $relativePath;
 }
 
 function write_optimized_webp(string $inputFile, string $dest): void {
@@ -92,7 +95,7 @@ function add_lot_image(int $lotId, string $source, string $origName, int $order 
     $st = $pdo->prepare('INSERT INTO lot_images (lot_id, path, sort_order, source_name) VALUES (?,?,?,?)');
     $st->execute([$lotId, $path, $order, $sourceName]);
   } catch (Throwable $e) {
-    @unlink(dirname(__DIR__) . '/catalogus-public/' . $path);
+    catalog_safe_unlink_photo($path, dirname(__DIR__) . '/catalogus-public');
     throw $e;
   }
 }

@@ -106,7 +106,7 @@ if(is_post()){
         lot_audit_touch($pdo,$id,(int)$_SESSION['admin_id']);
         $pdo->commit();
       } catch(Throwable $ex) { if($pdo->inTransaction()) $pdo->rollBack(); throw $ex; }
-      if(str_starts_with($photo['path'],'uploads/') && preg_match('~^uploads/[0-9]{4}/[0-9]{2}/[a-f0-9]{32}\.(webp|jpg|png)$~',$photo['path']))@unlink(dirname(__DIR__).'/'.$photo['path']);
+      catalog_safe_unlink_photo((string)$photo['path'], dirname(__DIR__));
       flash('Foto verwijderd.');
     }
     redirect('admin/kavel.php',['id'=>$id]);
@@ -127,7 +127,7 @@ if(is_post()){
       redirect('admin/kavel.php', ['id' => $id]);
     }
     // File removal only after successful DB commit; never on rollback.
-    foreach($paths as $path)if(preg_match('~^uploads/[0-9]{4}/[0-9]{2}/[a-f0-9]{32}\.(webp|jpg|png)$~',$path))@unlink(dirname(__DIR__).'/'.$path);
+    foreach ($paths as $path) catalog_safe_unlink_photo((string)$path, dirname(__DIR__));
     flash('Kavel verwijderd. Veilingsnummers zijn indien nodig herberekend.');redirect('admin/index.php');
   }
   if($action==='save'){

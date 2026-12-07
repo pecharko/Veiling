@@ -1,6 +1,7 @@
 <?php
 declare(strict_types=1);
 require dirname(__DIR__).'/private/bootstrap.php';
+require_once dirname(__DIR__).'/private/photo_overview.php';
 require_no_index();
 header('Cache-Control: private, no-store');
 $ref=$_GET['ref']??'';
@@ -22,4 +23,9 @@ $content=$stmt->fetchColumn();
 if (!is_string($content)) { http_response_code(404); exit; }
 header('X-Content-Type-Options: nosniff');
 header('Content-Type: image/webp');
-echo base64_decode($content,true);
+$bytes=base64_decode($content,true);
+if ($bytes === false) exit;
+if (($_GET['size'] ?? null) === 'overview') {
+    $bytes=catalog_private_overview_webp($bytes) ?? $bytes;
+}
+echo $bytes;

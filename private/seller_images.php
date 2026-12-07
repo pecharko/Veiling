@@ -32,7 +32,7 @@ function seller_image_upload(PDO $pdo,int $sellerId,string $kind,int $slot,array
     $encoded=artist_private_webp($file['tmp_name']);
     $path='kunstenaarsfoto.php?ref='.bin2hex(random_bytes(16));
   } else {
-    $path=store_image($file['tmp_name'],(string)($file['name']??'foto'));
+    $path=store_image($file['tmp_name'],(string)($file['name']??'foto'),$kind==='portrait');
   }
   $previous=null;
   try {

@@ -17,7 +17,11 @@ try {
  if(file_get_contents($external)!=='preserve')throw new RuntimeException('Outside file changed');
  unlink($file);
  file_put_contents($file,'regular');
- if(!catalog_safe_unlink_photo($rel,$root)||file_exists($file))throw new RuntimeException('Legitimate photo deletion failed');
+ $variant=$file.'.overview.webp';
+ if(catalog_overview_photo_path($rel,$root)!==$rel)throw new RuntimeException('Photo fallback does not keep the original URL');
+ file_put_contents($variant,'derived photo');
+ if(catalog_overview_photo_path($rel,$root)!==$rel.'.overview.webp')throw new RuntimeException('Overview variant not selected');
+ if(!catalog_safe_unlink_photo($rel,$root)||file_exists($file)||file_exists($variant))throw new RuntimeException('Legitimate photo deletion failed');
 }finally{
  if(is_file($file)||is_link($file))unlink($file);
  if(is_file($external))unlink($external);
