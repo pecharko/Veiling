@@ -84,7 +84,7 @@ try {
   <title><?=e($name)?> · Kunstenaar · 41 Lokeren</title>
   <meta name="description" content="<?=e($slogan!=='' ? $slogan : 'Ontdek kunstenaar '.$name.' bij 41 Lokeren.')?>">
   <?php if (!admin_preview_active()): ?><link rel="canonical" href="<?=e($artistPageUrl)?>"><?php endif; ?>
-  <link rel="stylesheet" href="<?=e(url('assets/catalogus.css'))?>?v=207"><link rel="stylesheet" href="<?=e(url('assets/public-buttons.css'))?>?v=6">
+  <link rel="stylesheet" href="<?=e(url('assets/catalogus.css'))?>?v=208"><link rel="stylesheet" href="<?=e(url('assets/public-buttons.css'))?>?v=6">
   <link rel="stylesheet" href="<?=e(url('assets/public-footer.css'))?>?v=1">
 </head>
 <body>

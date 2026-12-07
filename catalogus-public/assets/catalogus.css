@@ -333,6 +333,8 @@ body{background:#fffaf6;color:var(--ink)}
 .artist-profile .artist-profile-portrait { background: transparent; }
 .artist-profile .artist-profile-portrait img { width: auto; max-width: 100%; margin-inline: auto; }
 @media (min-width: 701px) {
+  .artist-profile .artist-brochure-columns { align-items: center; }
+  .artist-profile .artist-profile-intro { padding-block: 14px; }
   .artist-profile .artist-brochure-columns:has(> :only-child) { grid-template-columns: minmax(0, 1fr); }
   .artist-brochure-gallery-row {
     grid-template-columns: var(--artwork-columns, repeat(var(--artwork-count), minmax(0, 1fr)));
