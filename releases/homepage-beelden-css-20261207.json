@@ -1,0 +1,60 @@
+{
+  "schema": 1,
+  "files": [
+    {
+      "path": "catalogus-public/assets/artwork-industrial-abstract-1280.webp",
+      "source_sha256": "861ee53cd795dff585604326d23407816d19aabebd59955683a397fca4463bba",
+      "remote_sha256": "ABSENT"
+    },
+    {
+      "path": "catalogus-public/assets/artwork-industrial-abstract-800.webp",
+      "source_sha256": "56bd0f279b553c83bbdf66698b5ce56f2d5e25d89388151f18baee0b7851dbc8",
+      "remote_sha256": "ABSENT"
+    },
+    {
+      "path": "catalogus-public/assets/catalogus-verkocht-veilinghamer-520.webp",
+      "source_sha256": "a63c4ef2859e5587cc36b72a351eb9ab81b023b2a15601c0338c570e5bf73c56",
+      "remote_sha256": "ABSENT"
+    },
+    {
+      "path": "catalogus-public/assets/galerij-illustratie-232.webp",
+      "source_sha256": "d41a71dcc17696a66688dab774e05b29425f07018964e1c8ec16e4b3f79e6dc9",
+      "remote_sha256": "ABSENT"
+    },
+    {
+      "path": "catalogus-public/assets/galerij-illustratie-352.webp",
+      "source_sha256": "67aa962154753bac30b03c6ae8de7e3447a7bee223e9377d9ad285da4c15fb17",
+      "remote_sha256": "ABSENT"
+    },
+    {
+      "path": "catalogus-public/assets/logo-41lokeren-128.webp",
+      "source_sha256": "3b0378ad448f120e4b6bb0e4910e3140fde051aa70afdbd235a582d1de4ee504",
+      "remote_sha256": "ABSENT"
+    },
+    {
+      "path": "catalogus-public/assets/poster-41-transparent-176.webp",
+      "source_sha256": "c4eee1d641bcbe93a6c52ca8ec5aacb18cc52eb49f7d7d7b93432040cface90e",
+      "remote_sha256": "ABSENT"
+    },
+    {
+      "path": "catalogus-public/assets/poster-41-transparent-88.webp",
+      "source_sha256": "e794a2979ab76b96ace9f7dab44c7d85ef2a837fd51d5dd36375189954c9bf16",
+      "remote_sha256": "ABSENT"
+    },
+    {
+      "path": "catalogus-public/assets/home-v18.css",
+      "source_sha256": "f653cea20a19426c8ce543d6f9a8ee7a3f1189f5159c31fcad261190ebc962a8",
+      "remote_sha256": "af19949a0da6f0c91d92a54387689d4420f5e3ca8f37ce8a6c77687ecd2ac136"
+    },
+    {
+      "path": "catalogus-public/assets/homepage-bundle.css",
+      "source_sha256": "58d49493e13ad5c92924b19194471796f47d4f9a55bc5c49f564d780696b0de3",
+      "remote_sha256": "ABSENT"
+    },
+    {
+      "path": "catalogus-public/index.php",
+      "source_sha256": "64ae0aa8823b969935bb402d01346aa926d9c45e9a611d5f6051907c87f14f48",
+      "remote_sha256": "0e45f3f003977498d3d25557f6cf55e4085b3b899880dcf581eb97309657fdfc"
+    }
+  ]
+}
