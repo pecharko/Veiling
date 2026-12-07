@@ -84,7 +84,7 @@ try {
   <title><?=e($name)?> · Kunstenaar · 41 Lokeren</title>
   <meta name="description" content="<?=e($slogan!=='' ? $slogan : 'Ontdek kunstenaar '.$name.' bij 41 Lokeren.')?>">
   <?php if (!admin_preview_active()): ?><link rel="canonical" href="<?=e($artistPageUrl)?>"><?php endif; ?>
-  <link rel="stylesheet" href="<?=e(url('assets/catalogus.css'))?>?v=206"><link rel="stylesheet" href="<?=e(url('assets/public-buttons.css'))?>?v=6">
+  <link rel="stylesheet" href="<?=e(url('assets/catalogus.css'))?>?v=207"><link rel="stylesheet" href="<?=e(url('assets/public-buttons.css'))?>?v=6">
   <link rel="stylesheet" href="<?=e(url('assets/public-footer.css'))?>?v=1">
 </head>
 <body>
@@ -119,9 +119,11 @@ try {
     <?php endif; ?>
     <?php if ($works): ?>
       <div class="artist-brochure-gallery">
-        <?php foreach ($works as $index => $work): ?>
-          <img src="<?=e(url($work))?>" alt="Kunstwerk <?=$index + 1?> van <?=e($name)?>" loading="lazy" decoding="async">
-        <?php endforeach; ?>
+        <div class="artist-brochure-gallery-row" style="--artwork-count: <?=count($works)?>">
+          <?php foreach ($works as $index => $work): ?>
+            <img src="<?=e(url($work))?>" alt="Kunstwerk <?=$index + 1?> van <?=e($name)?>" loading="lazy" decoding="async">
+          <?php endforeach; ?>
+        </div>
       </div>
     <?php endif; ?>
       <div class="artist-brochure-links" role="group" aria-label="Links en delen">
@@ -137,6 +139,7 @@ try {
   </article>
 </main>
 <footer class="footer"><div class="shell footer-inner public-footer-inner"><span class="footer-brand"><strong>41 LOKEREN · VEILING 2027</strong></span><p class="footer-secondary-note">Geen online biedingen. Geen registratie vereist.</p><a href="<?=e(url('privacy.php'))?>">Privacy</a><a href="https://pecharko-website.pages.dev/">Designed by Pecharko</a><?php public_social_footer(); ?></div></footer>
+<?php if ($works): ?><script src="<?=e(url('assets/artist-gallery.js', ['v'=>1]))?>" defer></script><?php endif; ?>
 <script src="<?=e(url('assets/artist-share.js'))?>" defer></script>
 </body>
 </html>
