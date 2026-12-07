@@ -1,0 +1,45 @@
+{
+  "schema": 1,
+  "files": [
+    {
+      "path": "private/photo_overview.php",
+      "source_sha256": "2ce404fc20167d782cc7b548df5f366ae832c593c3be4613ea221bf8bacbba54",
+      "remote_sha256": "ABSENT"
+    },
+    {
+      "path": "private/photo_delete_safety.php",
+      "source_sha256": "6e2e0409caceb580a83dd4e6852ce1034394f4d70436ce9ef64498b5d5c505e2",
+      "remote_sha256": "16cdb4596b0ece688aa1c50bf6ae1fb098018a3e14385ee32d9271377abfc1fd"
+    },
+    {
+      "path": "private/images.php",
+      "source_sha256": "ea0355c910e1b85fc862d05bd5e87d5cee6014c242804da6771fb8ad56706d5e",
+      "remote_sha256": "9f60a0c0c6fb27ccf072b01b3b6f5bd21b713ff25bc758f7b5fb7de3fba3752a"
+    },
+    {
+      "path": "private/seller_images.php",
+      "source_sha256": "79458820488085bc5abe9b86b3cebd38efecc922a0ad297088b77963b1c53f4d",
+      "remote_sha256": "88bacc0eb98af7b0e391bc169e9024923a9c6849c05b0ebd0058d4e400494bdf"
+    },
+    {
+      "path": "catalogus-public/admin/kavel.php",
+      "source_sha256": "1cc00ceeb5041c1b958c6cfafb6470bfc1197a5f407bcd25e56e177dd95b7492",
+      "remote_sha256": "3314621addb804ffa70245d7dfa58f51c21a4048e1dd0fceee8ddd7f8d32d38f"
+    },
+    {
+      "path": "catalogus-public/kunstenaarsfoto.php",
+      "source_sha256": "8e122054c496f7f809f60c889a39a5dc099bcb65648074333555e3a5f49e1b35",
+      "remote_sha256": "a453aa490c16845ee4c9835718a705920c282aab402795036cc5a6a8fb2157e4"
+    },
+    {
+      "path": "catalogus-public/kunstenaars.php",
+      "source_sha256": "05b86ffd62f7618b7f7b0b4ca4e9e1de401fbcaa21539db9cb0bee77c3b1ddb2",
+      "remote_sha256": "c9fbd21b278128e4010a90a65dc7dc7e046995c459260fc3e16f1d618c0b3262"
+    },
+    {
+      "path": "catalogus-public/index.php",
+      "source_sha256": "3ca7c8638adbefd8fb08240274c6df5860bcd8becd86e2ce810397235c2bb3f8",
+      "remote_sha256": "64ae0aa8823b969935bb402d01346aa926d9c45e9a611d5f6051907c87f14f48"
+    }
+  ]
+}

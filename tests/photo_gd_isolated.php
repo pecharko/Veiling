@@ -9,7 +9,8 @@ $source = file_get_contents($root . '/private/images.php');
 if ($source === false) throw new RuntimeException('Missing image code');
 $needle = "require_once __DIR__ . '/bootstrap.php';";
 if (substr_count($source, $needle) !== 1) throw new RuntimeException('Bootstrap structure changed');
-$source = str_replace($needle, '', $source);
+require_once $root . '/private/photo_delete_safety.php';
+$source = str_replace([$needle, "require_once __DIR__ . '/photo_delete_safety.php';"], '', $source);
 // eval() cannot accept a strict_types declaration after its opening tag.
 $source = preg_replace('/^<\\?php\\s*declare\\(strict_types=1\\);/', '<?php', $source, 1);
 if ($source === null) throw new RuntimeException('Could not prepare isolated code');
@@ -33,7 +34,18 @@ try {
     if (!$info || $info['mime'] !== 'image/webp' || $info[0] !== 1800 || $info[1] !== 1200) {
       throw new RuntimeException('Incorrect WebP dimensions or format for ' . $format);
     }
-    echo "PASS: $format 3600x2400 -> WebP 1800x1200\n";
+    $variant = $relative . '.overview.webp';
+    $thumbnail = $root . '/catalogus-public/' . $variant;
+    $thumbInfo = getimagesize($thumbnail);
+    if ($thumbInfo[0] !== 800 || $thumbInfo[1] !== 533 || $thumbInfo['mime'] !== 'image/webp'
+        || filesize($thumbnail) >= filesize($target)
+        || catalog_overview_photo_path($relative, $root . '/catalogus-public') !== $variant) {
+      throw new RuntimeException('Incorrect overview file for ' . $format);
+    }
+    if (catalog_overview_webp((string) file_get_contents($thumbnail)) !== null) {
+      throw new RuntimeException('A small image should keep its original bytes');
+    }
+    echo "PASS: $format 3600x2400 -> WebP 1800x1200 and overview 800x533\n";
   }
   $oversized = $tmp . '/oversized.jpg';
   $handle = fopen($oversized, 'wb');
@@ -45,7 +57,7 @@ try {
     echo "PASS: upload above 16 MB rejected\n";
   }
 } finally {
-  foreach ($produced as $path) if (is_file($path)) unlink($path);
+  foreach ($produced as $path) catalog_safe_unlink_photo(substr($path, strlen($root . '/catalogus-public/')), $root . '/catalogus-public');
   foreach (glob($tmp . '/*') ?: [] as $path) unlink($path);
   rmdir($tmp);
 }

@@ -1,5 +1,6 @@
 <?php
 declare(strict_types=1);
+require_once __DIR__ . '/photo_overview.php';
 
 /** Only delete a regular, non-symlinked photo under the actual uploads directory. */
 function catalog_safe_unlink_photo(string $path, string $publicRoot): bool {
@@ -14,5 +15,8 @@ function catalog_safe_unlink_photo(string $path, string $publicRoot): bool {
     $file = $month.'/'.$parts[3];
     clearstatcache(true, $file);
     if (is_link($file) || !is_file($file) || realpath($file) !== $file) return false;
-    return @unlink($file);
+    if (!@unlink($file)) return false;
+    $variant = $month.'/'.basename((string)catalog_overview_variant_path($path));
+    if (realpath($variant) === $variant && is_file($variant) && !is_link($variant)) @unlink($variant);
+    return true;
 }

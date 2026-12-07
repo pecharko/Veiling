@@ -9,7 +9,8 @@ $source = file_get_contents($root . '/private/images.php');
 if ($source === false) throw new RuntimeException('Missing image code');
 $needle = "require_once __DIR__ . '/bootstrap.php';";
 if (substr_count($source, $needle) !== 1) throw new RuntimeException('Bootstrap structure changed');
-$source = str_replace($needle, '', $source);
+require_once $root . '/private/photo_delete_safety.php';
+$source = str_replace([$needle, "require_once __DIR__ . '/photo_delete_safety.php';"], '', $source);
 // eval() cannot accept a strict_types declaration after its opening tag.
 $source = preg_replace('/^<\\?php\\s*declare\\(strict_types=1\\);/', '<?php', $source, 1);
 if ($source === null) throw new RuntimeException('Could not prepare isolated code');
@@ -39,7 +40,7 @@ try {
     echo "PASS: $format 8000x6000 -> 1800x1350 WebP at 512M limit\n";
   }
 } finally {
-  foreach ($produced as $path) if (is_file($path)) unlink($path);
+  foreach ($produced as $path) catalog_safe_unlink_photo(substr($path, strlen($root . '/catalogus-public/')), $root . '/catalogus-public');
   foreach (glob($tmp . '/*') ?: [] as $path) unlink($path);
   rmdir($tmp);
 }
