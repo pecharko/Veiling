@@ -132,6 +132,7 @@ hr {border:0;border-top:1px solid var(--line);margin:24px 0}
 .lot-editor-photo-upload-actions [hidden] {display:none!important}
 .lot-editor-photo-add.lot-editor-photo-error {border-color:#d46b76;background:#fff4f4}
 .lot-editor-photo-add.lot-editor-photo-error .lot-editor-remove-photo {margin-top:auto}
+.seller-saved-photo .seller-download-photo {display:block;margin-bottom:8px;border-radius:8px;padding:9px 10px;text-align:center;font-size:12px}
 .lot-editor-photo-upload-actions {display:flex;align-items:center;flex-wrap:wrap;gap:12px;margin-top:14px}
 .lot-editor-photo-upload-actions .lot-editor-help {margin:0}
 .lot-editor-empty {font-size:13px;color:var(--ed-muted);margin:0}

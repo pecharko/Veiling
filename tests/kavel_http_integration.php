@@ -321,6 +321,17 @@ try {
         && ($artistRetried['slot']??null)===$failedSlot
         && count($artistFinalRows)===4 && count($finalArtistKeys)===4,
         'T-039C confirmed AJAX retry fills only missing work/portrait (mode '.$artistFailureMode.', photo '.($artistFailedAt+1).')');
+      if ($artistFailureMode===0 && $artistFailedAt===0) {
+        $downloadUrl='/admin/kunstenaar-bewerken.php?id='.$newArtistId.'&download_photo='.(int)$artistRetried['image_id'];
+        [$downloadStatus,$downloadBytes]=request_page($downloadUrl);
+        [$storedPhotoStatus,$storedPhotoBytes]=request_page($artistRetried['image_url']);
+        claim(($artistRetried['download_url']??null)===$downloadUrl
+          && $downloadStatus===200 && $storedPhotoStatus===200
+          && str_starts_with($downloadBytes,'RIFF') && $downloadBytes===$storedPhotoBytes,
+          'Immediate upload returns a working download for the full stored photo');
+        [$wrongArtistDownload]=request_page('/admin/kunstenaar-bewerken.php?id='.$sellerId.'&download_photo='.(int)$artistRetried['image_id']);
+        claim($wrongArtistDownload===404,'Download rejects a photo from a different artist');
+      }
       db()->prepare('DELETE FROM lot_sellers WHERE id=?')->execute([$newArtistId]);
       foreach ($artistFinalRows as $row) {
         @unlink(dirname(__DIR__).'/catalogus-public/'.$row['path']);
@@ -1207,6 +1218,12 @@ try {
     'Incomplete-profile tile preserves artist ownership filter in search form');
   [$ownArtistStatus,$ownArtistEditor]=request_page('/admin/kunstenaar-bewerken.php?id='.$ownArtistId);
   claim($ownArtistStatus===200, 'Assistant can edit own unpublished artist');
+  $ownPortraitId=(int)db()->query("SELECT id FROM seller_images WHERE seller_id=".$ownArtistId." AND image_kind='portrait'")->fetchColumn();
+  $ownDownload='/admin/kunstenaar-bewerken.php?id='.$ownArtistId.'&download_photo='.$ownPortraitId;
+  [$ownDownloadStatus,$ownDownloadBytes]=request_page($ownDownload);
+  claim($ownPortraitId>0 && $ownDownloadStatus===200 && str_starts_with($ownDownloadBytes,'RIFF')
+    && str_contains($ownArtistEditor,htmlspecialchars($ownDownload,ENT_QUOTES)),
+    'Assistant who may edit can download the stored portrait');
   [$blockedPublish,$blockedPublishPage]=request_page('/admin/kunstenaars.php', [
     'csrf'=>token($ownArtistEditor),'action'=>'artist-publication',
     'seller_id'=>(string)$ownArtistId,'artist_status'=>'published'
@@ -1228,6 +1245,8 @@ try {
   db()->prepare("UPDATE admins SET role='assistant' WHERE id=?")->execute([$actor]);
   [$lockedArtistStatus]=request_page('/admin/kunstenaar-bewerken.php?id='.$ownArtistId);
   claim($lockedArtistStatus===403, 'Assistant cannot open own published artist editor');
+  [$lockedArtistDownload]=request_page($ownDownload);
+  claim($lockedArtistDownload===403,'Assistant cannot download through the editor after publication');
   [$lockedArtistSaveStatus]=request_page('/admin/kunstenaar-bewerken.php?id='.$ownArtistId, [
     'csrf'=>token($ownArtistEditor),'action'=>'save','seller_id'=>(string)$ownArtistId,
     'seller_type'=>'kunstenaar','name'=>'Unauthorized change','email'=>'eigen-kunstenaar@example.invalid',

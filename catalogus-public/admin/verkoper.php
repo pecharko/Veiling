@@ -32,6 +32,17 @@ if ($editId!==null) {
   $existing=seller_require_edit($pdo,$editId,$actorRole,$actorId);
   if ($existing['seller_type']!==$sellerScreen) { http_response_code(404); exit('Verkoper niet gevonden.'); }
 }
+if (isset($_GET['download_photo'])) {
+  if (($_SERVER['REQUEST_METHOD']??'')!=='GET') {
+    http_response_code(405); header('Allow: GET'); exit;
+  }
+  $photoId=filter_var($_GET['download_photo'],FILTER_VALIDATE_INT,['options'=>['min_range'=>1]]);
+  if ($sellerScreen!=='kunstenaar' || $editId===null || $photoId===false) {
+    http_response_code(404); exit('Foto niet gevonden.');
+  }
+  seller_image_download($pdo,$editId,$photoId);
+}
+$downloadPhotoUrl=static fn(int $photoId): string => url($editorUrl,['id'=>$editId,'download_photo'=>$photoId]);
 $ajaxPhoto=is_post() && ($_SERVER['HTTP_X_REQUESTED_WITH']??'')==='XMLHttpRequest' && in_array(($_POST['action']??''),['upload-photo','delete-photo'],true);
 $ajaxSave=is_post() && ($_SERVER['HTTP_X_REQUESTED_WITH']??'')==='XMLHttpRequest' && ($_POST['action']??'')==='save';
 $ajaxReply=static function(int $code,array $body): void {
@@ -86,7 +97,7 @@ if (is_post()) {
         $uploaded=null;
         foreach ($rows as $row) if ($row['image_kind']===$kind && (int)$row['slot']===(int)$slot) $uploaded=$row;
         if (!$uploaded) throw new RuntimeException('Foto opgeslagen maar niet teruggevonden.');
-        $ajaxReply(200,['ok'=>true,'image_url'=>url((string)$uploaded['path']),'image_id'=>(int)$uploaded['id'],'slot'=>(int)$slot,'kind'=>$kind]);
+        $ajaxReply(200,['ok'=>true,'image_url'=>url((string)$uploaded['path']),'image_id'=>(int)$uploaded['id'],'download_url'=>$downloadPhotoUrl((int)$uploaded['id']),'slot'=>(int)$slot,'kind'=>$kind]);
       }
       flash($action==='upload-photo'?'Foto bewaard.':'Foto verwijderd.');
       redirect($editorUrl,['id'=>$editId]+($fromLot?['from_lot'=>1,'lot_id'=>$returnLotId]:[]));
@@ -319,6 +330,7 @@ admin_top($editId===null?'Nieuwe '.$screenLabel:ucfirst($screenLabel).' bewerken
             <?php foreach($photos as $photo): if($photo['image_kind']!=='work') continue; ?>
             <div class="lot-editor-photo seller-saved-photo" data-seller-slot="<?=(int)$photo['slot']?>">
               <img src="<?=e(url($photo['path']))?>" alt="Foto van werk">
+              <a class="secondary seller-download-photo" href="<?=e($downloadPhotoUrl((int)$photo['id']))?>" download>Foto downloaden</a>
               <button type="button" class="lot-editor-remove-photo seller-remove-saved" data-kind="work" data-slot="<?=(int)$photo['slot']?>">Foto verwijderen</button>
             </div>
             <?php endforeach; ?>
@@ -337,6 +349,7 @@ admin_top($editId===null?'Nieuwe '.$screenLabel:ucfirst($screenLabel).' bewerken
             <?php if(isset($photoByKey['portrait_1'])): ?>
             <div class="lot-editor-photo seller-saved-photo" data-seller-slot="1">
               <img src="<?=e(url($photoByKey['portrait_1']['path']))?>" alt="Portret van kunstenaar">
+              <a class="secondary seller-download-photo" href="<?=e($downloadPhotoUrl((int)$photoByKey['portrait_1']['id']))?>" download>Foto downloaden</a>
               <button type="button" class="lot-editor-remove-photo seller-remove-saved" data-kind="portrait" data-slot="1">Foto verwijderen</button>
             </div>
             <?php endif; ?>

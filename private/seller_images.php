@@ -10,6 +10,43 @@ function seller_image_rows(PDO $pdo,int $sellerId): array {
   $st->execute([$sellerId]);
   return $st->fetchAll(PDO::FETCH_ASSOC);
 }
+/** The editor has already checked edit access to the artist. */
+function seller_image_download(PDO $pdo, int $sellerId, int $photoId): never {
+  $st=$pdo->prepare('SELECT image_kind,slot,path,submission_webp FROM seller_images WHERE seller_id=? AND id=?');
+  $st->execute([$sellerId,$photoId]);
+  $photo=$st->fetch(PDO::FETCH_ASSOC);
+  $bytes=false;
+  if ($photo) {
+    $path=(string)$photo['path'];
+    if (artist_submission_photo_path($path) && is_string($photo['submission_webp'])) {
+      $bytes=base64_decode($photo['submission_webp'],true);
+    } elseif ($photo['submission_webp']===null && (
+      preg_match('~\Auploads/[0-9]{4}/[0-9]{2}/[a-f0-9]{32}\.(?:jpg|png|webp)\z~D',$path)
+      || (getenv('LOCAL_PREVIEW_ISOLATED')==='1' && cfg('setup_key')==='local-preview-only-nonproduction'
+        && preg_match('~\Auploads/preview-fixtures/artist-[1-3]-(?:portrait-1|work-[1-3])\.webp\z~D',$path))
+    )) {
+      $root=realpath(dirname(__DIR__).'/catalogus-public');
+      $file=$root.'/'.$path;
+      if ($root!==false && realpath($file)===$file && is_file($file)) {
+        $bytes=@file_get_contents($file,false,null,0,16*1024*1024+1);
+      }
+    }
+  }
+  $info=is_string($bytes) && strlen($bytes)<=16*1024*1024 ? @getimagesizefromstring($bytes) : false;
+  $extension=match ($info['mime']??null) {
+    'image/jpeg'=>'jpg', 'image/png'=>'png', 'image/webp'=>'webp', default=>null,
+  };
+  if ($extension===null) { http_response_code(404); exit('Foto niet gevonden.'); }
+  $position=$photo['image_kind']==='portrait'?'portret':'werk-'.(int)$photo['slot'];
+  header('Cache-Control: private, no-store');
+  header('X-Content-Type-Options: nosniff');
+  header('Content-Type: '.$info['mime']);
+  header('Content-Disposition: attachment; filename="kunstenaar-'.$sellerId.'-'.$position.'.'.$extension.'"');
+  header('Content-Length: '.strlen($bytes));
+  echo $bytes;
+  exit;
+}
+
 function seller_image_check(string $kind,int $slot): void {
   if (!(($kind==='work' && $slot>=1 && $slot<=3) || ($kind==='portrait' && $slot===1))) {
     throw new InvalidArgumentException('Ongeldige fotopositie.');
