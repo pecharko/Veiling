@@ -1,0 +1,20 @@
+{
+  "schema": 1,
+  "files": [
+    {
+      "path": "catalogus-public/assets/artist-gallery.js",
+      "source_sha256": "e83c64fc05c9474a1e3f3f1bbfd88251267b0f40762b9261edce115af8861161",
+      "remote_sha256": "ABSENT"
+    },
+    {
+      "path": "catalogus-public/assets/catalogus.css",
+      "source_sha256": "789207deaa69ee9567b6c6b7e2ccdc4d9dc9efc862626ea62932d60ea4c7bc12",
+      "remote_sha256": "ba3fd1e2d1ba4be1abe4b8dc7148ce78f4fde8f5a1b1d07244b4ecd1773dd30b"
+    },
+    {
+      "path": "catalogus-public/kunstenaar.php",
+      "source_sha256": "bf511868fccb69c6f60548622b0fffbab24c81eb51e0cc6acb2da355fc4bd9f2",
+      "remote_sha256": "4438dc1ed1dc715f5585282593d7c12ebe2e713646075babc74f5809d32d7f15"
+    }
+  ]
+}
