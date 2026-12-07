@@ -146,6 +146,14 @@
         tile.classList.replace('seller-pending-photo','seller-saved-photo');
         img.src=result.image_url;
         img.alt=kind==='portrait'?'Portret van kunstenaar':'Foto van werk';
+        if (typeof result.download_url==='string' && /^\/(?!\/)/.test(result.download_url)) {
+          const download=document.createElement('a');
+          download.className='secondary seller-download-photo';
+          download.href=result.download_url;
+          download.download='';
+          download.textContent='Foto downloaden';
+          tile.insertBefore(download,remove);
+        }
         URL.revokeObjectURL(objectUrl);
         remove.classList.add('seller-remove-saved');
         remove.dataset.slot=String(slot);
