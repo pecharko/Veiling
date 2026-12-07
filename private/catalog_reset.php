@@ -13,7 +13,7 @@ function reset_catalog_lots(PDO $pdo): array {
   try {
     $pdo->beginTransaction();
     $paths = $pdo->query('SELECT DISTINCT i.path FROM lot_images i
-      WHERE NOT EXISTS (SELECT 1 FROM seller_images s WHERE s.path=i.path)')->fetchAll(PDO::FETCH_COLUMN);
+      WHERE NOT EXISTS (SELECT 1 FROM seller_images s WHERE BINARY s.path=BINARY i.path)')->fetchAll(PDO::FETCH_COLUMN);
     $pdo->exec('DELETE FROM lot_images');
     $count = $pdo->exec('DELETE FROM lots');
     $pdo->exec('DELETE FROM issued_lot_numbers');
