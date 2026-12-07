@@ -78,6 +78,12 @@ Lees bij latere fase-C-vragen **`references/phase-c-acceptatie-en-ambigue-write.
 - Controleer vóór de eerste edit welke container poort 18083 aanbiedt, wat de bron van zijn `/app`-mount is en welke branch en wijzigingen daar staan. Bewaar bestaand werk vóór je van branch wisselt. Gebruik bij wissels dezelfde previewworktree en behoud de lokale fixturegegevens.
 - Herstel een gestopte of verkeerd gekoppelde preview op poort 18083 met de bestaande lokale Docker-configuratie en uitsluitend fictieve gegevens. Gebruik bij een ontbrekende configuratie de repositoryhandleiding als basis met een poortoverride voor 18083. Open voor Veiling-ontwikkeling geen tweede preview op een andere poort. Afzonderlijke CI en geïsoleerde tests zonder extra browserpreview blijven mogelijk.
 
+## Beeldgebruik en cache bij publieke pagina’s
+
+- Meet bij wijzigingen aan publieke beelden of onderzoek naar laadtijd op preview 18083 met een lege browsercache. Vergelijk op mobiel en desktop met dezelfde schermbreedte en pixeldichtheid. Inventariseer ook CSS-achtergronden, lui geladen beelden na scrollen en relevante optionele weergaven. Noteer bytes per bestand, geladen variant en afmetingen op het scherm. Vermeld ontbrekende testfoto’s apart.
+- Optimaliseer alleen bij meetbare winst en behoud scherpte, uitsnede, transparantie en lay-out. Gebruik waar zinvol moderne formaten en passende varianten met `srcset` en `sizes`. Houd bij `object-fit: cover` rekening met uitsnede en pixeldichtheid. Vergelijk voor en na visueel op de werkelijke weergavegrootte en rapporteer de gemeten winst. Geef voor samenhangende beeldwijzigingen één PR en de previewlink voor acceptatie.
+- Meet langere caching afzonderlijk bij herhaalbezoek. Gebruik een nieuwe versie-URL bij gewijzigde statische inhoud als de oude URL lang wordt gecachet. Controleer de werkelijke HTTP-headers en waar ze worden ingesteld voordat je een lange cacheduur voorstelt. Beperk die tot versiegebonden publieke statische bestanden en behoud de bestaande regels voor HTML, beheer, uploads en andere dynamische antwoorden. Voeg de schattingen voor beeldoptimalisatie en caching niet bij elkaar.
+
 ## ‘Deploy naar productie’ zonder opgegeven scope
 
 - Gebruik de geverifieerde `/app`-worktree van preview 18083 als bron voor de volledige releasevoorbereiding. Een expliciet opgegeven branch, issue, bestandenscope of release gaat voor. Als de previewworktree niet te verifiëren is, meld die blokkade en gebruik geen andere checkout als vervanging.
