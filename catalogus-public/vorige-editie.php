@@ -38,7 +38,7 @@ function impression_photo(array $photo, int $index, string $class = ''): void {
   <meta name="description" content="Blik terug op de vorige succesvolle veiling van 41 Lokeren. Een impressie in foto's: bijzondere kavels, een betrokken publiek en samen iets betekenen.">
   <title>De vorige editie in beeld · 41 Lokeren</title>
   <?php if (!admin_preview_active()): ?><link rel="canonical" href="https://41lokeren.be/vorige-editie.php"><?php endif; ?>
-  <link rel="icon" type="image/png" href="<?=e(url('favicon.png'))?>">
+  <link rel="icon" type="image/png" sizes="48x48" href="<?=e(url('favicon.png', ['v' => 19]))?>">
   <link rel="stylesheet" href="<?=e(url('assets/catalogus.css'))?>?v=196"><link rel="stylesheet" href="<?=e(url('assets/public-buttons.css'))?>?v=5">
   <link rel="stylesheet" href="<?=e(url('assets/home-v18.css'))?>?v=184">
   <link rel="stylesheet" href="<?=e(url('assets/vorige-editie.css'))?>?v=9">

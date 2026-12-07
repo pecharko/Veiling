@@ -14,7 +14,7 @@ $published = (int)(settings()['is_published'] ?? 0) === 1 || admin_preview_activ
   <meta name="description" content="Lees waarom 41 Lokeren een veiling voor het goede doel organiseert en hoe je kunt bijdragen.">
   <title>Het goede doel · 41 Lokeren</title>
   <?php if (!admin_preview_active()): ?><link rel="canonical" href="https://41lokeren.be/goede-doel.php"><?php endif; ?>
-  <link rel="icon" type="image/png" href="<?=e(url('favicon.png'))?>">
+  <link rel="icon" type="image/png" sizes="48x48" href="<?=e(url('favicon.png', ['v' => 19]))?>">
   <link rel="stylesheet" href="<?=e(url('assets/catalogus.css'))?>?v=196"><link rel="stylesheet" href="<?=e(url('assets/public-buttons.css'))?>?v=5">
   <link rel="stylesheet" href="<?=e(url('assets/home-v18.css'))?>?v=184">
   <link rel="stylesheet" href="<?=e(url('assets/goede-doel.css'))?>?v=4">

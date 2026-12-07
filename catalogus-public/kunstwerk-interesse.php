@@ -13,7 +13,7 @@ $published = (int)(settings()['is_published'] ?? 0) === 1 || admin_preview_activ
   <meta name="description" content="Heb je een kunstwerk voor de veiling van 41 Lokeren? Ontdek hoe we jouw werk presenteren en hoe je kunt bijdragen aan het goede doel.">
   <title>Ik heb een kunstwerk voor de veiling · 41 Lokeren</title>
   <?php if (!admin_preview_active()): ?><link rel="canonical" href="https://41lokeren.be/kunstwerk-interesse.php"><?php endif; ?>
-  <link rel="icon" type="image/png" href="<?=e(url('favicon.png'))?>">
+  <link rel="icon" type="image/png" sizes="48x48" href="<?=e(url('favicon.png', ['v' => 19]))?>">
   <link rel="stylesheet" href="<?=e(url('assets/catalogus.css'))?>?v=196">
   <link rel="stylesheet" href="<?=e(url('assets/home-v18.css'))?>?v=184">
   <link rel="stylesheet" href="<?=e(url('assets/public-buttons.css'))?>?v=5">

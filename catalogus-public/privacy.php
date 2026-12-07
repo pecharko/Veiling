@@ -11,7 +11,7 @@ require_public_site_online();
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
 <title>Privacy · 41 Lokeren</title>
-<link rel="icon" type="image/png" href="<?=e(url('favicon.png'))?>">
+<link rel="icon" type="image/png" sizes="48x48" href="<?=e(url('favicon.png', ['v' => 19]))?>">
 <link rel="stylesheet" href="<?=e(url('assets/catalogus.css'))?>">
   <link rel="stylesheet" href="<?=e(url('assets/public-buttons.css'))?>?v=5">
   <link rel="stylesheet" href="<?=e(url('assets/public-footer.css'))?>?v=1">
