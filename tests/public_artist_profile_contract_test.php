@@ -23,7 +23,7 @@ foreach ([
  'brochure shell'=>'artist-brochure-sheet',
  'brochure title'=>'artist-brochure-heading',
  'brochure two columns'=>'artist-brochure-columns',
- 'brochure artwork'=>'artist-brochure-artwork',
+ 'brochure artwork gallery'=>'artist-brochure-gallery',
  'isolated preview guard'=>"getenv('LOCAL_PREVIEW_ISOLATED') === '1'",
  'preview setup key'=>"cfg('setup_key') === 'local-preview-only-nonproduction'",
  'strict preview image namespace'=>'uploads/preview-fixtures/artist-[1-3]-(?:portrait-1|work-[1-3])',
@@ -42,8 +42,8 @@ if (preg_match('/\\$artist\\[(?:\\x27|\\x22)(?:email|mobile_number|bank_account_
 if (!str_contains($detail,'lot_artist_markup($lot)'))
  throw new RuntimeException('Detail must use public-status-aware artist link');
 if (!str_contains($css,'.artist-brochure-links .artist-brochure-link')) throw new RuntimeException('Shared artist website/Instagram link styling missing');
-if (strpos($page,'class="artist-brochure-website"') <= strpos($page,'class="artist-brochure-columns"'))
- throw new RuntimeException('Artist website link must appear below the artwork columns');
+if (strpos($page,'class="artist-brochure-website"') <= strpos($page,'class="artist-brochure-gallery"'))
+ throw new RuntimeException('Artist website link must appear below the artwork gallery');
 if (!str_contains($css,'.artist-brochure-columns') || !str_contains($css,'@media(max-width:700px)'))
  throw new RuntimeException('Artist layout is not responsive');
 echo "PASS internal artist page, published-only access, public-field allowlist and brochure layout.\\n";
