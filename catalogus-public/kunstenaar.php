@@ -84,7 +84,7 @@ try {
   <title><?=e($name)?> · Kunstenaar · 41 Lokeren</title>
   <meta name="description" content="<?=e($slogan!=='' ? $slogan : 'Ontdek kunstenaar '.$name.' bij 41 Lokeren.')?>">
   <?php if (!admin_preview_active()): ?><link rel="canonical" href="<?=e($artistPageUrl)?>"><?php endif; ?>
-  <link rel="stylesheet" href="<?=e(url('assets/catalogus.css'))?>?v=198"><link rel="stylesheet" href="<?=e(url('assets/public-buttons.css'))?>?v=6">
+  <link rel="stylesheet" href="<?=e(url('assets/catalogus.css', ['v'=>206]))?>"><link rel="stylesheet" href="<?=e(url('assets/public-buttons.css'))?>?v=6">
   <link rel="stylesheet" href="<?=e(url('assets/public-footer.css'))?>?v=1">
 </head>
 <body>
@@ -109,25 +109,21 @@ try {
         </div>
       <?php endif; ?>
     </header>
-    <div class="artist-brochure-columns">
-      <div class="artist-brochure-column">
+    <?php if ($portrait || $intro !== ''): ?>
+      <div class="artist-brochure-columns">
         <?php if ($portrait): ?>
           <figure class="artist-profile-portrait"><img src="<?=e(url($portrait))?>" alt="Portret van <?=e($name)?>" decoding="async"></figure>
         <?php endif; ?>
-        <?php if (isset($works[0])): ?>
-          <figure class="artist-brochure-artwork"><img src="<?=e(url($works[0]))?>" alt="Kunstwerk 1 van <?=e($name)?>" loading="lazy" decoding="async"></figure>
-        <?php endif; ?>
+        <?php if ($intro !== ''): ?><div class="artist-profile-intro"><?=nl2br(e($intro))?></div><?php endif; ?>
       </div>
-      <div class="artist-brochure-column">
-        <?php if ($intro!==''): ?><div class="artist-profile-intro"><?=nl2br(e($intro))?></div><?php endif; ?>
-        <?php if (isset($works[1])): ?>
-          <figure class="artist-brochure-artwork"><img src="<?=e(url($works[1]))?>" alt="Kunstwerk 2 van <?=e($name)?>" loading="lazy" decoding="async"></figure>
-        <?php endif; ?>
-        <?php if (isset($works[2])): ?>
-          <figure class="artist-brochure-artwork"><img src="<?=e(url($works[2]))?>" alt="Kunstwerk 3 van <?=e($name)?>" loading="lazy" decoding="async"></figure>
-        <?php endif; ?>
+    <?php endif; ?>
+    <?php if ($works): ?>
+      <div class="artist-brochure-gallery">
+        <?php foreach ($works as $index => $work): ?>
+          <img src="<?=e(url($work))?>" alt="Kunstwerk <?=$index + 1?> van <?=e($name)?>" loading="lazy" decoding="async">
+        <?php endforeach; ?>
       </div>
-    </div>
+    <?php endif; ?>
       <div class="artist-brochure-links" role="group" aria-label="Links en delen">
         <?php if ($artistWebsite !== ''): ?>
           <p class="artist-brochure-website"><a class="artist-brochure-link" href="<?=e($artistWebsite)?>" rel="noreferrer" aria-label="Website van <?=e($name)?>"><svg aria-hidden="true" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a15 15 0 0 1 0 18M12 3a15 15 0 0 0 0 18"/></svg><span>Website</span></a></p>

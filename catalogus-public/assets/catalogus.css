@@ -312,4 +312,33 @@ body{background:#fffaf6;color:var(--ink)}
   }
 }
 
+.artist-brochure-gallery {
+  display: grid;
+  justify-items: center;
+  gap: 24px;
+  margin-top: clamp(24px, 4vw, 48px);
+}
+.artist-brochure-gallery img {
+  display: block;
+  width: auto;
+  max-width: 100%;
+  height: auto;
+}
+.artist-profile .artist-profile-portrait { background: transparent; }
+.artist-profile .artist-profile-portrait img { width: auto; max-width: 100%; margin-inline: auto; }
+@media (min-width: 701px) {
+  .artist-profile .artist-brochure-columns:has(> :only-child) { grid-template-columns: minmax(0, 1fr); }
+  .artist-brochure-gallery {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0;
+  }
+  .artist-brochure-gallery img { max-height: 350px; }
+  .artist-brochure-gallery:has(> :nth-child(2)) img { max-width: 50%; }
+  .artist-brochure-gallery:has(> :nth-child(3)) img { max-width: 33.333%; }
+  .artist-brochure-gallery img + img { margin-inline-start: calc(-1 * clamp(8px, 1.4vw, 16px)); }
+  .artist-brochure-gallery img:nth-child(2) { position: relative; z-index: 1; margin-top: 24px; }
+}
+
 /* Website and Instagram styling is unified above in .artist-brochure-links. */
