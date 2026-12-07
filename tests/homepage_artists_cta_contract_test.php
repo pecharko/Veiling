@@ -24,7 +24,7 @@ foreach ($links as $path => $label) {
 if (preg_replace('~>\s+<~', '><', trim($actions)) !== $expected) {
     throw new RuntimeException('The title bar must show exactly the three expected links in order.');
 }
-if (!str_contains($home, "assets/home-v18.css'))?>?v=187")) {
+if (!str_contains($home, "assets/home-v18.css'))?>?v=188")) {
     throw new RuntimeException('Homepage title bar CSS needs the updated cache version.');
 }
 if (!str_contains($artists, 'if ($artistsOverviewEnabled) {')) {

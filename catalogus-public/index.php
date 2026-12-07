@@ -93,7 +93,7 @@ $date = !empty($s['event_date']) ? date_nl($s['event_date']) : 'Verwacht in okto
 $title = (string)($s['title'] ?? 'Veilingcatalogus');
 $subtitle = (string)($s['subtitle'] ?? 'Een bijzondere selectie');
 ?><!doctype html>
-<html lang="nl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#850015"><meta name="description" content="<?=e($published ? "Bekijk de kavels, foto's en beschrijvingen van " . $title . ". Bieden gebeurt uitsluitend op locatie." : $title . ". Een veiling voor het goede doel, georganiseerd door 41 Lokeren.")?>"><title><?=e($title)?> | 41 Lokeren</title><?php if (!admin_preview_active()): ?><link rel="canonical" href="https://41lokeren.be/<?= $page > 1 ? '?pagina=' . $page : '' ?>"><?php endif; ?><link rel="icon" type="image/png" sizes="48x48" href="<?=e(url('favicon.png', ['v' => 19]))?>"><link rel="stylesheet" href="<?=e(url('assets/catalogus.css'))?>?v=204"><link rel="stylesheet" href="<?=e(url('assets/home-v18.css'))?>?v=187">
+<html lang="nl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#850015"><meta name="description" content="<?=e($published ? "Bekijk de kavels, foto's en beschrijvingen van " . $title . ". Bieden gebeurt uitsluitend op locatie." : $title . ". Een veiling voor het goede doel, georganiseerd door 41 Lokeren.")?>"><title><?=e($title)?> | 41 Lokeren</title><?php if (!admin_preview_active()): ?><link rel="canonical" href="https://41lokeren.be/<?= $page > 1 ? '?pagina=' . $page : '' ?>"><?php endif; ?><link rel="icon" type="image/png" sizes="48x48" href="<?=e(url('favicon.png', ['v' => 19]))?>"><link rel="stylesheet" href="<?=e(url('assets/catalogus.css'))?>?v=204"><link rel="stylesheet" href="<?=e(url('assets/home-v18.css'))?>?v=188">
 <link rel="stylesheet" href="<?=e(url('assets/home-recruitment-preview.css'))?>?v=2"><link rel="stylesheet" href="<?=e(url('assets/public-buttons.css'))?>?v=5">  <link rel="stylesheet" href="<?=e(url('assets/public-footer.css'))?>?v=1">
 </head>
 <body data-favorites="<?=$onlyFavorites ? '1' : '0'?>">
@@ -123,11 +123,19 @@ $subtitle = (string)($s['subtitle'] ?? 'Een bijzondere selectie');
     <section class="front-hero" aria-labelledby="front-title">
       <div class="shell front-hero-inner">
         <div class="front-hero-heading">
-          <img class="front-hero-art" src="<?=e(url('assets/poster-41-transparent.webp'))?>" alt="" width="390" height="575">
+          <img class="front-hero-art" src="<?=e(url('assets/poster-41-transparent.webp'))?>"
+               srcset="<?=e(url('assets/poster-41-transparent-88.webp'))?> 88w,
+                 <?=e(url('assets/poster-41-transparent-176.webp'))?> 176w,
+                 <?=e(url('assets/poster-41-transparent.webp'))?> 390w"
+               sizes="(max-width: 600px) 36px, clamp(46px, 7.5vw, 82px)" alt="" width="390" height="575">
           <p class="front-eyebrow">41 LOKEREN ORGANISEERT</p>
           <h1 id="front-title">Kunstveiling <span>voor het goede doel</span></h1>
           <p class="front-hero-intro">Bijzondere stukken, een warm verhaal en samen iets betekenen.</p>
-          <img class="front-hero-gallery" src="<?=e(url('assets/galerij-illustratie.webp'))?>" alt="" width="435" height="368">
+          <img class="front-hero-gallery" src="<?=e(url('assets/galerij-illustratie.webp'))?>"
+               srcset="<?=e(url('assets/galerij-illustratie-232.webp'))?> 232w,
+                 <?=e(url('assets/galerij-illustratie-352.webp'))?> 352w,
+                 <?=e(url('assets/galerij-illustratie.webp'))?> 435w"
+               sizes="(max-width: 600px) 82px, clamp(98px, 16vw, 172px)" alt="" width="435" height="368">
         </div>
         <nav class="front-hero-actions" aria-label="Meer over de veiling">
           <a class="front-btn front-btn-outline" href="<?=e(url('kunstenaars.php'))?>">Deelnemende kunstenaars</a>
@@ -187,7 +195,11 @@ $subtitle = (string)($s['subtitle'] ?? 'Een bijzondere selectie');
     <section class="front-recruit front-recruit-lot" aria-labelledby="front-recruit-lot-title">
       <div class="shell front-recruit-artist-grid">
         <div class="front-recruit-photo">
-          <img src="<?=e(url('assets/artwork-industrial-abstract.webp'))?>" alt="Modern abstract schilderij zonder kader in een industrieel atelier" width="345" height="218" loading="lazy">
+          <img src="<?=e(url('assets/artwork-industrial-abstract-800.webp'))?>"
+               srcset="<?=e(url('assets/artwork-industrial-abstract-800.webp'))?> 800w,
+                 <?=e(url('assets/artwork-industrial-abstract-1280.webp'))?> 1280w,
+                 <?=e(url('assets/artwork-industrial-abstract.webp'))?> 1536w"
+               sizes="(max-width: 650px) max(240px, calc(100vw - 32px)), (max-width: 1050px) 520px, 360px" alt="Modern abstract schilderij zonder kader in een industrieel atelier" width="345" height="218" loading="lazy">
         </div>
         <div class="front-recruit-copy">
           <p class="front-recruit-eyebrow">OOK JOUW KUNSTWERK KAN HET VERSCHIL MAKEN</p>
@@ -212,7 +224,10 @@ $subtitle = (string)($s['subtitle'] ?? 'Een bijzondere selectie');
     <div class="front-recruit front-recruit-artist catalog-preview-intro">
       <div class="shell front-recruit-artist-grid">
         <div class="front-recruit-photo">
-          <img src="<?=e(url('assets/catalogus-verkocht-veilinghamer.webp'))?>" alt="Een abstract schilderij met een veilinghamer en een kaartje Verkocht" width="820" height="820" loading="lazy">
+          <img src="<?=e(url('assets/catalogus-verkocht-veilinghamer.webp'))?>"
+               srcset="<?=e(url('assets/catalogus-verkocht-veilinghamer-520.webp'))?> 520w,
+                 <?=e(url('assets/catalogus-verkocht-veilinghamer.webp'))?> 820w"
+               sizes="(max-width: 650px) max(160px, calc(100vw - 32px)), (max-width: 1050px) 360px, 315px" alt="Een abstract schilderij met een veilinghamer en een kaartje Verkocht" width="820" height="820" loading="lazy">
         </div>
         <div class="catalog-preview-explain-copy front-recruit-copy">
           <h2 id="catalogus-titel">Veiling en marktplaats.</h2>
