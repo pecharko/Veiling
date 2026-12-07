@@ -472,6 +472,9 @@ function seller_delete(PDO $pdo, int $id, string $role, int $actorId): void {
     $photos=$paths->fetchAll(PDO::FETCH_ASSOC);
     $delete=$pdo->prepare('DELETE FROM lot_sellers WHERE id=?');
     $delete->execute([$id]);
+    if ($refusedArtist && !empty($record['submission_hash'])) {
+      $pdo->prepare('DELETE FROM artist_submission_refusals WHERE submission_hash=?')->execute([$record['submission_hash']]);
+    }
     $pdo->commit();
     foreach ($photos as $photo) {
       if (artist_submission_photo_path($photo['path']) && is_string($photo['submission_webp'])) {

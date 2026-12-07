@@ -22,11 +22,13 @@ async function checkBrand(page, base) {
     assert.equal(await logo.getAttribute('aria-hidden'), 'true');
     assert.equal(await logo.isVisible(), true);
     const logoUrl = await logo.evaluate(el => getComputedStyle(el).backgroundImage);
-    assert.match(logoUrl, /logo-41lokeren\.png["']?\)/, path);
     assert.equal(await brand.locator('small').isVisible(), true);
     assert.equal(await brand.locator('small').evaluate(el => getComputedStyle(el).display), 'block');
     const imageUrl = new URL(logoUrl.match(/url\(["']?(.*?)["']?\)/)[1]);
     assert.equal(imageUrl.origin, base);
+    assert.equal(imageUrl.pathname, path === '/index.php'
+      ? '/assets/logo-41lokeren-128.webp'
+      : '/assets/logo-41lokeren.png', path);
     assert.equal((await page.request.get(imageUrl.href)).status(), 200);
     await brand.evaluate(el => {
       for (const styleSheet of el.ownerDocument.styleSheets) styleSheet.disabled = true;

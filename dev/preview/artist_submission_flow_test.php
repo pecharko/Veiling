@@ -181,7 +181,11 @@ try {
     $find->execute([$hash]);
     $images->execute([$id]);
     expect(!$find->fetchColumn() && $images->fetchAll()===[] && request($url)[0]===404,'Administrator deletion removes artist and private photos');
-    expect(request('kunstenaarsformulier.php',$payload)[0]===409,'Deleting refused artist preserves submission block');
+    [$code,$body]=request('kunstenaarsformulier.php',$payload);
+    expect($code===200 && json_decode($body,true)['ok'],'Artist can submit again after deletion');
+    $find->execute([$hash]);
+    $resubmittedId=(int)$find->fetchColumn();
+    expect($resubmittedId>0 && $resubmittedId!==$id,'Resubmission creates a new artist profile');
     echo "PASS refused artist and photo deletion by administrator\n";
 } finally {
     $pdo->prepare('DELETE FROM artist_publication_mail_history WHERE artist_name=?')->execute([$artistName]);

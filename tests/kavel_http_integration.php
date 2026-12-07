@@ -1290,11 +1290,12 @@ try {
 
   $privateRef='kunstenaarsfoto.php?ref='.bin2hex(random_bytes(16));
   $publicRoot=dirname(__DIR__).'/catalogus-public';
-  $workPath=dirname($imagePath).'/'.bin2hex(random_bytes(16)).'.webp';
+  $unrelatedPortrait=(string)db()->query('SELECT path FROM seller_images WHERE id='.$ownPortraitId)->fetchColumn();
+  $workPath=dirname($unrelatedPortrait).'/'.bin2hex(random_bytes(16)).'.webp';
   $variantPath=catalog_overview_variant_path($workPath);
-  copy($publicRoot.'/'.$imagePath,$publicRoot.'/'.$workPath);
-  copy($publicRoot.'/'.$imagePath,$publicRoot.'/'.$variantPath);
-  $privateBytes=file_get_contents($publicRoot.'/'.$workPath);
+  claim(copy($publicRoot.'/'.$unrelatedPortrait,$publicRoot.'/'.$workPath)
+    && copy($publicRoot.'/'.$unrelatedPortrait,$publicRoot.'/'.$variantPath),'Deletion fixture has an uploaded work and an overview variant');
+  $privateBytes=$ownDownloadBytes;
   $cacheKey=catalog_private_overview_key($privateBytes);
   $cacheSlot=catalog_private_overview_dir(true).'/'.substr($cacheKey,0,2);
   file_put_contents($cacheSlot,$cacheKey."\n".$privateBytes);
@@ -1329,11 +1330,11 @@ try {
     && (int)db()->query('SELECT COUNT(*) FROM lot_sellers WHERE id='.$refusedArtistId)->fetchColumn()===0
     && (int)db()->query('SELECT COUNT(*) FROM seller_images WHERE seller_id='.$refusedArtistId)->fetchColumn()===0
     && !is_file($publicRoot.'/'.$workPath) && !is_file($publicRoot.'/'.$variantPath) && !is_file($cacheSlot)
-    && $missingPrivatePhoto===404 && is_file($publicRoot.'/'.$imagePath),
+    && $missingPrivatePhoto===404 && is_file($publicRoot.'/'.$unrelatedPortrait),
     'Administrator deletes refused artist, uploaded work, private portrait and derived photos without touching another artist');
   $refusal=db()->prepare('SELECT 1 FROM artist_submission_refusals WHERE submission_hash=?');
   $refusal->execute([$refusalHash]);
-  claim((bool)$refusal->fetchColumn(),'Deleting a refused artist keeps the existing submission block');
+  claim(!$refusal->fetchColumn(),'Deleting a refused artist removes the submission block');
 
   db()->prepare("UPDATE admins SET role='assistant' WHERE id=?")->execute([$actor]);
   [$unlockedArtistStatus]=request_page('/admin/kunstenaar-bewerken.php?id='.$ownArtistId);
