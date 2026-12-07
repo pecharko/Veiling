@@ -81,6 +81,10 @@ if (is_post()) {
     }
     seller_require_edit($pdo,(int)$sellerId,effective_admin_role(),(int)$_SESSION['admin_id']);
     seller_delete($pdo,(int)$sellerId,effective_admin_role(),(int)$_SESSION['admin_id']);
+    if ($sellerScreen==='kunstenaar') {
+      flash('Kunstenaar en bijbehorende foto’s verwijderd.');
+      redirect($screenUrl,($_GET['status']??'')==='refused'?['status'=>'refused']:[]);
+    }
     flash('Verkoper verwijderd.');
     redirect($screenUrl);
   } catch (InvalidArgumentException $ex) {
@@ -401,7 +405,12 @@ if ($sellerScreen==='kunstenaar') {
                     </form></details>
                   <?php endif; ?>
                 <?php endif; ?>
-                <?php if($canEditSeller && empty($r['submission_hash'])): ?><form method="post" class="seller-delete-form" onsubmit="return window.confirm('<?=e($sellerScreen==='kunstenaar'?'Wil je werkelijk de kunstenaar verwijderen? Dit kan niet ongedaan gemaakt worden.':'Wil je werkelijk de particulier verwijderen? Dit kan niet ongedaan gemaakt worden.')?>');"><?=csrf_field()?><input type="hidden" name="action" value="delete"><input type="hidden" name="seller_id" value="<?=(int)$r['id']?>"><button class="secondary seller-delete" type="submit" <?=(int)$r['lot_count']>0?'disabled title="Verkoper is gekoppeld aan een kavel"':''?>>Verwijderen</button></form><?php endif; ?>
+                <?php $canDeleteSeller=$canEditSeller && (
+                  $r['seller_type']==='kunstenaar' && $artistStatus===ARTIST_REFUSED
+                    ? seller_can_delete_refused_artist(effective_admin_role(),$r)
+                    : empty($r['submission_hash'])
+                ); ?>
+                <?php if($canDeleteSeller): ?><form method="post" class="seller-delete-form" onsubmit="return window.confirm('<?=e($sellerScreen==='kunstenaar'?'Wil je deze kunstenaar en alle bijbehorende foto’s definitief verwijderen?':'Wil je werkelijk de particulier verwijderen? Dit kan niet ongedaan gemaakt worden.')?>');"><?=csrf_field()?><input type="hidden" name="action" value="delete"><input type="hidden" name="seller_id" value="<?=(int)$r['id']?>"><button class="secondary seller-delete" type="submit" <?=(int)$r['lot_count']>0?'disabled title="Verkoper is gekoppeld aan een kavel"':''?>>Verwijderen</button></form><?php endif; ?>
               </div></td>
             </tr>
           <?php endforeach; ?>

@@ -23,7 +23,7 @@ $checks=[
     && str_contains($artistEditor,"\$sellerScreen='kunstenaar';")
     && str_contains($artists,"require __DIR__.'/verkopers.php';")
     && str_contains($artistEditor,"require __DIR__.'/verkoper.php';"),
-  'list cannot leak other seller type'=>str_contains($list,"if (\$row['seller_type']!==\$sellerScreen) return false;")
+  'list cannot leak other seller type'=>str_contains($list,"if (\$row['seller_type']!==\$sellerScreen) continue;")
     && str_contains($list,"if (\$screenCheck->fetchColumn()!==\$sellerScreen)"),
   'editable name, edit action and bank shortcut target the screen-specific editor'=>substr_count($list,"url(\$editorUrl,['id'=>(int)\$r['id']])")===2
     && substr_count($list,"url(\$canEditSeller?\$editorUrl:\$screenUrl,")===2
@@ -40,7 +40,7 @@ $checks=[
     && str_contains($list,"\$row['seller_type']==='kunstenaar'"),
   'deleting either seller type requires an explicit irreversible confirmation'=>str_contains($list, 'class="seller-delete-form"')
     && str_contains($list, 'onsubmit="return window.confirm(')
-    && str_contains($list, 'Wil je werkelijk de kunstenaar verwijderen? Dit kan niet ongedaan gemaakt worden.')
+    && str_contains($list, 'Wil je deze kunstenaar en alle bijbehorende foto’s definitief verwijderen?')
     && str_contains($list, 'Wil je werkelijk de particulier verwijderen? Dit kan niet ongedaan gemaakt worden.')
     && str_contains($list, 'name="action" value="delete"')
     && str_contains($list, 'seller_delete($pdo,'),

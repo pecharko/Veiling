@@ -112,8 +112,8 @@ try {
         expect($history->fetchAll(PDO::FETCH_COLUMN)===['receipt','refusal'],'Accepted refusal is in the shared history');
         try { artist_refuse($pdo,$id,'veilingmeester',$actor,true,$message); throw new RuntimeException('Repeat refusal accepted'); } catch(InvalidArgumentException) {}
         try { seller_set_artist_publication($pdo,$id,0,'veilingmeester',$actor); throw new RuntimeException('Refused artist reactivated'); } catch(InvalidArgumentException) {}
-        try { seller_delete($pdo,$id,'administrator',$actor); throw new RuntimeException('Refused external artist deleted'); }
-        catch(InvalidArgumentException $error) { expect(str_contains($error->getMessage(),'alleen worden geweigerd'),'Refused external deletion blocked'); }
+        try { seller_delete($pdo,$id,'veilingmeester',$actor); throw new RuntimeException('Refused artist deleted by veilingmeester'); }
+        catch(InvalidArgumentException $error) { expect(str_contains($error->getMessage(),'Alleen een administrator'),'Refused deletion requires administrator'); }
         expect(!seller_valid_id($pdo,$id),'Refused artist cannot be assigned to lots');
         $before=glob(sys_get_temp_dir().'/artist-preview-mail/*.eml');
         try { artist_refuse($pdo,$internalId,'administrator',$actor,true,''); throw new RuntimeException('Internal artist refusal accepted'); }
@@ -172,6 +172,17 @@ try {
         expect($before===glob(sys_get_temp_dir().'/artist-preview-mail/*.eml'),'No message generated');
     } finally { catalog_data_unlock($pdo); }
     echo "PASS concurrent case-insensitive submissions, role checks and refusal without mail\n";
+
+    catalog_data_lock($pdo);
+    try {
+        artist_refuse($pdo,$id,'administrator',$actor,false,'');
+        seller_delete($pdo,$id,'administrator',$actor);
+    } finally { catalog_data_unlock($pdo); }
+    $find->execute([$hash]);
+    $images->execute([$id]);
+    expect(!$find->fetchColumn() && $images->fetchAll()===[] && request($url)[0]===404,'Administrator deletion removes artist and private photos');
+    expect(request('kunstenaarsformulier.php',$payload)[0]===409,'Deleting refused artist preserves submission block');
+    echo "PASS refused artist and photo deletion by administrator\n";
 } finally {
     $pdo->prepare('DELETE FROM artist_publication_mail_history WHERE artist_name=?')->execute([$artistName]);
     if ($linkedLotId!==null) $pdo->prepare('DELETE FROM lots WHERE id=?')->execute([$linkedLotId]);
