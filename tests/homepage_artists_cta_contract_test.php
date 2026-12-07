@@ -24,10 +24,26 @@ foreach ($links as $path => $label) {
 if (preg_replace('~>\s+<~', '><', trim($actions)) !== $expected) {
     throw new RuntimeException('The title bar must show exactly the three expected links in order.');
 }
-if (!str_contains($home, "assets/home-v18.css'))?>?v=188")) {
+if (!str_contains($home, "assets/homepage-bundle.css'))?>?v=1")) {
     throw new RuntimeException('Homepage title bar CSS needs the updated cache version.');
 }
 if (!str_contains($artists, 'if ($artistsOverviewEnabled) {')) {
     throw new RuntimeException('Artists destination must keep coming-soon behavior.');
 }
+$assets = $root . '/catalogus-public/assets/';
+$sources = ['home-v18.css', 'home-recruitment-preview.css', 'public-buttons.css', 'public-footer.css'];
+$expected = '';
+foreach ($sources as $name) {
+    $source = file_get_contents($assets . $name);
+    if ($source === false || str_contains($home, "assets/" . $name)) {
+        throw new RuntimeException("Homepage stylesheet source missing or loaded separately: $name");
+    }
+    $expected .= $source;
+}
+if (file_get_contents($assets . 'homepage-bundle.css') !== $expected) {
+    throw new RuntimeException(
+        'Regenerate homepage-bundle.css by concatenating ' . implode(', ', $sources) . ' in that order, then update its URL version.'
+    );
+}
+
 echo "PASS homepage title bar shows exactly three links in the expected order.\n";

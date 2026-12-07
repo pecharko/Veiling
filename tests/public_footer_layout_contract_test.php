@@ -22,7 +22,10 @@ foreach ($pages as $file) {
     if (substr_count($source, $expected) !== 1) {
         throw new RuntimeException('Public page must reuse the complete shared footer: ' . $file);
     }
-    if (substr_count($source, "assets/public-footer.css'))?>?v=1") !== 1) {
+    $styles = $file === 'index.php'
+        ? "assets/homepage-bundle.css'))?>?v=1"
+        : "assets/public-footer.css'))?>?v=1";
+    if (substr_count($source, $styles) !== 1) {
         throw new RuntimeException('Public page must load footer stylesheet once: ' . $file);
     }
     if (substr_count($source, 'public_social_footer();') !== 1) {

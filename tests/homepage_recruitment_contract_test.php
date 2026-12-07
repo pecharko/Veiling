@@ -12,7 +12,7 @@ if ($home === false || $css === false) {
 $required = [
     'class="front-recruit front-recruit-artist"',
     'class="front-recruit front-recruit-lot"',
-    "url('assets/home-recruitment-preview.css')",
+    "url('assets/homepage-bundle.css')",
     "url('assets/artist-brushes-from-mockup.webp')",
     "url('kunstenaar-interesse.php')",
     "url('kunstwerk-interesse.php')",
