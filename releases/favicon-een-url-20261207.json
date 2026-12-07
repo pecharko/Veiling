@@ -1,0 +1,85 @@
+{
+  "schema": 1,
+  "files": [
+    {
+      "path": "catalogus-public/favicon.png",
+      "source_sha256": "d473d938a806ff70463b53f78acb479ac2545f01e5a92fdb6793affb0e66cc8e",
+      "remote_sha256": "0e277f67ed1993c0beefa4eeb93c6abe46e1db513f14e14a84d6eb3f355d1ef4"
+    },
+    {
+      "path": "catalogus-public/admin/login.php",
+      "source_sha256": "1238a0bbcdee4e201b38bb3a2b2fcd4da4bd643c307b0bf2e7dd4a979aeb1bc9",
+      "remote_sha256": "76c063ffc5259b9f61a2d69ad9bd0c8b78d77cd4df42053685daeec6c30251d8"
+    },
+    {
+      "path": "catalogus-public/admin/uitnodiging.php",
+      "source_sha256": "e9001a2aa5176a4e9a1e4b9da30c0d5798ab90724079f9974e300496e8436cb1",
+      "remote_sha256": "2dd938646cd9984657cac94fff1fb454ec1a1bda445a688844bec9e76dcf751a"
+    },
+    {
+      "path": "catalogus-public/admin/wachtwoord-reset.php",
+      "source_sha256": "3fc7323a8f75ea1d2f5d0709d3706165b6a68a712fc33d20d36b6df84ba1b0a8",
+      "remote_sha256": "5bc531b8a133e4cac26cd424238b601d2abcd896df19131c52ad76b9bbca91a2"
+    },
+    {
+      "path": "catalogus-public/admin/wachtwoord-vergeten.php",
+      "source_sha256": "ed7d8bf4b252be12d586d253ead4b7c196582627b285be15559d4174a2ba00d0",
+      "remote_sha256": "7f52e406a571159c0d36a426ce97c80f950014cf08282e3aa27af7e8bec2b522"
+    },
+    {
+      "path": "catalogus-public/goede-doel.php",
+      "source_sha256": "9ad287fcba21c57e6e6c2d30fc0855708d5df723ff66a1ed327ceceabba58385",
+      "remote_sha256": "b43ce5ef3c4a59cd814d057ebd69ef1cb844f92b9536e186ef52228a486a12d4"
+    },
+    {
+      "path": "catalogus-public/index.php",
+      "source_sha256": "0e45f3f003977498d3d25557f6cf55e4085b3b899880dcf581eb97309657fdfc",
+      "remote_sha256": "efa4acaadda618cde123a527be11fde9922e9d1dfe0eb4c65bc09fedd69089b3"
+    },
+    {
+      "path": "catalogus-public/kavel.php",
+      "source_sha256": "ab0dbae7c5f154d65da0da0acc57f789c7c89ff509e18b5d9ab0f492b001ec37",
+      "remote_sha256": "d05b0ca7f1b89ebe332e82e1a7f7f784b60b0946ae7278aa7d45e9b0255e43e7"
+    },
+    {
+      "path": "catalogus-public/kunstenaar-interesse.php",
+      "source_sha256": "53c64baf7be8f472dcbf2155a6f0f39ae50bcb62e285192d5743215e315e2f46",
+      "remote_sha256": "a876d457b9a64d778e9608a2ace5cc3642e805abe06162f7d5db612a77c9ff78"
+    },
+    {
+      "path": "catalogus-public/kunstenaar.php",
+      "source_sha256": "4438dc1ed1dc715f5585282593d7c12ebe2e713646075babc74f5809d32d7f15",
+      "remote_sha256": "3f6d97e8756b1d1ee59327fe008016222bd0fd113c68edd761dba9aa00318680"
+    },
+    {
+      "path": "catalogus-public/kunstenaars.php",
+      "source_sha256": "c9fbd21b278128e4010a90a65dc7dc7e046995c459260fc3e16f1d618c0b3262",
+      "remote_sha256": "2956f1525fa12b02c5f3830a263931ef363274365c264d81dafe7fd6a6ca52ea"
+    },
+    {
+      "path": "catalogus-public/kunstenaarsformulier.php",
+      "source_sha256": "bbd05ac47bc38c1ce452798600ab26b10d5bc946850e6ce7cfbd01323cc24a6c",
+      "remote_sha256": "4dd904fb77e64328dbaec79e286f03ab02b97c901be7c4e09595f3ac9a38b55d"
+    },
+    {
+      "path": "catalogus-public/kunstwerk-interesse.php",
+      "source_sha256": "447eca210ef30e4258d822958b16d6df47465dd83093eb729fe1fe419360ef03",
+      "remote_sha256": "c47b87d0174dbf27cd2691dc63f8f1dc1e5c1e96fda0e1b85c26f4a401f9e471"
+    },
+    {
+      "path": "catalogus-public/privacy.php",
+      "source_sha256": "cf81a6dd3ec7dbb34220275dc0c5bc001d5fe0f58c1c596a641d5a4f391e5c33",
+      "remote_sha256": "b84f3a051b9e43d20c5a01f17e3f092bbca4b103d0c31695b4c806ea6a6aa93a"
+    },
+    {
+      "path": "catalogus-public/vorige-editie.php",
+      "source_sha256": "e47412403eb01c7b1dad15666f1c30de4a69c4c6ec29dd3ee6b79e2450a99f65",
+      "remote_sha256": "12735ad2fcd7dcf650b72851c46c7fbbcf73717426f05113462c58edc241f16e"
+    },
+    {
+      "path": "private/bootstrap.php",
+      "source_sha256": "fd9b337636c3735f766ad519b18f61a5f853b9683e833c2bb78e70aad522030e",
+      "remote_sha256": "6dd50660298d8f847a95cd6f02dad1d227fe590154ea08729c343647811c71cc"
+    }
+  ]
+}
