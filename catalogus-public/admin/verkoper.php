@@ -231,12 +231,13 @@ admin_top($editId===null?'Nieuwe '.$screenLabel:ucfirst($screenLabel).' bewerken
     <div class="lot-editor-card-header"><span class="lot-editor-step" aria-hidden="true">01</span><div><h2 id="seller-editor-heading"><?=$editId!==null?ucfirst($screenLabel).' bewerken':'Nieuwe '.$screenLabel?></h2><p>Algemene gegevens zijn verplicht. Bankgegevens blijven optioneel. Het type kan na aanmaak niet worden gewijzigd.</p></div></div>
     <?php if ($editId!==null && $values['seller_type']==='kunstenaar'): ?>
       <?php $canPublishNow=isset($photoByKey['portrait_1']) && seller_artist_has_portrait_path((string)$photoByKey['portrait_1']['path']);
-      $artistStatus=(int)($values['artist_published']??0); ?>
+      $artistStatus=(int)($values['artist_published']??0);
+      $artistHasLots=seller_has_lots($pdo,$editId); ?>
       <div class="seller-fields-section">
         <h3>Publicatiestatus kunstenaar</h3>
         <?php if ($artistStatus===ARTIST_REFUSED): ?>
           <p><span class="seller-publication-status is-refused">Geweigerd</span></p>
-          <?php if (seller_can_publish_artist($actorRole)): ?>
+          <?php if (seller_can_publish_artist($actorRole) && !$artistHasLots): ?>
             <form method="post">
               <?=csrf_field()?>
               <input type="hidden" name="action" value="artist-publication">
@@ -249,7 +250,7 @@ admin_top($editId===null?'Nieuwe '.$screenLabel:ucfirst($screenLabel).' bewerken
               <?=csrf_field()?>
               <input type="hidden" name="action" value="delete">
               <input type="hidden" name="seller_id" value="<?=(int)$editId?>">
-              <button class="secondary seller-delete" type="submit" <?=seller_has_lots($pdo,$editId)?'disabled title="Ontkoppel eerst alle kavels"':''?>>Kunstenaar en foto’s verwijderen</button>
+              <button class="secondary seller-delete" type="submit" <?=$artistHasLots?'disabled title="Ontkoppel eerst alle kavels"':''?>>Kunstenaar en foto’s verwijderen</button>
             </form>
           <?php endif; ?>
         <?php elseif (seller_can_publish_artist($actorRole)): ?>
@@ -259,7 +260,11 @@ admin_top($editId===null?'Nieuwe '.$screenLabel:ucfirst($screenLabel).' bewerken
             <input type="hidden" name="seller_id" value="<?=(int)$editId?>">
             <label for="seller-edit-artist-status">Publicatiestatus
               <select id="seller-edit-artist-status" name="artist_status">
-                <option value="new" <?=(int)($values['artist_published']??0)===2?'selected':''?>>Nieuw</option>
+                <?php if (!$artistHasLots): ?>
+                  <option value="new" <?=$artistStatus===2?'selected':''?>>Nieuw</option>
+                <?php elseif ($artistStatus===2): ?>
+                  <option value="" selected disabled>Nieuw</option>
+                <?php endif; ?>
                 <?php if ($canPublishNow): ?><option value="published" <?=(int)($values['artist_published']??0)===1?'selected':''?>>Gepubliceerd</option><?php elseif ((int)($values['artist_published']??0)===1): ?><option value="" selected disabled>Gepubliceerd (portret ontbreekt)</option><?php endif; ?>
                 <option value="unpublished" <?=(int)($values['artist_published']??0)===0?'selected':''?>>Niet gepubliceerd</option>
               </select>
@@ -269,7 +274,7 @@ admin_top($editId===null?'Nieuwe '.$screenLabel:ucfirst($screenLabel).' bewerken
           <p class="lot-editor-help">Publiceren kan alleen als de kunstenaar een opgeslagen portretfoto heeft. Bewaar nieuwe portretten eerst.</p>
           <?php if (!empty($values['submission_hash']) && $artistStatus===1): ?>
             <p class="lot-editor-help">Trek eerst de publicatie in om deze kunstenaar te weigeren.</p>
-          <?php elseif (!empty($values['submission_hash']) && seller_has_lots($pdo,$editId)): ?>
+          <?php elseif (!empty($values['submission_hash']) && $artistHasLots): ?>
             <p class="lot-editor-help">Ontkoppel eerst alle kavels om deze kunstenaar te weigeren.</p>
           <?php elseif (!empty($values['submission_hash'])): ?>
             <details class="artist-refusal"><summary>Weiger kunstenaar</summary><form method="post">

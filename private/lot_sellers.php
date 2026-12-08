@@ -52,6 +52,9 @@ function seller_set_artist_publication(PDO $pdo,int $sellerId,int $status,string
     $isRefused=(int)$seller['artist_published']===ARTIST_REFUSED;
     if ($reactivate && !$isRefused) throw new InvalidArgumentException('Deze kunstenaar is niet geweigerd.');
     if (!$reactivate && $isRefused) throw new InvalidArgumentException('Deze kunstenaar is al geweigerd.');
+    if ($status===2 && (int)$seller['artist_published']!==2 && seller_has_lots($pdo,$sellerId)) {
+      throw new InvalidArgumentException('Ontkoppel eerst alle kavels om deze kunstenaar op Nieuw te zetten.');
+    }
     if ($reactivate && !empty($seller['submission_hash'])) {
       $pdo->prepare('DELETE FROM artist_submission_refusals WHERE submission_hash=?')->execute([$seller['submission_hash']]);
     }

@@ -1259,6 +1259,28 @@ try {
   claim($adminPublishStatus===303
     && (int)db()->query('SELECT artist_published FROM lot_sellers WHERE id='.$ownArtistId)->fetchColumn()===1,
     'Administrator publishes artist');
+  $linkArtistLot->execute([$ownArtistId,$existingLotId]);
+  try {
+    $publishedList='/admin/kunstenaars.php?status=published';
+    [$listStatus,$listPage]=request_page($publishedList);
+    $artistRow=preg_match('~<tr id="seller-row-'.$ownArtistId.'">(.*?)</tr>~s',$listPage,$match) ? $match[1] : '';
+    $editorUrl='/admin/kunstenaar-bewerken.php?id='.$ownArtistId;
+    [$editorStatus,$editorPage]=request_page($editorUrl);
+    claim($listStatus===200 && $artistRow!=='' && !str_contains($artistRow,'value="new"')
+      && $editorStatus===200 && !str_contains($editorPage,'<option value="new"'),
+      'Linked artist has no selectable New status on overview or edit page');
+    foreach ([$publishedList,$editorUrl] as $route) {
+      [$status,$body]=request_page($route,[
+        'csrf'=>token($editorPage),'action'=>'artist-publication',
+        'seller_id'=>(string)$ownArtistId,'artist_status'=>'new'
+      ]);
+      claim($status===200 && str_contains($body,'Ontkoppel eerst alle kavels om deze kunstenaar op Nieuw te zetten.')
+        && (int)db()->query('SELECT artist_published FROM lot_sellers WHERE id='.$ownArtistId)->fetchColumn()===1,
+        'Direct New status request preserves the status of an artist with a lot on '.$route);
+    }
+  } finally {
+    $linkArtistLot->execute([$sellerLinkId,$existingLotId]);
+  }
   foreach (['administrator','veilingmeester'] as $publicationRole) {
     db()->prepare('UPDATE admins SET role=? WHERE id=?')->execute([$publicationRole,$actor]);
     [$publishedListStatus,$publishedListPage]=request_page('/admin/kunstenaars.php?status=published');

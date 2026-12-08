@@ -368,8 +368,9 @@ if ($sellerScreen==='kunstenaar') {
               </td>
               <td><div class="seller-row-actions">
                 <?php $canManageArtistStatus=$r['seller_type']==='kunstenaar' && seller_can_publish_artist(effective_admin_role());
-                $canChangeArtistStatus=$canManageArtistStatus && $artistStatus!==ARTIST_REFUSED; ?>
-                <?php if ($canManageArtistStatus && $artistStatus===ARTIST_REFUSED): ?>
+                $canChangeArtistStatus=$canManageArtistStatus && $artistStatus!==ARTIST_REFUSED;
+                $hasLots=(int)$r['lot_count']>0; ?>
+                <?php if ($canManageArtistStatus && $artistStatus===ARTIST_REFUSED && !$hasLots): ?>
                   <form method="post">
                     <?=csrf_field()?>
                     <input type="hidden" name="action" value="artist-publication">
@@ -387,7 +388,11 @@ if ($sellerScreen==='kunstenaar') {
                       <?php if($artistStatus===1 && !$safePortrait): ?>
                         <option value="" selected disabled>Gepubliceerd (portret ontbreekt)</option>
                       <?php endif; ?>
-                      <option value="new" <?=$artistStatus===2?'selected':''?>>Nieuw</option>
+                      <?php if (!$hasLots): ?>
+                        <option value="new" <?=$artistStatus===2?'selected':''?>>Nieuw</option>
+                      <?php elseif ($artistStatus===2): ?>
+                        <option value="" selected disabled>Nieuw</option>
+                      <?php endif; ?>
                       <?php if($safePortrait): ?>
                         <option value="published" <?=$artistStatus===1?'selected':''?>>Gepubliceerd</option>
                       <?php endif; ?>
