@@ -1,0 +1,15 @@
+{
+  "schema": 1,
+  "files": [
+    {
+      "path": "catalogus-public/kavel.php",
+      "source_sha256": "1565e367b00f1dbb9f76ab12102be22ffab67d173146a4b7fabebbfb89a16fbe",
+      "remote_sha256": "ab0dbae7c5f154d65da0da0acc57f789c7c89ff509e18b5d9ab0f492b001ec37"
+    },
+    {
+      "path": "catalogus-public/kunstenaar.php",
+      "source_sha256": "fd201fd7bb992243297a9e5d0284565722f788ee27cdb2ecc95411a55f68ef4b",
+      "remote_sha256": "179fe92cc864a0f1195b86b447863387ffcd3430e550a50061b061d28ed6c4d6"
+    }
+  ]
+}
