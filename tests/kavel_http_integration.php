@@ -112,7 +112,9 @@ try {
   claim($sellerStatus===200 && str_contains($newSellerPage, 'name="bank_account_iban"')
       && str_contains($newSellerPage,'Terug naar verkopers'), 'New seller opens dedicated page');
   claim(str_contains($newSellerPage,'name="email" type="email"')
-      && str_contains($newSellerPage,'id="seller-artist-fields"'),
+      && str_contains($newSellerPage,'id="seller-artist-fields"')
+      && str_contains($newSellerPage,'<textarea name="internal_comment"')
+      && !str_contains($newSellerPage,'name="street"'),
       'Seller form offers required details and conditional artist section');
   $sellerCsrf=token($newSellerPage);
   [$sellerRequiredStatus, $missingSellerPage] = request_page('/admin/verkoper.php', [
@@ -127,10 +129,16 @@ try {
     'house_number'=>'10','postal_code'=>'9160','municipality'=>'Lokeren',
     'bank_account_name'=>'Demo kunstenaar','bank_account_iban'=>'BE68 5390 0754 7034',
     'artist_name'=>'Demo Art','artist_url'=>'www.example.org',
-    'artist_intro'=>'Fictieve korte voorstelling'
+    'artist_intro'=>'Fictieve korte voorstelling','internal_comment'=>"CI privé <notitie>\nTweede regel"
   ]);
   $sellerId=(int)db()->query("SELECT id FROM lot_sellers WHERE name='Demo kunstenaar'")->fetchColumn();
   claim($sellerStatus === 303 && $sellerId>0, 'Administrator creates artist seller');
+  [$commentStatus,$artistCommentEditor]=request_page('/admin/kunstenaar-bewerken.php?id='.$sellerId);
+  claim($commentStatus===200 && str_contains($artistCommentEditor,'CI privé &lt;notitie&gt;')
+    && !str_contains($artistCommentEditor,'name="house_number"')
+    && !db()->query("SHOW COLUMNS FROM lot_sellers WHERE Field IN ('street','house_number','postal_code','municipality')")->fetch(),
+    'Artist editor escapes saved private comments and ignores address data sent by older forms');
+
   // Exercise the authenticated, bounded JSON picker end-to-end, not only source contracts.
   [$lookupStatus,$lookupBody]=request_page('/admin/seller-search.php?id='.$sellerId);
   $lookupData=json_decode($lookupBody,true);
@@ -138,7 +146,8 @@ try {
     && count($lookupData['items']??[])===1
     && (int)$lookupData['items'][0]['id']===$sellerId
     && $lookupData['items'][0]['type']==='kunstenaar'
-    && !str_contains($lookupBody,'demo@example.invalid'),
+    && !str_contains($lookupBody,'demo@example.invalid')
+    && !str_contains($lookupBody,'CI privé'),
     'Seller picker resolves selected artist without exposing private contact data');
   [$searchStatus,$searchBody]=request_page('/admin/seller-search.php?type=kunstenaar&q=Demo');
   $searchData=json_decode($searchBody,true);
@@ -373,10 +382,16 @@ try {
     'csrf'=>$sellerCsrf,'action'=>'save','seller_type'=>'particulier',
     'name'=>'Kavelverkoper Demo','email'=>'kavel@example.invalid',
     'street'=>'Voorbeeldstraat','house_number'=>'5','postal_code'=>'9160','municipality'=>'Lokeren',
-    'bank_account_name'=>'Kavelverkoper Demo','bank_account_iban'=>'BE68 5390 0754 7034'
+    'bank_account_name'=>'Kavelverkoper Demo','bank_account_iban'=>'BE68 5390 0754 7034',
+    'internal_comment'=>'Privé bij particulier'
   ]);
   $sellerLinkId=(int)db()->query("SELECT id FROM lot_sellers WHERE name='Kavelverkoper Demo'")->fetchColumn();
   claim($sellerStatus===303 && $sellerLinkId>0, 'Private seller available for lot association');
+  [$privateCommentStatus,$privateCommentEditor]=request_page('/admin/verkoper.php?id='.$sellerLinkId);
+  claim($privateCommentStatus===200 && str_contains($privateCommentEditor,'Privé bij particulier')
+    && !str_contains($privateCommentEditor,'name="municipality"'),
+    'Private seller editor shows its saved comment without address fields');
+
   [$privateNameStatus, $privateNamePage] = request_page('/admin/verkopers.php');
   claim($privateNameStatus===200
       && str_contains($privateNamePage, '<a href="/admin/verkoper.php?id='.$sellerLinkId.'">Kavelverkoper Demo</a>'),
@@ -1428,7 +1443,7 @@ try {
   [$unlockedArtistStatus]=request_page('/admin/kunstenaar-bewerken.php?id='.$ownArtistId);
   claim($unlockedArtistStatus===200, 'Assistant regains own artist edit access after unpublishing');
   // Assistant cannot inspect, edit, remove or change gallery of an unrelated seller.
-  db()->exec("INSERT INTO lot_sellers(seller_type,name,email,street,house_number,postal_code,municipality,created_by_admin_id) VALUES ('particulier','Andere maker','ander@example.invalid','Teststraat','8','9160','Lokeren',99999)");
+  db()->exec("INSERT INTO lot_sellers(seller_type,name,email,created_by_admin_id) VALUES ('particulier','Andere maker','ander@example.invalid',99999)");
   $foreignSellerId=(int)db()->lastInsertId();
   [$readOnlyPrivateListStatus, $readOnlyPrivateList] = request_page('/admin/verkopers.php');
   claim($readOnlyPrivateListStatus===200
@@ -1447,7 +1462,7 @@ try {
   claim($readOnlyPostStatus===405
       && db()->query('SELECT name FROM lot_sellers WHERE id='.$foreignSellerId)->fetchColumn()==='Andere maker',
     'Read-only seller detail cannot be used to save');
-  db()->exec("INSERT INTO lot_sellers(seller_type,name,artist_name,email,street,house_number,postal_code,municipality,created_by_admin_id,artist_published) VALUES ('kunstenaar','Andere kunstenaar','Fictief Ander Atelier','andere-kunstenaar@example.invalid','Teststraat','8','9160','Lokeren',99999,2)");
+  db()->exec("INSERT INTO lot_sellers(seller_type,name,artist_name,email,created_by_admin_id,artist_published) VALUES ('kunstenaar','Andere kunstenaar','Fictief Ander Atelier','andere-kunstenaar@example.invalid',99999,2)");
   $foreignArtistId=(int)db()->lastInsertId();
   [$readOnlyArtistListStatus, $readOnlyArtistList] = request_page('/admin/kunstenaars.php');
   claim($readOnlyArtistListStatus===200

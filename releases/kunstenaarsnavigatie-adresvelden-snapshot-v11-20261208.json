@@ -1,0 +1,30 @@
+{
+  "schema": 1,
+  "files": [
+    {
+      "path": "private/lot_sellers.php",
+      "source_sha256": "2e4daef010d809c3043b8270b2ef7ebf19b1b9483e2b09e61bb9e48f0a909d16",
+      "remote_sha256": "a771f12dcabdf8c5e07eb563652926567bf249c6846265ccc20df82c63ceab80"
+    },
+    {
+      "path": "catalogus-public/admin/admin.css",
+      "source_sha256": "f0ebefb6da9c697d7f0d78ebe1433b9fd927017cffedfc4b4b9f5530311444d7",
+      "remote_sha256": "fb7e5f7f8c6b9d56db789ec32a22dcfd82235dc1c73ed5b3b423bb9140d96e88"
+    },
+    {
+      "path": "catalogus-public/admin/verkoper.php",
+      "source_sha256": "779b20338cf6d3692fb0a4300cb3c5ba849031622b7269f2eabe3e52ba10024f",
+      "remote_sha256": "ed20a166677aaa01fcc2ad3b1eae897b99ce1bad22773697c9d2a1307ca6ff9a"
+    },
+    {
+      "path": "catalogus-public/kunstenaar.php",
+      "source_sha256": "179fe92cc864a0f1195b86b447863387ffcd3430e550a50061b061d28ed6c4d6",
+      "remote_sha256": "71b880d8cd28321990451a10a09878b9932bed9264aa6404290fbb58f3e1a27b"
+    },
+    {
+      "path": "catalogus-public/admin/backup.php",
+      "source_sha256": "353a8834bf7834bb9eeac31cf80d8b3404aa63da12509258df6d2fbcc5d79bca",
+      "remote_sha256": "0f9a00403953a639a5b963b89f87e4614e192e431aedbb96de1cad754980d3e9"
+    }
+  ]
+}

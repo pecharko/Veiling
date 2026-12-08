@@ -20,10 +20,15 @@ if (!$artistId) {
 // contact information, bank data, creator identity, or unrelated sellers.
 // Artist publication does not depend on whether linked lots are published.
 $stmt = db()->prepare("
-  SELECT s.artist_name, s.artist_slogan, s.artist_intro, s.artist_url, s.artist_instagram_url
-  FROM lot_sellers s
-  WHERE s.id=? AND s.seller_type='kunstenaar' AND s.artist_name<>'' AND s.artist_published=1
-  LIMIT 1");
+  SELECT s.artist_name, s.artist_slogan, s.artist_intro, s.artist_url, s.artist_instagram_url,
+    neighbors.previous_id, neighbors.next_id
+  FROM (
+    SELECT s.id, LAG(s.id) OVER artist_order AS previous_id, LEAD(s.id) OVER artist_order AS next_id
+    FROM lot_sellers s
+    WHERE s.seller_type='kunstenaar' AND s.artist_name<>'' AND s.artist_published=1
+    WINDOW artist_order AS (ORDER BY s.artist_name, s.id)
+  ) neighbors INNER JOIN lot_sellers s ON s.id=neighbors.id
+  WHERE neighbors.id=?");
 $stmt->execute([$artistId]);
 $artist = $stmt->fetch(PDO::FETCH_ASSOC);
 if (!$artist) {
@@ -84,7 +89,7 @@ try {
   <title><?=e($name)?> · Kunstenaar · 41 Lokeren</title>
   <meta name="description" content="<?=e($slogan!=='' ? $slogan : 'Ontdek kunstenaar '.$name.' bij 41 Lokeren.')?>">
   <?php if (!admin_preview_active()): ?><link rel="canonical" href="<?=e($artistPageUrl)?>"><?php endif; ?>
-  <link rel="stylesheet" href="<?=e(url('assets/catalogus.css'))?>?v=208"><link rel="stylesheet" href="<?=e(url('assets/public-buttons.css'))?>?v=6">
+  <link rel="stylesheet" href="<?=e(url('assets/catalogus.css'))?>?v=208"><link rel="stylesheet" href="<?=e(url('assets/public-buttons.css'))?>?v=7">
   <link rel="stylesheet" href="<?=e(url('assets/public-footer.css'))?>?v=1">
 </head>
 <body>
@@ -137,6 +142,21 @@ try {
       </div>
       <p id="artist-share-status" role="status" hidden></p>
   </article>
+  <?php if ($artist['previous_id'] || $artist['next_id']): ?>
+    <nav class="detail-side-nav" aria-label="Navigeren tussen kunstenaars">
+      <?php foreach ([
+        ['prev', $artist['previous_id'], 'Vorige kunstenaar', 'M19 12H5m7-7-7 7 7 7'],
+        ['next', $artist['next_id'], 'Volgende kunstenaar', 'M5 12h14m-7-7 7 7-7 7'],
+      ] as [$direction, $neighborId, $label, $arrow]): ?>
+        <?php if ($neighborId): ?>
+          <a class="detail-side-nav-<?=$direction?>" href="<?=e(url('kunstenaar.php', ['id'=>(int)$neighborId, 'van'=>'kunstenaars']))?>" aria-label="<?=e($label)?>">
+            <span class="detail-side-nav-text"><?=e($label)?></span>
+            <svg class="detail-side-nav-icon" aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="<?=$arrow?>"/></svg>
+          </a>
+        <?php endif; ?>
+      <?php endforeach; ?>
+    </nav>
+  <?php endif; ?>
 </main>
 <footer class="footer"><div class="shell footer-inner public-footer-inner"><span class="footer-brand"><strong>41 LOKEREN · VEILING 2027</strong></span><p class="footer-secondary-note">Geen online biedingen. Geen registratie vereist.</p><a href="<?=e(url('privacy.php'))?>">Privacy</a><a href="https://pecharko-website.pages.dev/">Designed by Pecharko</a><?php public_social_footer(); ?></div></footer>
 <?php if ($works): ?><script src="<?=e(url('assets/artist-gallery.js', ['v'=>1]))?>" defer></script><?php endif; ?>

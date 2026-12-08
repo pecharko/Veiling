@@ -47,7 +47,7 @@ jobs:
           # Historic v7 deploy plan remains pinned. A different v8 source
           # is independently reviewed in PR CI; the dispatch job below stays
           # exactly v7-only with its original owner/schema confirmation.
-          if grep -Fq '41lokeren-v10-catalog-only' private/snapshots.php; then
+          if grep -Fq '41lokeren-v11-catalog-only' private/snapshots.php; then
             python3 -B -m unittest discover -s tests -p snapshot_v8_review_test.py -v
             python3 -B -m scripts.snapshot_v8_review --status-audit
           else

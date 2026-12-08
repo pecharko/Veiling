@@ -2,7 +2,7 @@
 
 PR validation ONLY. This module does not provide a deployment controller,
 authorization, release manifest, GitHub API client, or OVH/SFTP connection.
-The default retains the historical v9 contract. Only offline CI opts into v10.
+The default retains the historical v9 contract. Only offline CI opts into v11.
 """
 from pathlib import Path
 import re
@@ -10,7 +10,7 @@ import sys
 
 TARGET = "private/snapshots.php"
 FORMAT = "41lokeren-v9-catalog-only"
-STATUS_AUDIT_FORMAT = "41lokeren-v10-catalog-only"
+STATUS_AUDIT_FORMAT = "41lokeren-v11-catalog-only"
 TABLES = ("settings", "lot_categories", "lot_sellers", "lots", "lot_images", "seller_images", "artist_submission_refusals")
 FORBIDDEN = ("admins", "login_attempts", "admin_invitations", "admin_password_resets")
 
@@ -52,7 +52,7 @@ def review_source(source: str, *, status_audit: bool = False) -> None:
 def main() -> None:
     path = Path(TARGET)
     if not path.is_file() or path.is_symlink():
-        raise SystemExit("Missing or unsafe protected v10 source")
+        raise SystemExit("Missing or unsafe protected v11 source")
     if sys.argv[1:] not in ([], ["--status-audit"]):
         raise SystemExit("Unknown snapshot review option")
     status_audit = sys.argv[1:] == ["--status-audit"]
