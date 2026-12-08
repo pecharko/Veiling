@@ -1,0 +1,45 @@
+{
+  "schema": 1,
+  "files": [
+    {
+      "path": "private/artist_submissions.php",
+      "source_sha256": "426b165c2f1bbad2431a7e35c03e5c4d785db3230794d492e8400f6645f955fb",
+      "remote_sha256": "3dc2f5acd3d487232fd46ea2a8b569a72fbed8b5010399bc212c17db17621db8"
+    },
+    {
+      "path": "private/lot_sellers.php",
+      "source_sha256": "dcd8b52a0ec88b547bd159f5be1eda5787aec8551014623c8707f28eb61bde46",
+      "remote_sha256": "2e4daef010d809c3043b8270b2ef7ebf19b1b9483e2b09e61bb9e48f0a909d16"
+    },
+    {
+      "path": "private/seller_images.php",
+      "source_sha256": "5094f091acd092a7e8652365ed32b59908814fd5b8a35d313f3f7301aa8bba89",
+      "remote_sha256": "3a4056c9b7be9a967c9db989d7998f98e7feab32dc753cefe060ef0dc2bbd114"
+    },
+    {
+      "path": "catalogus-public/kunstenaarsfoto.php",
+      "source_sha256": "cc135e852b982b3de60d8258faf0b6555a53e7d7e84967a224074f13c83ccc50",
+      "remote_sha256": "8e122054c496f7f809f60c889a39a5dc099bcb65648074333555e3a5f49e1b35"
+    },
+    {
+      "path": "catalogus-public/admin/backup.php",
+      "source_sha256": "f1342322a6f8fade16298a36dca699e7f10f0feb15b7d2b0416fc0a8d8f43e6c",
+      "remote_sha256": "353a8834bf7834bb9eeac31cf80d8b3404aa63da12509258df6d2fbcc5d79bca"
+    },
+    {
+      "path": "private/restore_diagnosis.php",
+      "source_sha256": "8183ce872eb9e99d7c85bae3625319ba9eb93fb122744a5d44bf93356f1da447",
+      "remote_sha256": "5bf42f5f1a90e0f0b80b15ac8d25d7de0471c32b5b8ae2c3164b4a7fa179d501"
+    },
+    {
+      "path": "private/restore_mixed_diagnosis.php",
+      "source_sha256": "310b1fa093c7e5682da88636b983a8555d928f6b1aba7c75821564e25a764a8e",
+      "remote_sha256": "0e7aac40c5f4b13e71da745010b421af4fbe7c764880828caddab3f8bd509129"
+    },
+    {
+      "path": "private/restore_precommit.php",
+      "source_sha256": "58f2f1584fd6ee5ccb2c1a08325f568f6af5b19f5f872b0439813497457ecc5a",
+      "remote_sha256": "1d0f033686df8278ccdc3d9f6fafa7e22fcce6ee7df53019ea8f9db979dd6f5f"
+    }
+  ]
+}

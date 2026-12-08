@@ -1,0 +1,10 @@
+{
+  "schema": 1,
+  "files": [
+    {
+      "path": "private/artist_photo_storage.php",
+      "source_sha256": "7bd1a17b9ddd30fbccfbe0fd433339b8d0504658a371f62925d09a9af014c687",
+      "remote_sha256": "ABSENT"
+    }
+  ]
+}
