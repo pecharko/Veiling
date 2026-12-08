@@ -1211,18 +1211,22 @@ try {
       && str_contains($myArtistPage,'<small>PROFIEL ONVOLLEDIG</small>')
       && !str_contains($myArtistPage,'<strong>0</strong>'),
     'Global Mijn kunstenaars selector includes status and readiness statistic tiles');
+  db()->exec("INSERT INTO lot_sellers(seller_type,name,artist_name,artist_published)
+    VALUES ('kunstenaar','CI kunstenaar met kavel','CI kunstenaar met kavel',2)");
+  $linkedArtistId=(int)db()->lastInsertId();
   $linkArtistLot=db()->prepare('UPDATE lots SET seller_id=? WHERE id=?');
-  $linkArtistLot->execute([$sellerId,$existingLotId]);
   try {
+    $linkArtistLot->execute([$linkedArtistId,$existingLotId]);
     [$withoutLotsStatus,$withoutLotsPage]=request_page('/admin/kunstenaars.php?source=intern&tile=without_lots');
     claim($withoutLotsStatus===200
       && str_contains($withoutLotsPage,'href="/admin/kunstenaars.php?source=intern&amp;tile=without_lots" aria-current="page"')
       && str_contains($withoutLotsPage,'<small>KUNSTENAARS ZONDER KAVEL</small>')
       && str_contains($withoutLotsPage,'id="seller-row-'.$ownArtistId.'"')
-      && !str_contains($withoutLotsPage,'id="seller-row-'.$sellerId.'"'),
+      && !str_contains($withoutLotsPage,'id="seller-row-'.$linkedArtistId.'"'),
       'Artist without lots tile preserves the source and excludes artists linked to a lot');
   } finally {
     $linkArtistLot->execute([$sellerLinkId,$existingLotId]);
+    db()->prepare('DELETE FROM lot_sellers WHERE id=?')->execute([$linkedArtistId]);
   }
   [$incompleteArtistStatus, $incompleteArtistPage] = request_page('/admin/kunstenaars.php?mine=1&tile=incomplete');
   claim($incompleteArtistStatus===200 && str_contains($incompleteArtistPage,'Eigen Atelier')
