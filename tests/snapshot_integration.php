@@ -82,6 +82,8 @@ $pdo->exec("UPDATE admins SET name='CI Beheerder'");
 $pdo->exec('ALTER TABLE settings ADD COLUMN updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP');
 $pdo->prepare("INSERT INTO lot_sellers (seller_type,name,email,street,house_number,postal_code,municipality,bank_account_name,bank_account_iban,artist_name,artist_url) VALUES ('kunstenaar','Fictieve maker','maker@example.invalid','Teststraat','2','9160','Lokeren','Fictieve maker','BE68539007547034','Demo','https://example.org/')")->execute();
 $sellerId=(int)$pdo->lastInsertId();
+$pdo->prepare('INSERT INTO artist_status_audit (seller_id, previous_status, new_status, changed_by_name, changed_at) VALUES (?, 2, 1, ?, ?)')
+    ->execute([$sellerId, 'CI Beheerder', '2026-11-11 07:40:00']);
 $pdo->prepare("INSERT INTO lots (lot_number,title,description,details,status,sale_location,auction_number) VALUES (?,?,?,?,?,?,?)")
     ->execute([101,'Kunstwerk voor snapshot','Beschrijving','Details','published','veiling',1]);
 $lotId = (int)$pdo->lastInsertId();
@@ -146,13 +148,20 @@ verify(count($snapshot['tables']['lots'])===1 && !isset($snapshot['tables']['adm
       static fn($cat)=>(int)$cat['id']===$categoryId && $cat['name']==='CI Eenmalige categorie'))===1
     && !str_contains(json_encode($snapshot),'ci-admin@example.invalid'),
     'V8 snapshot exports catalog categories and excludes administrator and login records');
-verify($snapshot['format']==='41lokeren-v9-catalog-only' && count(array_filter($snapshot['tables']['lot_sellers'],static fn($s)=>(int)$s['id']===$sellerId && $s['artist_intro']==='Fictieve maker uit Lokeren' && $s['artist_slogan']==='Kunst met karakter' && $s['artist_instagram_url']==='https://www.instagram.com/testmaker/' && (int)$s['artist_published']===1))===1
+verify($snapshot['format']==='41lokeren-v10-catalog-only' && count(array_filter($snapshot['tables']['lot_sellers'],static fn($s)=>(int)$s['id']===$sellerId && $s['artist_intro']==='Fictieve maker uit Lokeren' && $s['artist_slogan']==='Kunst met karakter' && $s['artist_instagram_url']==='https://www.instagram.com/testmaker/' && (int)$s['artist_published']===1))===1
   && count(array_filter($snapshot['tables']['seller_images'],static fn($row)=>(int)$row['seller_id']===$sellerId && $row['image_kind']==='work'))===1
   && (int)$snapshot['tables']['lots'][0]['seller_id']===$sellerId
   && (int)$snapshot['tables']['lots'][0]['seller_percentage']===30
   && (int)$snapshot['tables']['lots'][0]['last_edited_by_admin_id']===1
   && $snapshot['tables']['lots'][0]['last_edited_at']==='2026-11-11 07:30:00',
   'Snapshot v8 stores linked sellers and last lot editor');
+$statusAudit=$snapshot['tables']['artist_status_audit'][0];
+verify((int)$statusAudit['seller_id']===$sellerId
+    && (int)$statusAudit['previous_status']===2
+    && (int)$statusAudit['new_status']===1
+    && $statusAudit['changed_by_name']==='CI Beheerder'
+    && $statusAudit['changed_at']==='2026-11-11 07:40:00',
+    'Snapshot stores latest artist status transition, actor and timestamp');
 verify($snapshot['tables']['lots'][0]['sale_location'] === 'veiling' && (int)$snapshot['tables']['lots'][0]['auction_number'] === 1,
        'Snapshot contains sale location and auction number');
 verify(isset($hashes['uploads/'.$sellerRelative]) && is_file($sellerPhoto),
@@ -229,7 +238,7 @@ assert_throws(fn() => snap_verified($badName), 'checksum', 'Modified database is
 // Verify that checksum-consistent snapshots are rejected before any writes.
 $legacyName='snapshot-20990103-000000-deadbeefdead.zip';
 $legacyPath=snap_path($legacyName);
-foreach (['v7', 'v8 without seller percentage', 'v8 with invalid seller percentage'] as $fixture) {
+foreach (['v7', 'v9', 'missing seller percentage', 'invalid seller percentage', 'invalid artist status transition'] as $fixture) {
     if (!copy(snap_path($name),$legacyPath)) throw new RuntimeException('Cannot create disposable legacy fixture');
     try {
         $legacyZip=new ZipArchive();
@@ -239,7 +248,14 @@ foreach (['v7', 'v8 without seller percentage', 'v8 with invalid seller percenta
         if ($fixture === 'v7') {
             $legacyPayload['format']=$legacyManifest['format']='41lokeren-v7-lot-audit';
             $expectedError='Niet-ondersteund snapshotformaat';
-        } elseif ($fixture === 'v8 without seller percentage') {
+        } elseif ($fixture === 'v9') {
+            $legacyPayload['format']=$legacyManifest['format']='41lokeren-v9-catalog-only';
+            unset($legacyPayload['tables']['artist_status_audit']);
+            $expectedError='Niet-ondersteund snapshotformaat';
+        } elseif ($fixture === 'invalid artist status transition') {
+            $legacyPayload['tables']['artist_status_audit'][0]['new_status']=4;
+            $expectedError='Ongeldige statuswijziging van kunstenaar';
+        } elseif ($fixture === 'missing seller percentage') {
             unset($legacyPayload['tables']['lots'][0]['seller_percentage']);
             $expectedError='Ongeldige kolommen bij lots';
         } else {
@@ -259,11 +275,12 @@ foreach (['v7', 'v8 without seller percentage', 'v8 with invalid seller percenta
         if(!unlink($legacyPath))throw new RuntimeException('Cannot delete disposable legacy fixture');
     }
 }
-verify(snap_verified($name)[0]['format']==='41lokeren-v9-catalog-only',
+verify(snap_verified($name)[0]['format']==='41lokeren-v10-catalog-only',
     'Rejected snapshots do not modify the current v8 snapshot');
 
 
 $pdo->prepare('UPDATE lots SET title=? WHERE id=?')->execute(['Gewijzigde titel', $lotId]);
+$pdo->prepare('DELETE FROM artist_status_audit WHERE seller_id=?')->execute([$sellerId]);
 $pdo->prepare('UPDATE lot_sellers SET artist_published=0 WHERE id=?')->execute([$sellerId]);
 $pdo->exec("UPDATE settings SET title='Veranderde veiling'");
 $pdo->exec("UPDATE admins SET email='changed-ci-admin@example.invalid', name='Live beheerder behouden'");
@@ -320,6 +337,8 @@ verify((int)$pdo->query('SELECT updated_by_admin_id FROM lot_sellers WHERE id='.
   && $pdo->query('SELECT updated_by_name FROM lot_sellers WHERE id='.$sellerId)->fetchColumn()==='CI Beheerder'
   && $pdo->query('SELECT updated_at FROM lot_sellers WHERE id='.$sellerId)->fetchColumn()==='2026-11-11 07:45:00',
   'Snapshot preserves seller audit attribution and timestamp');
+verify($pdo->query('SELECT * FROM artist_status_audit WHERE seller_id='.$sellerId)->fetch(PDO::FETCH_ASSOC)===$statusAudit,
+    'Restore preserves the latest artist status transition');
 verify((int)$pdo->query('SELECT seller_id FROM lots WHERE lot_number=101')->fetchColumn()===$sellerId
     && (int)$pdo->query('SELECT COUNT(*) FROM lot_sellers')->fetchColumn()===1,
     'Restore preserves seller records and lot foreign keys');

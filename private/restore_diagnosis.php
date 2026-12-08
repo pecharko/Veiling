@@ -19,12 +19,13 @@ function recovery_report(string $status, array $fields=[]): array {
 }
 
 /** Deterministic full-table digest: no private row contents in the report. */
-function recovery_table_digest(array $rows): string {
+function recovery_table_digest(array $rows, string $table): string {
+    $identity=$table==='artist_status_audit'?'seller_id':'id';
     $normalized=[];
     foreach($rows as $row){
-        if(!is_array($row)||!array_key_exists('id',$row))
+        if(!is_array($row)||!array_key_exists($identity,$row))
             throw new RuntimeException('Unexpected database row.');
-        $key=(string)$row['id'];
+        $key=(string)$row[$identity];
         if(!preg_match('/^[0-9]+$/D',$key)||isset($normalized[$key]))
             throw new RuntimeException('Duplicate/invalid row identity.');
         ksort($row,SORT_STRING);
@@ -80,7 +81,7 @@ function recovery_compare_database(PDO $pdo,array $target,array $requiredRefusal
             $matches=$table==='artist_submission_refusals'
                 ?recovery_refusals_match(recovery_refusal_index($actual),$target['tables'],
                     $requiredRefusals,$allowAdditionalRefusals)
-                :hash_equals(recovery_table_digest($target['tables'][$table]),recovery_table_digest($actual));
+                :hash_equals(recovery_table_digest($target['tables'][$table],$table),recovery_table_digest($actual,$table));
             if(!$matches){
                 $differences[]=$table;
             }

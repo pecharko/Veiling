@@ -181,6 +181,9 @@ if (!$createdAudit) {
     $pdo->exec(trim((string)$auditSql));
     echo "Seller creator and last-editor tracking added to isolated preview.\n";
 }
+if (!$pdo->query("SHOW TABLES LIKE 'artist_status_audit'")->fetchColumn()) {
+    $pdo->exec(file_get_contents(dirname(__DIR__,2).'/database/migrations/20261208_artist_status_audit.sql'));
+}
 // Audit fields for lots; no historical edit is inferred from created_at/updated_at.
 $lotAuditEditor=(bool)$pdo->query("SHOW COLUMNS FROM lots LIKE 'last_edited_by_admin_id'")->fetch();
 $lotAuditTime=(bool)$pdo->query("SHOW COLUMNS FROM lots LIKE 'last_edited_at'")->fetch();

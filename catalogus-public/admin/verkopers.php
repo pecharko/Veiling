@@ -166,7 +166,7 @@ foreach ($rows as $row) {
 $showRefused=$sellerScreen==='kunstenaar' && $filterStatus==='refused';
 $activeTile = $sellerScreen==='kunstenaar' ? match (true) {
   $showRefused => 'refused',
-  in_array($tileFilter,['incomplete','bank_missing','duplicates'],true) => $tileFilter,
+  in_array($tileFilter,['incomplete','bank_missing','duplicates','without_lots'],true) => $tileFilter,
   $filterReadiness==='no_portrait' => 'no_portrait',
   $filterStatus!=='' => $filterStatus,
   default => 'total',
@@ -174,7 +174,7 @@ $activeTile = $sellerScreen==='kunstenaar' ? match (true) {
 $matchesSource=static fn(array $row):bool => $filterSource==='' || (empty($row['submission_hash'])?'intern':'extern')===$filterSource;
 $stats=[
   'total'=>count($screenRows),
-  'without_lots'=>count(array_filter($screenRows,static fn($row)=>(int)$row['lot_count']===0)),
+  'without_lots'=>count(array_filter($screenRows,static fn($row)=>(int)$row['lot_count']===0 && $matchesSource($row))),
   'with_lots'=>count(array_filter($screenRows,static fn($row)=>(int)$row['lot_count']>0)),
   'published'=>count(array_filter($screenRows,static fn($row)=>(int)$row['artist_published']===1)),
   'new'=>count(array_filter($screenRows,static fn($row)=>(int)$row['artist_published']===2)),
@@ -251,6 +251,7 @@ if ($sellerScreen==='kunstenaar') {
     $tiles=['total'=>['Totaal','◇',[]]] + ($artistOverview ? [
       'no_portrait'=>['Zonder portret','!',['readiness'=>'no_portrait']],
       'incomplete'=>['Profiel onvolledig','!',['tile'=>'incomplete']],
+      'without_lots'=>['Kunstenaars zonder kavel','!',['tile'=>'without_lots']],
       'bank_missing'=>$bankTile,
       'duplicates'=>['Duplicates','!',['tile'=>'duplicates']],
       'new'=>['Nieuw','✦',['status'=>'new']],
@@ -367,8 +368,9 @@ if ($sellerScreen==='kunstenaar') {
               </td>
               <td><div class="seller-row-actions">
                 <?php $canManageArtistStatus=$r['seller_type']==='kunstenaar' && seller_can_publish_artist(effective_admin_role());
-                $canChangeArtistStatus=$canManageArtistStatus && $artistStatus!==ARTIST_REFUSED; ?>
-                <?php if ($canManageArtistStatus && $artistStatus===ARTIST_REFUSED): ?>
+                $canChangeArtistStatus=$canManageArtistStatus && $artistStatus!==ARTIST_REFUSED;
+                $hasLots=(int)$r['lot_count']>0; ?>
+                <?php if ($canManageArtistStatus && $artistStatus===ARTIST_REFUSED && !$hasLots): ?>
                   <form method="post">
                     <?=csrf_field()?>
                     <input type="hidden" name="action" value="artist-publication">
@@ -377,7 +379,7 @@ if ($sellerScreen==='kunstenaar') {
                   </form>
                 <?php endif; ?>
                 <?php if($canChangeArtistStatus): ?>
-                  <form method="post" class="seller-status-form" action="<?=e(url($screenUrl,array_merge(['status'=>$filterStatus,'readiness'=>$filterReadiness,'q'=>$search,'per_page'=>$perPage],array_intersect_key($_GET,array_flip(['pagina_kunstenaar','pagina_particulier','mine','tile','source'])))))?>">
+                  <form method="post" class="seller-status-form" data-artist-published="<?=$artistStatus===1?1:0?>" action="<?=e(url($screenUrl,array_merge(['status'=>$filterStatus,'readiness'=>$filterReadiness,'q'=>$search,'per_page'=>$perPage],array_intersect_key($_GET,array_flip(['pagina_kunstenaar','pagina_particulier','mine','tile','source'])))))?>">
                     <?=csrf_field()?>
                     <input type="hidden" name="action" value="artist-publication">
                     <input type="hidden" name="seller_id" value="<?=(int)$r['id']?>">
@@ -386,7 +388,11 @@ if ($sellerScreen==='kunstenaar') {
                       <?php if($artistStatus===1 && !$safePortrait): ?>
                         <option value="" selected disabled>Gepubliceerd (portret ontbreekt)</option>
                       <?php endif; ?>
-                      <option value="new" <?=$artistStatus===2?'selected':''?>>Nieuw</option>
+                      <?php if (!$hasLots): ?>
+                        <option value="new" <?=$artistStatus===2?'selected':''?>>Nieuw</option>
+                      <?php elseif ($artistStatus===2): ?>
+                        <option value="" selected disabled>Nieuw</option>
+                      <?php endif; ?>
                       <?php if($safePortrait): ?>
                         <option value="published" <?=$artistStatus===1?'selected':''?>>Gepubliceerd</option>
                       <?php endif; ?>
@@ -395,7 +401,7 @@ if ($sellerScreen==='kunstenaar') {
                   </form>
                 <?php endif; ?>
                 <?php if($canEditSeller): ?><a class="dashboard-edit" href="<?=e(url($editorUrl,['id'=>(int)$r['id']]))?>">✎ Bewerken</a><?php endif; ?>
-                <?php if($canChangeArtistStatus && !empty($r['submission_hash'])): ?>
+                <?php if($canChangeArtistStatus && $artistStatus!==1 && !empty($r['submission_hash'])): ?>
                   <?php if ((int)$r['lot_count']>0): ?>
                     <button class="secondary seller-delete" type="button" disabled title="Ontkoppel eerst alle kavels">Weigeren</button>
                   <?php else: ?>
@@ -405,7 +411,7 @@ if ($sellerScreen==='kunstenaar') {
                     </form></details>
                   <?php endif; ?>
                 <?php endif; ?>
-                <?php $canDeleteSeller=$canEditSeller && (
+                <?php $canDeleteSeller=$canEditSeller && ($r['seller_type']!=='kunstenaar' || $artistStatus!==1) && (
                   $r['seller_type']==='kunstenaar' && $artistStatus===ARTIST_REFUSED
                     ? seller_can_delete_refused_artist(effective_admin_role(),$r)
                     : empty($r['submission_hash'])
@@ -433,6 +439,7 @@ if ($sellerScreen==='kunstenaar') {
 </div>
 <script>
 (() => {
+  const unpublishConfirmation=<?=json_encode(ARTIST_UNPUBLISH_CONFIRMATION, JSON_HEX_TAG)?>;
   const statusLabels={new:'Nieuw',published:'Gepubliceerd',unpublished:'Niet gepubliceerd'};
   const statusClasses={new:'is-new',published:'is-published',unpublished:'is-unpublished'};
   const bindStatusForms = () => document.querySelectorAll('form.seller-status-form').forEach(form => {
@@ -448,6 +455,10 @@ if ($sellerScreen==='kunstenaar') {
       event.preventDefault();
       if (select.disabled || select.value===select.dataset.savedValue) return;
       const previous=select.dataset.savedValue;
+      if (form.dataset.artistPublished==='1' && select.value!=='published' && !window.confirm(unpublishConfirmation)) {
+        select.value=previous;
+        return;
+      }
       const payload=new FormData(form);
       select.disabled=true;
       notice.textContent='Publicatiestatus opslaan…';
@@ -467,6 +478,7 @@ if ($sellerScreen==='kunstenaar') {
           throw new Error(data.error || 'Status kon niet worden opgeslagen.');
         }
         select.dataset.savedValue=select.value;
+        form.dataset.artistPublished=data.status==='published'?'1':'0';
         const row=form.closest('tr');
         const badge=row?.querySelector('.seller-publication-status');
         if (badge) {

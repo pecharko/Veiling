@@ -56,9 +56,9 @@ function recovery_mixed_db_view(PDO $pdo, array $safety, array $target): array {
                 $targetMatch = recovery_refusals_match($refusals, $target['tables'],
                     recovery_refusal_index($safety['tables'][$table]));
             } else {
-                $current = recovery_table_digest($rows);
-                $safetyMatch = hash_equals(recovery_table_digest($safety['tables'][$table]), $current);
-                $targetMatch = hash_equals(recovery_table_digest($target['tables'][$table]), $current);
+                $current = recovery_table_digest($rows, $table);
+                $safetyMatch = hash_equals(recovery_table_digest($safety['tables'][$table], $table), $current);
+                $targetMatch = hash_equals(recovery_table_digest($target['tables'][$table], $table), $current);
             }
             $labels[$table] = $safetyMatch && $targetMatch ? 'both' :
                 ($safetyMatch ? 'safety_only' :

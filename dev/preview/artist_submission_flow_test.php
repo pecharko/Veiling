@@ -77,6 +77,8 @@ try {
     };
     expect(request($url)[0]===404 && $profileUnavailable(),'Unpublished photo and profile hidden');
     $byId=array_column(seller_list($pdo),null,'id');
+    $submittedAt=new DateTimeImmutable($byId[$id]['created_at'] ?? '1970-01-01',new DateTimeZone('UTC'));
+    expect(abs(time()-$submittedAt->getTimestamp())<60,'Submission stores its creation time in UTC');
     expect((int)$byId[$id]['duplicate_profile']===1 && (int)$byId[$internalId]['duplicate_profile']===1,'Both duplicates visible');
     expect($byId[$internalId]['creator_role']==='assistant' && $byId[$internalId]['submission_hash']===null,'Internal origin preserved');
     $edit=$byId[$id]; $edit['artist_intro']='Bijgewerkt in beheer';
@@ -90,13 +92,20 @@ try {
         seller_set_artist_publication($pdo,$id,1,'veilingmeester',$actor);
         foreach (['administrator','veilingmeester'] as $role) {
             try { seller_delete($pdo,$id,$role,$actor); throw new RuntimeException('Published external artist deletion accepted'); }
-            catch(InvalidArgumentException $error) { expect(str_contains($error->getMessage(),'alleen worden geweigerd'),'Published external deletion blocked'); }
+            catch(InvalidArgumentException $error) { expect(str_contains($error->getMessage(),'Trek eerst de publicatie in'),'Published external deletion blocked'); }
         }
     } finally { catalog_data_unlock($pdo); }
     expect(request($url)[0]===200 && request('kunstenaar.php?id='.$id)[0]===200,'Published via existing workflow');
     catalog_data_lock($pdo);
     try {
         try { artist_refuse($pdo,$id,'assistant',$actor,false,''); throw new RuntimeException('Assistant refusal accepted'); } catch(InvalidArgumentException) {}
+        $before=glob(sys_get_temp_dir().'/artist-preview-mail/*.eml');
+        foreach (['administrator','veilingmeester'] as $role) {
+            try { artist_refuse($pdo,$id,$role,$actor,true,''); throw new RuntimeException('Published artist refusal accepted'); }
+            catch(InvalidArgumentException $error) { expect(str_contains($error->getMessage(),'Trek eerst de publicatie in'),'Published artist refusal blocked'); }
+        }
+        expect($before===glob(sys_get_temp_dir().'/artist-preview-mail/*.eml') && request($url)[0]===200,'Blocked refusal sends no mail and keeps the published photo available');
+        seller_set_artist_publication($pdo,$id,0,'veilingmeester',$actor);
         $pdo->prepare("INSERT INTO lots (lot_number,title,description,details,seller_id) VALUES (?,'Weigeringstest','','',?)")->execute([random_int(1000000,2000000000),$id]);
         $linkedLotId=(int)$pdo->lastInsertId();
         try { artist_refuse($pdo,$id,'administrator',$actor,false,''); throw new RuntimeException('Linked artist refusal accepted'); }

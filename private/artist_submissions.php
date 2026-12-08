@@ -69,7 +69,7 @@ function artist_submission_save(PDO $pdo, array $input, array $photos): int {
         $data['submission_hash']=$hash;
         $data['artist_published']=2;
         $keys=array_keys($data);
-        $insert=$pdo->prepare('INSERT INTO lot_sellers ('.implode(',',$keys).') VALUES ('.implode(',',array_fill(0,count($keys),'?')).')');
+        $insert=$pdo->prepare('INSERT INTO lot_sellers ('.implode(',',$keys).',created_at) VALUES ('.implode(',',array_fill(0,count($keys),'?')).',UTC_TIMESTAMP())');
         $insert->execute(array_values($data));
         $id=(int)$pdo->lastInsertId();
         $image=$pdo->prepare('INSERT INTO seller_images (seller_id,image_kind,slot,path,submission_webp) VALUES (?,?,?,?,?)');
@@ -104,13 +104,16 @@ function artist_refuse(PDO $pdo, int $id, string $role, int $actorId, bool $noti
         $row=$select->fetch();
         if (!$row) throw new InvalidArgumentException('Kunstenaar niet gevonden.');
         if (empty($row['submission_hash'])) throw new InvalidArgumentException('Alleen externe kunstenaarsinzendingen kunnen worden geweigerd.');
+        if ((int)$row['artist_published']===1) throw new InvalidArgumentException('Trek eerst de publicatie in om deze kunstenaar te weigeren.');
         if ((int)$row['artist_published']===ARTIST_REFUSED) throw new InvalidArgumentException('Deze kunstenaar is al geweigerd.');
         if (seller_has_lots($pdo,$id)) throw new InvalidArgumentException('Deze kunstenaar is gekoppeld aan een kavel. Ontkoppel eerst alle kavels.');
         $message=trim($message);
         if ($notify && mb_strlen($message)>2000) throw new InvalidArgumentException('De e-mail mag maximaal 2.000 tekens bevatten.');
         $pdo->prepare('INSERT INTO artist_submission_refusals (submission_hash) VALUES (?)')->execute([$row['submission_hash']]);
         $update=$pdo->prepare('UPDATE lot_sellers SET artist_published=?,updated_by_admin_id=?,updated_by_name=?,updated_at=UTC_TIMESTAMP() WHERE id=?');
-        $update->execute([ARTIST_REFUSED,$actorId,seller_actor_name($pdo,$actorId),$id]);
+        $actorName=seller_actor_name($pdo,$actorId);
+        $update->execute([ARTIST_REFUSED,$actorId,$actorName,$id]);
+        seller_record_artist_status_change($pdo,$id,(int)$row['artist_published'],ARTIST_REFUSED,$actorName);
         $pdo->prepare('DELETE FROM artist_publication_mail_queue WHERE seller_id=?')->execute([$id]);
         $pdo->commit();
     } catch (Throwable $error) {

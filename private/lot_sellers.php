@@ -7,6 +7,7 @@ require_once __DIR__ . '/seller_audit.php';
 require_once __DIR__ . '/photo_delete_safety.php';
 
 const ARTIST_REFUSED = 3;
+const ARTIST_UNPUBLISH_CONFIRMATION = 'Wil je de publicatie intrekken? Deze kunstenaar is dan niet meer zichtbaar in het publieke kunstenaarsoverzicht.';
 const ARTIST_STATUS_LABELS = [0=>'Niet gepubliceerd',1=>'Gepubliceerd',2=>'Nieuw',ARTIST_REFUSED=>'Geweigerd'];
 
 /** Seller records contain personal and banking information: never use on public pages. */
@@ -51,6 +52,9 @@ function seller_set_artist_publication(PDO $pdo,int $sellerId,int $status,string
     $isRefused=(int)$seller['artist_published']===ARTIST_REFUSED;
     if ($reactivate && !$isRefused) throw new InvalidArgumentException('Deze kunstenaar is niet geweigerd.');
     if (!$reactivate && $isRefused) throw new InvalidArgumentException('Deze kunstenaar is al geweigerd.');
+    if ($status===2 && (int)$seller['artist_published']!==2 && seller_has_lots($pdo,$sellerId)) {
+      throw new InvalidArgumentException('Ontkoppel eerst alle kavels om deze kunstenaar op Nieuw te zetten.');
+    }
     if ($reactivate && !empty($seller['submission_hash'])) {
       $pdo->prepare('DELETE FROM artist_submission_refusals WHERE submission_hash=?')->execute([$seller['submission_hash']]);
     }
@@ -67,6 +71,7 @@ function seller_set_artist_publication(PDO $pdo,int $sellerId,int $status,string
       $name=seller_actor_name($pdo,$actorId);
       $update=$pdo->prepare('UPDATE lot_sellers SET artist_published=?,updated_by_admin_id=?,updated_by_name=?,updated_at=UTC_TIMESTAMP() WHERE id=?');
       $update->execute([$status,$actorId,$name,$sellerId]);
+      seller_record_artist_status_change($pdo,$sellerId,(int)$seller['artist_published'],$status,$name);
       if ($status===1) {
         $pdo->prepare('INSERT INTO artist_publication_mail_queue (seller_id) VALUES (?)')->execute([$sellerId]);
       } else {
@@ -453,9 +458,8 @@ function seller_delete(PDO $pdo, int $id, string $role, int $actorId): void {
     $record=$stmt->fetch(PDO::FETCH_ASSOC);
     if (!$record) throw new InvalidArgumentException('Verkoper niet gevonden.');
     if (!seller_can_edit($role,$actorId,$record)) throw new InvalidArgumentException('Geen bewerkingsrechten voor deze verkoper.');
-    if ($record['seller_type']==='kunstenaar' && (int)$record['artist_published']===1
-        && !seller_can_publish_artist($role)) {
-      throw new InvalidArgumentException('Enkel veilingmeester of administrator kan een gepubliceerde kunstenaar verwijderen.');
+    if ($record['seller_type']==='kunstenaar' && (int)$record['artist_published']===1) {
+      throw new InvalidArgumentException('Trek eerst de publicatie in om deze kunstenaar te verwijderen.');
     }
     $refusedArtist=$record['seller_type']==='kunstenaar' && (int)$record['artist_published']===ARTIST_REFUSED;
     if ($refusedArtist && !seller_can_delete_refused_artist($role,$record)) {

@@ -1211,6 +1211,23 @@ try {
       && str_contains($myArtistPage,'<small>PROFIEL ONVOLLEDIG</small>')
       && !str_contains($myArtistPage,'<strong>0</strong>'),
     'Global Mijn kunstenaars selector includes status and readiness statistic tiles');
+  db()->exec("INSERT INTO lot_sellers(seller_type,name,artist_name,artist_published)
+    VALUES ('kunstenaar','CI kunstenaar met kavel','CI kunstenaar met kavel',2)");
+  $linkedArtistId=(int)db()->lastInsertId();
+  $linkArtistLot=db()->prepare('UPDATE lots SET seller_id=? WHERE id=?');
+  try {
+    $linkArtistLot->execute([$linkedArtistId,$existingLotId]);
+    [$withoutLotsStatus,$withoutLotsPage]=request_page('/admin/kunstenaars.php?source=intern&tile=without_lots');
+    claim($withoutLotsStatus===200
+      && str_contains($withoutLotsPage,'href="/admin/kunstenaars.php?source=intern&amp;tile=without_lots" aria-current="page"')
+      && str_contains($withoutLotsPage,'<small>KUNSTENAARS ZONDER KAVEL</small>')
+      && str_contains($withoutLotsPage,'id="seller-row-'.$ownArtistId.'"')
+      && !str_contains($withoutLotsPage,'id="seller-row-'.$linkedArtistId.'"'),
+      'Artist without lots tile preserves the source and excludes artists linked to a lot');
+  } finally {
+    $linkArtistLot->execute([$sellerLinkId,$existingLotId]);
+    db()->prepare('DELETE FROM lot_sellers WHERE id=?')->execute([$linkedArtistId]);
+  }
   [$incompleteArtistStatus, $incompleteArtistPage] = request_page('/admin/kunstenaars.php?mine=1&tile=incomplete');
   claim($incompleteArtistStatus===200 && str_contains($incompleteArtistPage,'Eigen Atelier')
       && str_contains($incompleteArtistPage,'name="mine" value="1"')
@@ -1242,6 +1259,59 @@ try {
   claim($adminPublishStatus===303
     && (int)db()->query('SELECT artist_published FROM lot_sellers WHERE id='.$ownArtistId)->fetchColumn()===1,
     'Administrator publishes artist');
+  $auditQuery=db()->prepare('SELECT previous_status,new_status,changed_by_name,changed_at FROM artist_status_audit WHERE seller_id=?');
+  $auditQuery->execute([$ownArtistId]);
+  $publicationAudit=$auditQuery->fetch(PDO::FETCH_ASSOC);
+  claim((int)$publicationAudit['previous_status']===2 && (int)$publicationAudit['new_status']===1
+    && $publicationAudit['changed_by_name']===$assistantSeller['created_by_name'] && $publicationAudit['changed_at']!==null,
+    'Publication records the actual previous status, new status, actor and timestamp');
+  db()->prepare("UPDATE lot_sellers SET updated_by_name='CI later edit' WHERE id=?")->execute([$ownArtistId]);
+  [$auditPageStatus,$auditPage]=request_page('/admin/kunstenaar-bewerken.php?id='.$ownArtistId);
+  claim($auditPageStatus===200
+    && str_contains($auditPage,'van Nieuw naar Gepubliceerd')
+    && strpos($auditPage,'Laatste statuswijziging:')<strpos($auditPage,'Laatste wijziging:')
+    && str_contains($auditPage,'CI later edit')
+    && !str_contains($auditPage,'class="admin-footer"')
+    && str_contains($auditPage,'id="admin-session-warning"'),
+    'Artist editor shows the status audit above the last edit and retains session warnings without the footer');
+  $auditQuery->execute([$ownArtistId]);
+  claim($publicationAudit===$auditQuery->fetch(PDO::FETCH_ASSOC),'Later profile audit does not replace the status audit');
+  $linkArtistLot->execute([$ownArtistId,$existingLotId]);
+  try {
+    $publishedList='/admin/kunstenaars.php?status=published';
+    [$listStatus,$listPage]=request_page($publishedList);
+    $artistRow=preg_match('~<tr id="seller-row-'.$ownArtistId.'">(.*?)</tr>~s',$listPage,$match) ? $match[1] : '';
+    $editorUrl='/admin/kunstenaar-bewerken.php?id='.$ownArtistId;
+    [$editorStatus,$editorPage]=request_page($editorUrl);
+    claim($listStatus===200 && $artistRow!=='' && !str_contains($artistRow,'value="new"')
+      && $editorStatus===200 && !str_contains($editorPage,'<option value="new"'),
+      'Linked artist has no selectable New status on overview or edit page');
+    foreach ([$publishedList,$editorUrl] as $route) {
+      [$status,$body]=request_page($route,[
+        'csrf'=>token($editorPage),'action'=>'artist-publication',
+        'seller_id'=>(string)$ownArtistId,'artist_status'=>'new'
+      ]);
+      claim($status===200 && str_contains($body,'Ontkoppel eerst alle kavels om deze kunstenaar op Nieuw te zetten.')
+        && (int)db()->query('SELECT artist_published FROM lot_sellers WHERE id='.$ownArtistId)->fetchColumn()===1,
+        'Direct New status request preserves the status of an artist with a lot on '.$route);
+    }
+  } finally {
+    $linkArtistLot->execute([$sellerLinkId,$existingLotId]);
+  }
+  foreach (['administrator','veilingmeester'] as $publicationRole) {
+    db()->prepare('UPDATE admins SET role=? WHERE id=?')->execute([$publicationRole,$actor]);
+    [$publishedListStatus,$publishedListPage]=request_page('/admin/kunstenaars.php?status=published');
+    claim($publishedListStatus===200 && str_contains($publishedListPage,'Eigen Atelier')
+      && !str_contains($publishedListPage,'class="seller-delete-form"'),
+      $publicationRole.' sees no delete action for the published internal artist');
+    [$deletePublishedStatus,$deletePublishedPage]=request_page('/admin/kunstenaars.php?status=published',[
+      'csrf'=>token($publishedListPage),'action'=>'delete','seller_id'=>(string)$ownArtistId
+    ]);
+    claim($deletePublishedStatus===200 && str_contains($deletePublishedPage,'Trek eerst de publicatie in')
+      && (int)db()->query('SELECT artist_published FROM lot_sellers WHERE id='.$ownArtistId)->fetchColumn()===1
+      && (int)db()->query('SELECT COUNT(*) FROM seller_images WHERE seller_id='.$ownArtistId)->fetchColumn()===1,
+      $publicationRole.' cannot delete the published internal artist or portrait via POST');
+  }
   db()->prepare("UPDATE admins SET role='assistant' WHERE id=?")->execute([$actor]);
   [$lockedArtistStatus]=request_page('/admin/kunstenaar-bewerken.php?id='.$ownArtistId);
   claim($lockedArtistStatus===403, 'Assistant cannot open own published artist editor');
@@ -1302,8 +1372,25 @@ try {
   $insertPhoto=db()->prepare('INSERT INTO seller_images (seller_id,image_kind,slot,path,submission_webp) VALUES (?,?,1,?,?)');
   $insertPhoto->execute([$refusedArtistId,'work',$workPath,null]);
   $insertPhoto->execute([$refusedArtistId,'portrait',$privateRef,base64_encode($privateBytes)]);
-  [$refuseStatus]=request_page($artistList,array_replace($deleteArtist,['action'=>'refuse']));
-  claim($refuseStatus===303, 'Veilingmeester can refuse the external artist');
+  $refuseArtist=array_replace($deleteArtist,['action'=>'refuse']);
+  $changeArtistStatus=db()->prepare('UPDATE lot_sellers SET artist_published=? WHERE id=?');
+  $changeArtistStatus->execute([1,$refusedArtistId]);
+  $publishedArtistList='/admin/kunstenaars.php?status=published';
+  foreach ([$publishedArtistList,$refusedEditor] as $route) {
+    [$viewStatus,$viewPage]=request_page($route);
+    claim($viewStatus===200 && !str_contains($viewPage,'class="artist-refusal"'),
+      'Published artist has no refusal action on '.$route);
+    [$postStatus,$postPage]=request_page($route,$refuseArtist);
+    claim($postStatus===200 && str_contains($postPage,'Trek eerst de publicatie in')
+      && (int)db()->query('SELECT artist_published FROM lot_sellers WHERE id='.$refusedArtistId)->fetchColumn()===1,
+      'Direct refusal POST keeps the artist published on '.$route);
+  }
+  $changeArtistStatus->execute([0,$refusedArtistId]);
+  [$refuseStatus]=request_page($artistList,$refuseArtist);
+  $auditQuery->execute([$refusedArtistId]);
+  $refusalAudit=$auditQuery->fetch(PDO::FETCH_ASSOC);
+  claim($refuseStatus===303 && (int)$refusalAudit['previous_status']===0 && (int)$refusalAudit['new_status']===3,
+    'Veilingmeester refusal records the transition from unpublished to refused');
 
   foreach (['veilingmeester','assistant'] as $limitedRole) {
     db()->prepare('UPDATE admins SET role=? WHERE id=?')->execute([$limitedRole,$actor]);
@@ -1319,7 +1406,8 @@ try {
   [$listStatus,$listPage]=request_page($artistList);
   [$editStatus,$editPage]=request_page($refusedEditor);
   claim($listStatus===200 && str_contains($listPage,'class="seller-delete-form"')
-    && $editStatus===200 && str_contains($editPage,'Kunstenaar en foto’s verwijderen'),
+    && $editStatus===200 && str_contains($editPage,'Kunstenaar en foto’s verwijderen')
+    && str_contains($editPage,'Indieningsdatum niet opgeslagen'),
     'Administrator sees the refused artist delete action in the list and the editor');
   [$invalidCsrf]=request_page($artistList,array_replace($deleteArtist,['csrf'=>'invalid']));
   claim($invalidCsrf===403,'Refused artist deletion requires a valid CSRF token');

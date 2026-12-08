@@ -211,6 +211,7 @@ $pdo->exec(trim((string)$auditSql));
 if (!$pdo->query("SHOW COLUMNS FROM lot_sellers LIKE 'created_by_admin_id'")->fetch()
     || !$pdo->query("SHOW COLUMNS FROM lot_sellers LIKE 'updated_at'")->fetch())
   throw new RuntimeException('Seller author audit columns missing');
+$pdo->exec(file_get_contents($dir.'/database/migrations/20261208_artist_status_audit.sql'));
 // Exercise legacy artist constraint before the agreed destructive seller-dedup migration.
 $artistColumns = $pdo->query("SHOW COLUMNS FROM lots WHERE Field IN ('artist_name', 'artist_url')")->fetchAll();
 if (count($artistColumns) !== 2) throw new RuntimeException('Artist migration did not add both fields.');

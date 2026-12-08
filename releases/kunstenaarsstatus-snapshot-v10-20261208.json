@@ -1,0 +1,50 @@
+{
+  "schema": 1,
+  "files": [
+    {
+      "path": "private/seller_audit.php",
+      "source_sha256": "c39be47fb4e707596f03f920b5bc1db78478aa505566ea0fd2a0eb9bca99b00c",
+      "remote_sha256": "6d992d3a215158fa8b8caad4f4f5fccd0f6b86d1518612c8b8fef9fed46e373e"
+    },
+    {
+      "path": "private/lot_sellers.php",
+      "source_sha256": "a771f12dcabdf8c5e07eb563652926567bf249c6846265ccc20df82c63ceab80",
+      "remote_sha256": "0c0ff9f9b24ea2a64766a810bc453123f0b939aeed9e680ae060ca7faad246af"
+    },
+    {
+      "path": "private/artist_submissions.php",
+      "source_sha256": "3dc2f5acd3d487232fd46ea2a8b569a72fbed8b5010399bc212c17db17621db8",
+      "remote_sha256": "1051b3459a058f44457cce0c1e11f8a8c88d69b719fac6f036ebf3926b2bf8d7"
+    },
+    {
+      "path": "private/bootstrap.php",
+      "source_sha256": "4fb3c974d4e231c6fbcc3b03fda53914def37b62d593e0070bede8306ce16079",
+      "remote_sha256": "fd9b337636c3735f766ad519b18f61a5f853b9683e833c2bb78e70aad522030e"
+    },
+    {
+      "path": "private/restore_diagnosis.php",
+      "source_sha256": "5bf42f5f1a90e0f0b80b15ac8d25d7de0471c32b5b8ae2c3164b4a7fa179d501",
+      "remote_sha256": "da4bf9833fdc0e2950b5901ef29c0b71e2aa61054e45ae61aafa938717fafdc4"
+    },
+    {
+      "path": "private/restore_mixed_diagnosis.php",
+      "source_sha256": "0e7aac40c5f4b13e71da745010b421af4fbe7c764880828caddab3f8bd509129",
+      "remote_sha256": "f1bc7b4de26f19834b8d1fe0b6163ecbe5a8b8c02c4d6f166d0c08b8c48571e1"
+    },
+    {
+      "path": "catalogus-public/admin/backup.php",
+      "source_sha256": "0f9a00403953a639a5b963b89f87e4614e192e431aedbb96de1cad754980d3e9",
+      "remote_sha256": "0b0c32f65026f2ba584eb1bb1a2df9f1c181332ba559a488f979df487b7a4704"
+    },
+    {
+      "path": "catalogus-public/admin/verkoper.php",
+      "source_sha256": "ed20a166677aaa01fcc2ad3b1eae897b99ce1bad22773697c9d2a1307ca6ff9a",
+      "remote_sha256": "849d328ccc291dacc434d32b942eaa11e0d1e7b86943b3aa738243ea8ded78bf"
+    },
+    {
+      "path": "catalogus-public/admin/verkopers.php",
+      "source_sha256": "cbab1c0cece32ae9593653c9fc470829d6a182da96b3df8b8a29c40cc8764db3",
+      "remote_sha256": "59098c6d08f03096fd8cd2e75acd2821476c6bf455963cc981e754fb58fa4f1f"
+    }
+  ]
+}
