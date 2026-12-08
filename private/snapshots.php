@@ -3,6 +3,8 @@ declare(strict_types=1);
 /** 41 Lokeren snapshot engine; lives outside the public document root. */
 require_once __DIR__ . '/catalog_mutex.php';
 require_once __DIR__ . '/restore_journal.php';
+require_once __DIR__ . '/artist_photo_storage.php';
+const SNAP_FORMAT = '41lokeren-v12-catalog-only';
 const SNAP_TABLES = ['settings','lot_categories','lot_sellers','artist_status_audit','lots','lot_images','seller_images','artist_submission_refusals'];
 const SNAP_INSERT = [
  'artist_status_audit'=>['seller_id','previous_status','new_status','changed_by_name','changed_at'],
@@ -12,7 +14,7 @@ const SNAP_INSERT = [
  'lot_sellers'=>['id','seller_type','name','email','mobile_number','internal_comment','bank_account_name','bank_account_iban','submission_hash','creator_role','artist_name','artist_url','artist_instagram_url','artist_intro','artist_slogan','artist_published','created_by_admin_id','created_by_name','created_at','updated_by_admin_id','updated_by_name','updated_at'],
  'lots'=>['id','lot_number','title','subtitle','category','description','details','estimate_min','estimate_max','market_price','starting_bid','auction_only','created_by_admin_id','status','sale_location','auction_number','seller_id','seller_percentage','created_at','updated_at','last_edited_by_admin_id','last_edited_at'],
  'lot_images'=>['id','lot_id','path','sort_order','source_name','created_at'],
- 'seller_images'=>['id','seller_id','image_kind','slot','path','submission_webp','created_at'],
+ 'seller_images'=>['id','seller_id','image_kind','slot','path','created_at'],
 ];
 function snap_dir(): string {return __DIR__.'/backups';}
 function snap_uploads(): string {return dirname(__DIR__).'/catalogus-public/uploads';}
@@ -81,28 +83,44 @@ function snap_listing(): array {
  }
  usort($items,fn($a,$b)=>strcmp($b['name'],$a['name']));return $items;
 }
+function snap_public_photo_path(string $path): bool {
+ return preg_match('~^uploads/[0-9]{4}/[0-9]{2}/[a-f0-9]{32}\.(?:webp|jpg|png)$~D',$path)===1
+  || (getenv('LOCAL_PREVIEW_ISOLATED')==='1' && function_exists('cfg')
+   && cfg('setup_key')==='local-preview-only-nonproduction'
+   && preg_match('~^uploads/preview-fixtures/artist-[1-3]-(?:portrait-1|work-[1-3])\.webp$~D',$path)===1);
+}
 function snap_assets(): array {
  $root=snap_uploads(); $result=[]; if(!is_dir($root))return $result;
  $it=new RecursiveIteratorIterator(new RecursiveDirectoryIterator($root,FilesystemIterator::SKIP_DOTS));
  foreach($it as $file){if(!$file->isFile()||$file->isLink())continue;
   $rel=str_replace('\\','/',substr($file->getPathname(),strlen($root)+1));
-  if(!preg_match('~^[0-9]{4}/[0-9]{2}/[a-f0-9]{32}\.(?:webp|jpg|png)$~D',$rel))continue;
+  if(!snap_public_photo_path('uploads/'.$rel))continue;
   $result[$rel]=$file->getPathname();
  }
  ksort($result);return $result;
 }
+function snap_artist_photo_entry(string $path): ?string {
+ return artist_submission_photo_path($path)
+  ? 'artist-photos/'.substr($path, strlen(ARTIST_PRIVATE_PHOTO_PREFIX)).'.webp'
+  : null;
+}
 function snap_require_referenced_photos(array $tables, array $hashes): void {
  $photos=$tables['lot_images'] ?? [];
+ $artistEntries=[];
  foreach ($tables['seller_images'] ?? [] as $image) {
-  if (isset($image['submission_webp'])) {
-   $bytes=base64_decode($image['submission_webp'],true);
-   $info=$bytes===false?false:@getimagesizefromstring($bytes);
-   if (!preg_match('~^kunstenaarsfoto\.php\?ref=[a-f0-9]{32}$~D',(string)$image['path']) || !$info || $info['mime']!=='image/webp') throw new RuntimeException('Ongeldige private kunstenaarsfoto.');
-  } else $photos[]=$image;
+  $entry=snap_artist_photo_entry((string)($image['path']??''));
+  if($entry===null){$photos[]=$image;continue;}
+  if(isset($artistEntries[$entry])||!isset($hashes[$entry]))
+   throw new RuntimeException('Snapshot bevat een ontbrekende of dubbele private kunstenaarsfoto.');
+  $artistEntries[$entry]=true;
+ }
+ foreach($hashes as $entry=>$hash){
+  if(str_starts_with($entry,'artist-photos/')&&!isset($artistEntries[$entry]))
+   throw new RuntimeException('Snapshot bevat een private foto zonder verwijzing.');
  }
  foreach($photos as $image){
   $path=$image['path'] ?? null;
-  if(!is_string($path) || !preg_match('~^uploads/[0-9]{4}/[0-9]{2}/[a-f0-9]{32}\\.(webp|jpg|png)$~D',$path) || !isset($hashes[$path]))
+  if(!is_string($path) || !snap_public_photo_path($path) || !isset($hashes[$path]))
    throw new RuntimeException('Snapshot bevat niet alle kavelfoto’s: ontbrekende of ongeldige fotoverwijzing.');
  }
 }
@@ -123,19 +141,31 @@ function snap_create(PDO $pdo,int $quotaBytes=1073741824): string {
   $pdo->exec('SET TRANSACTION ISOLATION LEVEL REPEATABLE READ');
   $pdo->beginTransaction();
   try{
-   $embedded=(int)$pdo->query('SELECT COALESCE(SUM(OCTET_LENGTH(submission_webp)),0) FROM seller_images')->fetchColumn();
-   if ($embedded>30*1024*1024) throw new RuntimeException('Private kunstenaarsfoto’s overschrijden de snapshotlimiet. Maak een volledige databaseback-up.');
-   $rows=[];foreach(SNAP_TABLES as $table){$rows[$table]=$pdo->query('SELECT * FROM `'.$table.'`')->fetchAll(PDO::FETCH_ASSOC);}
+   $rows=[];
+   foreach(SNAP_TABLES as $table){
+    $columns=$table==='seller_images'?implode(',',SNAP_INSERT[$table]):'*';
+    $rows[$table]=$pdo->query('SELECT '.$columns.' FROM `'.$table.'`')->fetchAll(PDO::FETCH_ASSOC);
+   }
    $pdo->commit();
   }catch(Throwable $e){
    if($pdo->inTransaction())$pdo->rollBack();
    throw $e;
   }
-  $assets=snap_assets(); $bytes=0;foreach($assets as $path)$bytes+=(int)filesize($path);
+  $assets=[];
+  foreach(snap_assets() as $relative=>$file)$assets['uploads/'.$relative]=$file;
+  foreach($rows['seller_images'] as $image){
+   $entry=snap_artist_photo_entry($image['path']);
+   if($entry===null)continue;
+   $file=artist_private_photo_file($image['path']);
+   if($file===null || artist_private_photo_bytes($image['path'])===null)
+    throw new RuntimeException('Private kunstenaarsfoto ontbreekt of is beschadigd.');
+   $assets[$entry]=$file;
+  }
+  $bytes=0;foreach($assets as $path)$bytes+=(int)filesize($path);
   if($bytes>350*1024*1024)throw new RuntimeException('Foto’s groter dan 350 MB. Maak eerst een handmatige kopie of vergroot hostingruimte.');
   $free=@disk_free_space(snap_dir());if(!snap_has_physical_capacity($free,$bytes))throw new RuntimeException('Te weinig vrije ruimte voor een snapshot.');
   // The catalog snapshot never captures visitor statistics, even when geo is installed.
-  $format='41lokeren-v11-catalog-only';
+  $format=SNAP_FORMAT;
   $payload=['format'=>$format,'created_at'=>gmdate('c'),'tables'=>$rows];
   $data=json_encode($payload,JSON_THROW_ON_ERROR|JSON_INVALID_UTF8_SUBSTITUTE);
   if(strlen($data)>30*1024*1024)throw new RuntimeException('Snapshotdatabase te groot.');
@@ -150,10 +180,9 @@ function snap_create(PDO $pdo,int $quotaBytes=1073741824): string {
    $zip->addFromString('database.json',$data);$hashes['database.json']=hash('sha256',$data);
    // addFile may read lazily at close(). Do not trust pre-close hashes:
    // validate the real ZIP bytes below before publishing any new snapshot.
-   foreach($assets as $relative=>$file){
-    $entry='uploads/'.$relative;
+   foreach($assets as $entry=>$file){
     if(!$zip->addFile($file,$entry))
-      throw new RuntimeException('Kon foto niet toevoegen: '.$relative);
+      throw new RuntimeException('Kon foto niet toevoegen: '.$entry);
     $hash=hash_file('sha256',$file);
     if(!is_string($hash))throw new RuntimeException('Kan foto checksum niet bepalen.');
     $hashes[$entry]=$hash;
@@ -182,7 +211,7 @@ function snap_verified_file(string $path): array {
   $m=$zip->getFromName('manifest.json');$d=$zip->getFromName('database.json');
   if($m===false||$d===false||strlen($d)>30*1024*1024)throw new RuntimeException('Ongeldige snapshotinhoud.');
   $manifest=json_decode($m,true,512,JSON_THROW_ON_ERROR);$database=json_decode($d,true,512,JSON_THROW_ON_ERROR);
-  if(($database['format']??null)!=='41lokeren-v11-catalog-only'||($manifest['format']??null)!==$database['format'])throw new RuntimeException('Niet-ondersteund snapshotformaat.');
+  if(($database['format']??null)!==SNAP_FORMAT||($manifest['format']??null)!==$database['format'])throw new RuntimeException('Niet-ondersteund snapshotformaat.');
   if(!isset($database['tables'])||array_keys($database['tables'])!==SNAP_TABLES)throw new RuntimeException('Onvolledige databasetabellen.');
   $hashes=$manifest['sha256']??null;if(!is_array($hashes)||count($hashes)>20000||!isset($hashes['database.json']))throw new RuntimeException('Ongeldige bestandslijst.');
   if(!hash_equals($hashes['database.json'],hash('sha256',$d)))throw new RuntimeException('Database checksum ongeldig.');
@@ -191,7 +220,9 @@ function snap_verified_file(string $path): array {
   $size=0;
   foreach($hashes as $entry=>$hash){
    if($entry==='database.json')continue;
-   if(!is_string($entry)||!preg_match('~^uploads/[0-9]{4}/[0-9]{2}/[a-f0-9]{32}\.(webp|jpg|png)$~D',$entry)||!preg_match('/^[a-f0-9]{64}$/D',(string)$hash))throw new RuntimeException('Ongeldige fotoverwijzing.');
+   if(!is_string($entry)||(!snap_public_photo_path($entry)
+    && !preg_match('~^artist-photos/[a-f0-9]{32}\.webp$~D',$entry))
+    ||!preg_match('/^[a-f0-9]{64}$/D',(string)$hash))throw new RuntimeException('Ongeldige fotoverwijzing.');
    $st=$zip->statName($entry);if(!$st||$st['size']>12*1024*1024)throw new RuntimeException('Ontbrekende of te grote foto.');$size+=(int)$st['size'];
    if($size>350*1024*1024)throw new RuntimeException('Snapshot te groot.');
    // A valid ZIP CRC is not enough: verify every archived photo against the
@@ -211,6 +242,11 @@ function snap_verified_file(string $path): array {
    }finally{fclose($stream);}
    if($read!==(int)$st['size'] || !hash_equals($hash,hash_final($ctx)))
     throw new RuntimeException('Foto checksum ongeldig.');
+   if(str_starts_with($entry,'artist-photos/')){
+    $bytes=$zip->getFromName($entry);
+    if(!is_string($bytes)||!artist_private_photo_valid($bytes))
+     throw new RuntimeException('Ongeldige WebP in de snapshot.');
+   }
   }
   if($zip->numFiles!==count($hashes)+1)throw new RuntimeException('Snapshot bevat onverwachte bestanden.');
   snap_require_referenced_photos($database['tables'],$hashes);
@@ -305,12 +341,24 @@ function snap_restore(PDO $pdo,string $name): void {
   restore_journal_require_clear();
   catalog_data_lock($pdo);$catalogLocked=true;
   [$database,$hashes,$size]=snap_verified($name);
-  if(($database['format']??null)!=='41lokeren-v11-catalog-only')throw new RuntimeException('Oude snapshots worden na deze snapshotwijziging niet ondersteund.');
+  if(($database['format']??null)!==SNAP_FORMAT)throw new RuntimeException('Oude snapshots worden na deze snapshotwijziging niet ondersteund.');
   snap_check_artist_refusals($pdo,$database['tables']);
+  $oldArtistPhotos=$pdo->query('SELECT path FROM seller_images')->fetchAll(PDO::FETCH_COLUMN);
   $stage=dirname(snap_uploads()).'/.restore-'.bin2hex(random_bytes(8));
   if(!mkdir($stage,0700))throw new RuntimeException('Kan tijdelijke fotomap niet maken.');
   $zip=new ZipArchive();if($zip->open(snap_path($name))!==true)throw new RuntimeException('Kan snapshot niet openen.');
-  try{foreach($hashes as $entry=>$hash){if($entry==='database.json')continue;
+  try{
+   // Add immutable private files before changing DB references. A failed
+   // restore can leave unreferenced files, while either DB version stays readable.
+   foreach($database['tables']['seller_images'] as $image){
+    $entry=snap_artist_photo_entry($image['path']);
+    if($entry===null)continue;
+    $bytes=$zip->getFromName($entry, ARTIST_PRIVATE_PHOTO_MAX_BYTES + 1);
+    if(!is_string($bytes)||!hash_equals($hashes[$entry],hash('sha256',$bytes)))
+     throw new RuntimeException('Private foto checksum ongeldig.');
+    artist_private_photo_write($image['path'],$bytes);
+   }
+   foreach($hashes as $entry=>$hash){if(!str_starts_with($entry,'uploads/'))continue;
     $dest=$stage.'/'.substr($entry,strlen('uploads/'));$folder=dirname($dest);if(!is_dir($folder)&&!mkdir($folder,0700,true))throw new RuntimeException('Kan map niet maken.');
     $src=$zip->getStream($entry);$out=fopen($dest,'wb');if(!$src||!$out)throw new RuntimeException('Kon foto niet terugzetten.');
     $ctx=hash_init('sha256');while(!feof($src)){$part=fread($src,1024*1024);if($part===false)throw new RuntimeException('Leesfout in ZIP.');hash_update($ctx,$part);if(fwrite($out,$part)!==strlen($part))throw new RuntimeException('Schrijffout bij foto.');}fclose($out);fclose($src);
@@ -394,6 +442,11 @@ function snap_restore(PDO $pdo,string $name): void {
   // This clears maintenance only after the complete old tree was atomically
   // preserved in private; no recursive deletion is allowed before this point.
   restore_journal_finish();$journal=null;
+  try {
+   foreach($oldArtistPhotos as $path)artist_private_photo_delete($pdo,$path);
+  } catch(Throwable $cleanupError) {
+   error_log('[41Lokeren restore] Private kunstenaarsfoto-opruiming onvolledig.');
+  }
   if($preservedOld!==null){
    try{snap_remove_tree($preservedOld);}
    catch(Throwable $cleanupError){

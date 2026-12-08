@@ -47,7 +47,8 @@ function recovery_mixed_db_view(PDO $pdo, array $safety, array $target): array {
         $fingerprints = [];
         $counts = [];
         foreach (SNAP_TABLES as $table) {
-            $rows = $pdo->query('SELECT * FROM ' . chr(96) . $table . chr(96))
+            $columns=$table==='seller_images'?implode(',',SNAP_INSERT[$table]):'*';
+            $rows = $pdo->query('SELECT '.$columns.' FROM ' . chr(96) . $table . chr(96))
                 ->fetchAll(PDO::FETCH_ASSOC);
             if ($table === 'artist_submission_refusals') {
                 $refusals = recovery_refusal_index($rows);

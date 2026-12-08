@@ -5,7 +5,7 @@ import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
-from scripts.snapshot_v8_review import STATUS_AUDIT_FORMAT as FORMAT, review_source
+from scripts.snapshot_v8_review import PRIVATE_PHOTOS_FORMAT as FORMAT, review_source
 
 SOURCE = ROOT / "private/snapshots.php"
 
@@ -16,11 +16,13 @@ class V8ReviewTests(unittest.TestCase):
         cls.source = SOURCE.read_text(encoding="utf-8")
 
     def test_current_catalog_snapshot(self):
-        review_source(self.source, status_audit=True)
+        review_source(self.source, private_photos=True)
 
     def test_historical_validator_rejects_status_audit_format(self):
         with self.assertRaises(ValueError):
             review_source(self.source)
+        with self.assertRaises(ValueError):
+            review_source(self.source, status_audit=True)
 
     def test_unknown_version_and_missing_table_fail_closed(self):
         for changed in (
@@ -30,15 +32,15 @@ class V8ReviewTests(unittest.TestCase):
             self.source.replace(repr(FORMAT), "'41lokeren-v7-lot-audit'", 1),
         ):
             with self.subTest(version=changed[:25]), self.assertRaises(ValueError):
-                review_source(changed, status_audit=True)
+                review_source(changed, private_photos=True)
 
     def test_authentication_import_and_delete_fail_closed(self):
         for table in ("admins", "login_attempts", "admin_invitations", "admin_password_resets"):
             with self.subTest(table=table):
                 with self.assertRaises(ValueError):
-                    review_source(self.source + "\n '" + table + "'=>['id'],\n", status_audit=True)
+                    review_source(self.source + "\n '" + table + "'=>['id'],\n", private_photos=True)
                 with self.assertRaises(ValueError):
-                    review_source(self.source + "\n DELETE FROM " + table + ";\n", status_audit=True)
+                    review_source(self.source + "\n DELETE FROM " + table + ";\n", private_photos=True)
 
     def test_restore_order_and_checksum_gates_fail_closed(self):
         for marker in (
@@ -48,7 +50,7 @@ class V8ReviewTests(unittest.TestCase):
             "restore_journal_",
         ):
             with self.subTest(marker=marker), self.assertRaises(ValueError):
-                review_source(self.source.replace(marker, "REMOVED"), status_audit=True)
+                review_source(self.source.replace(marker, "REMOVED"), private_photos=True)
 
     def test_historical_deploy_jobs_remain_exclusive_and_fail_closed(self):
         workflows = (

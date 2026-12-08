@@ -21,7 +21,10 @@ if($pdo->query('SELECT DATABASE()')->fetchColumn()!=='auction_test'){
 }
 if(restore_journal_pending())throw new RuntimeException('Pending restore before T-053.');
 $source=(string)file_get_contents($root.'/private/snapshots.php');
-$needle="   foreach(SNAP_TABLES as \$table){";
+$needle=<<<'PHP'
+   foreach(SNAP_TABLES as $table){
+    $columns=SNAP_INSERT[$table];
+PHP;
 if(substr_count($source,$needle)!==1)throw new RuntimeException('Review restore fault point.');
 $inject=<<<'PHP'
    if(getenv('CI_RESTORE_SQL_FAIL')==='yes'){

@@ -267,7 +267,7 @@ PHP;
     original_recovery_assert($last['ready'] &&
         $last['photo_state']==='original_reactivated' &&
         $last['approval_challenge']!==$resume['approval_challenge'],
-        'new operator approval required after second SIGKILL');
+        'new operator approval required after second SIGKILL ('.($last['reason']??$last['photo_state']??'unknown').')');
 
     [$exit,$stdout,$stderr]=original_recovery_cli([
         '--rollback','--safety-snapshot',$safety,'--operator',$operator,

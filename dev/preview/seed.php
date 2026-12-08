@@ -15,6 +15,9 @@ if (cfg('setup_key') !== 'local-preview-only-nonproduction'
 $pdo = db();
 $sellerSchemaAlreadyPresent = (bool)$pdo->query("SHOW COLUMNS FROM lots LIKE 'seller_id'")->fetch();
 // Safe, idempotent schema update for the isolated synthetic Docker database only.
+if (!$pdo->query("SHOW COLUMNS FROM settings LIKE 'updated_at'")->fetch()) {
+    $pdo->exec('ALTER TABLE settings ADD COLUMN updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP');
+}
 if (!$pdo->query("SHOW COLUMNS FROM settings LIKE 'is_site_online'")->fetch()) {
     $pdo->exec("ALTER TABLE settings ADD COLUMN is_site_online TINYINT(1) NOT NULL DEFAULT 1");
 }
@@ -297,7 +300,7 @@ function preview_seed_artist_gallery(PDO $pdo): void {
         foreach (['portrait'=>1,'work'=>3] as $kind=>$slots) {
             for ($slot=1;$slot<=$slots;$slot++) {
                 $findImage->execute([$sellerId,$kind,$slot]);
-                if ($findImage->fetchColumn()) continue;
+                $existingImage=$findImage->fetchColumn();
                 $relative='uploads/preview-fixtures/artist-'.($index+1).'-'.$kind.'-'.$slot.'.webp';
                 $absolute=dirname(__DIR__,2).'/catalogus-public/'.$relative;
                 if (!is_file($absolute)) {
@@ -330,7 +333,7 @@ function preview_seed_artist_gallery(PDO $pdo): void {
                     if (!imagewebp($image,$absolute,82)) { imagedestroy($image); throw new RuntimeException('Preview image generation failed.'); }
                     imagedestroy($image);
                 }
-                $addImage->execute([$sellerId,$kind,$slot,$relative]);
+                if (!$existingImage) $addImage->execute([$sellerId,$kind,$slot,$relative]);
             }
         }
         foreach ($numbers as $n=>$lotNumber) {

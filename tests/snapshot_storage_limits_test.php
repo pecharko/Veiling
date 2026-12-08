@@ -81,10 +81,16 @@ $actualPhotoBytes=0;
 foreach ($assets as $path) $actualPhotoBytes+=(int)filesize($path);
 $tables=[];
 foreach (SNAP_TABLES as $t) {
-    $tables[$t]=$pdo->query('SELECT * FROM '.$t)->fetchAll(PDO::FETCH_ASSOC);
+    $columns=$t==='seller_images'?implode(',',SNAP_INSERT[$t]):'*';
+    $tables[$t]=$pdo->query('SELECT '.$columns.' FROM '.$t)->fetchAll(PDO::FETCH_ASSOC);
+}
+foreach ($tables['seller_images'] as $image) {
+    if (artist_submission_photo_path($image['path'])) {
+        $actualPhotoBytes+=strlen(artist_private_photo_bytes($image['path']));
+    }
 }
 $dbJson=json_encode(
-    ['format'=>'41lokeren-v11-catalog-only','created_at'=>gmdate('c'),'tables'=>$tables],
+    ['format'=>'41lokeren-v12-catalog-only','created_at'=>gmdate('c'),'tables'=>$tables],
     JSON_THROW_ON_ERROR|JSON_INVALID_UTF8_SUBSTITUTE
 );
 $exactRequirement=$margin+$actualPhotoBytes+strlen($dbJson);

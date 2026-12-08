@@ -66,10 +66,14 @@ try {
     expect($history->fetchAll(PDO::FETCH_COLUMN)===['receipt'],'Accepted receipt is in the shared history once');
     $find=$pdo->prepare('SELECT id FROM lot_sellers WHERE submission_hash=?');
     $find->execute([$hash]); $id=(int)$find->fetchColumn();
-    $images=$pdo->prepare('SELECT path,submission_webp FROM seller_images WHERE seller_id=?');
+    $images=$pdo->prepare('SELECT path FROM seller_images WHERE seller_id=?');
     $images->execute([$id]); $rows=$images->fetchAll();
-    expect(count($rows)===4 && getimagesizefromstring(base64_decode($rows[0]['submission_webp']))['mime']==='image/webp','Private WebP storage');
+    expect(count($rows)===4 && count(array_filter($rows,static fn($row)=>artist_private_photo_bytes($row['path'])!==null))===4,'Private WebP storage');
     $url=$rows[0]['path'];
+    $storageName=basename(artist_private_photo_file($url));
+    [, $directBody]=request('private/artist-photos/'.$storageName);
+    expect(is_string($directBody) && !artist_private_photo_valid($directBody),
+        'Private file is not served directly from the public document root');
     $profileUnavailable=static function () use ($id): bool {
         [$status, , $redirect]=request('kunstenaar.php?id='.$id);
         return in_array($status,[302,303],true) && is_string($redirect)
@@ -189,7 +193,7 @@ try {
     } finally { catalog_data_unlock($pdo); }
     $find->execute([$hash]);
     $images->execute([$id]);
-    expect(!$find->fetchColumn() && $images->fetchAll()===[] && request($url)[0]===404,'Administrator deletion removes artist and private photos');
+    expect(!$find->fetchColumn() && $images->fetchAll()===[] && request($url)[0]===404 && artist_private_photo_bytes($url)===null,'Administrator deletion removes artist and private photos');
     [$code,$body]=request('kunstenaarsformulier.php',$payload);
     expect($code===200 && json_decode($body,true)['ok'],'Artist can submit again after deletion');
     $find->execute([$hash]);
@@ -202,8 +206,15 @@ try {
     if ($internalId!==null) $pdo->prepare('DELETE FROM lot_sellers WHERE id=? AND email=?')->execute([$internalId,$email]);
     foreach ([$email,$raceEmail] as $testAddress) {
         $testHash=artist_submission_hash($testAddress);
-        $pdo->prepare('DELETE FROM lot_sellers WHERE submission_hash=?')->execute([$testHash]);
-        $pdo->prepare('DELETE FROM artist_submission_refusals WHERE submission_hash=?')->execute([$testHash]);
+        catalog_data_lock($pdo);
+        try {
+            $paths=$pdo->prepare('SELECT i.path FROM seller_images i JOIN lot_sellers s ON s.id=i.seller_id WHERE s.submission_hash=?');
+            $paths->execute([$testHash]);
+            $testPhotos=$paths->fetchAll(PDO::FETCH_COLUMN);
+            $pdo->prepare('DELETE FROM lot_sellers WHERE submission_hash=?')->execute([$testHash]);
+            $pdo->prepare('DELETE FROM artist_submission_refusals WHERE submission_hash=?')->execute([$testHash]);
+            foreach ($testPhotos as $testPhoto) artist_private_photo_delete($pdo,$testPhoto);
+        } finally { catalog_data_unlock($pdo); }
     }
     foreach (glob(sys_get_temp_dir().'/artist-preview-mail/*.eml') ?: [] as $file) {
         if (str_starts_with(file_get_contents($file),'To: '.$email."\n")) unlink($file);

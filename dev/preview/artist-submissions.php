@@ -9,7 +9,7 @@ if (!$pdo->query("SHOW COLUMNS FROM lot_sellers LIKE 'submission_hash'")->fetch(
     $pdo->exec($sql);
 }
 catalog_lock_for_request($pdo);
-$photo=base64_encode(file_get_contents(dirname(__DIR__,2).'/catalogus-public/assets/voorbeeld-elise-van-acker-portret.webp'));
+$photo=file_get_contents(dirname(__DIR__,2).'/catalogus-public/assets/voorbeeld-elise-van-acker-portret.webp');
 $examples = [
     'nieuw' => ['Linde', null],
     'sara' => ['Sara', null],
@@ -26,8 +26,8 @@ foreach ($examples as $fixture => [$name, $internalStatus]) {
             $artist='Atelier '.$name.' (intern)';
             $pdo->prepare("INSERT INTO lot_sellers (seller_type,name,email,artist_name,artist_published,creator_role,created_by_name)
                 VALUES ('kunstenaar',?,?,?,?, 'assistant','Previewassistent')")->execute([$artist,$email,$artist,$internalStatus]);
-            $pdo->prepare("INSERT INTO seller_images (seller_id,image_kind,slot,path,submission_webp) VALUES (?,'portrait',1,?,?)")
-                ->execute([(int)$pdo->lastInsertId(),'kunstenaarsfoto.php?ref='.bin2hex(random_bytes(16)),$photo]);
+            $pdo->prepare("INSERT INTO seller_images (seller_id,image_kind,slot,path) VALUES (?,'portrait',1,?)")
+                ->execute([(int)$pdo->lastInsertId(),artist_private_photo_store($photo)]);
         }
     }
     try {

@@ -268,7 +268,10 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          if grep -Fq '41lokeren-v11-catalog-only' private/snapshots.php; then
+          if grep -Fq '41lokeren-v12-catalog-only' private/snapshots.php; then
+            python3 -B -m unittest discover -s tests -p snapshot_v8_review_test.py -v
+            python3 -B -m scripts.snapshot_v8_review --private-photos
+          elif grep -Fq '41lokeren-v11-catalog-only' private/snapshots.php; then
             python3 -B -m unittest discover -s tests -p snapshot_v8_review_test.py -v
             python3 -B -m scripts.snapshot_v8_review --status-audit
           elif grep -Fq '41lokeren-v7-lot-audit' private/snapshots.php; then

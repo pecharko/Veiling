@@ -5,6 +5,7 @@ require_once __DIR__ . '/lot_artist.php';
 require_once __DIR__ . '/seller_mobile.php';
 require_once __DIR__ . '/seller_audit.php';
 require_once __DIR__ . '/photo_delete_safety.php';
+require_once __DIR__ . '/artist_photo_storage.php';
 
 const ARTIST_REFUSED = 3;
 const ARTIST_UNPUBLISH_CONFIRMATION = 'Wil je de publicatie intrekken? Deze kunstenaar is dan niet meer zichtbaar in het publieke kunstenaarsoverzicht.';
@@ -19,9 +20,7 @@ function seller_can_publish_artist(string $role): bool {
 /** Only a stored, safe, physically available artist portrait permits publication. */
 function seller_artist_has_portrait_path(string $path): bool {
   if (artist_submission_photo_path($path)) {
-    $check=db()->prepare('SELECT 1 FROM seller_images WHERE path=? AND submission_webp IS NOT NULL');
-    $check->execute([$path]);
-    return (bool)$check->fetchColumn();
+    return artist_private_photo_bytes($path) !== null;
   }
   return preg_match('~^uploads/[0-9]{4}/[0-9]{2}/[a-f0-9]{32}\\.(?:webp|jpg|png)$~D',$path)===1
     && is_file(dirname(__DIR__).'/catalogus-public/'.$path);
@@ -476,7 +475,7 @@ function seller_delete(PDO $pdo, int $id, string $role, int $actorId): void {
     $used=$pdo->prepare('SELECT COUNT(*) FROM lots WHERE seller_id=?');
     $used->execute([$id]);
     if ((int)$used->fetchColumn()>0) throw new InvalidArgumentException('Deze verkoper is gekoppeld aan kavels. Verwijder eerst de koppeling.');
-    $paths=$pdo->prepare('SELECT path,submission_webp FROM seller_images WHERE seller_id=?');
+    $paths=$pdo->prepare('SELECT path FROM seller_images WHERE seller_id=?');
     $paths->execute([$id]);
     $photos=$paths->fetchAll(PDO::FETCH_ASSOC);
     $delete=$pdo->prepare('DELETE FROM lot_sellers WHERE id=?');
@@ -486,9 +485,8 @@ function seller_delete(PDO $pdo, int $id, string $role, int $actorId): void {
     }
     $pdo->commit();
     foreach ($photos as $photo) {
-      if (artist_submission_photo_path($photo['path']) && is_string($photo['submission_webp'])) {
-        $bytes=base64_decode($photo['submission_webp'],true);
-        if ($bytes!==false) catalog_delete_private_overview_webp($bytes);
+      if (artist_submission_photo_path($photo['path'])) {
+        artist_private_photo_delete($pdo, $photo['path']);
       } else {
         catalog_safe_unlink_photo((string)$photo['path'],dirname(__DIR__).'/catalogus-public');
       }

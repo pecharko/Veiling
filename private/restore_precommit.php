@@ -58,6 +58,8 @@ function recovery_precommit_plan(PDO $pdo, string $safetyName, string $operator)
     }
     try {
         try {
+            // Previous recovery steps may have renamed paths in another process.
+            clearstatcache(true);
             $journal = restore_journal_read();
             if ($journal['uploads_existed'] !== true ||
                 !in_array($journal['phase'], ['old_saved', 'photos_active'], true)) {
