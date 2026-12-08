@@ -107,8 +107,13 @@ try {
  if((int)$remaining->fetchColumn()!==0)throw new RuntimeException('Old image DB row survived target DB commit.');
  foreach($targetHashes as $archivePath=>$sha){
   if($archivePath==='database.json')continue;
-  $rel=substr($archivePath,strlen('uploads/'));
-  if(!is_file($uploads.'/'.$rel)||hash_file('sha256',$uploads.'/'.$rel)!==$sha){
+  if (str_starts_with($archivePath,'artist-photos/')) {
+   $ref=ARTIST_PRIVATE_PHOTO_PREFIX.basename($archivePath,'.webp');
+   $file=artist_private_photo_file($ref);
+  } else {
+   $file=$uploads.'/'.substr($archivePath,strlen('uploads/'));
+  }
+  if($file===null || !is_file($file) || hash_file('sha256',$file)!==$sha){
    throw new RuntimeException('Activated snapshot photo did not match archive hash.');
   }
  }

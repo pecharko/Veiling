@@ -57,8 +57,8 @@ $zipOriginal = null;
 try {
     $safety = snap_create($pdo);
     [$originalDb, $originalHashes] = snap_verified($safety);
-    $originalPhotos = $originalHashes;
-    unset($originalPhotos['database.json']);
+    $originalPhotos = array_filter($originalHashes,
+        static fn($path)=>str_starts_with($path,'uploads/'),ARRAY_FILTER_USE_KEY);
     if (!$originalPhotos) throw new RuntimeException('CI baseline photo missing.');
     // Seller galleries add more referenced photos; preserve the COMPLETE safety
     // photo tree, not just the first lot image, for forensic comparisons.

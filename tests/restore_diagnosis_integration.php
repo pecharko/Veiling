@@ -91,7 +91,7 @@ try{
         ->execute([$beforeTitle,$beforeUpdated]);$beforeTitle=null;
 
     [$data,$hashes]=snap_verified($name);
-    $photos=$hashes;unset($photos['database.json']);
+    $photos=array_filter($hashes,static fn($path)=>str_starts_with($path,'uploads/'),ARRAY_FILTER_USE_KEY);
     if(!$photos)throw new RuntimeException('CI fixture must include a photo.');
     $relative=substr(array_key_first($photos),strlen('uploads/'));
     $photoPath=snap_uploads().'/'.$relative;
