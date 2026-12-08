@@ -71,6 +71,7 @@ function seller_set_artist_publication(PDO $pdo,int $sellerId,int $status,string
       $name=seller_actor_name($pdo,$actorId);
       $update=$pdo->prepare('UPDATE lot_sellers SET artist_published=?,updated_by_admin_id=?,updated_by_name=?,updated_at=UTC_TIMESTAMP() WHERE id=?');
       $update->execute([$status,$actorId,$name,$sellerId]);
+      seller_record_artist_status_change($pdo,$sellerId,(int)$seller['artist_published'],$status,$name);
       if ($status===1) {
         $pdo->prepare('INSERT INTO artist_publication_mail_queue (seller_id) VALUES (?)')->execute([$sellerId]);
       } else {

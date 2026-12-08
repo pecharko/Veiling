@@ -1,4 +1,4 @@
-"""Offline, fail-closed review of the v9 catalog-only snapshot contract.
+"""Offline, fail-closed review of the v10 catalog-only snapshot contract.
 
 PR validation ONLY. This module does not provide a deployment controller,
 authorization, release manifest, GitHub API client, or OVH/SFTP connection.
@@ -9,24 +9,24 @@ import re
 import sys
 
 TARGET = "private/snapshots.php"
-FORMAT = "41lokeren-v9-catalog-only"
-TABLES = ("settings", "lot_categories", "lot_sellers", "lots", "lot_images", "seller_images", "artist_submission_refusals")
+FORMAT = "41lokeren-v10-catalog-only"
+TABLES = ("settings", "lot_categories", "lot_sellers", "artist_status_audit", "lots", "lot_images", "seller_images", "artist_submission_refusals")
 FORBIDDEN = ("admins", "login_attempts", "admin_invitations", "admin_password_resets")
 
 
 def review_source(source: str) -> None:
     if not source or len(source) > 500_000:
-        raise ValueError("Missing or oversized v9 snapshot source")
+        raise ValueError("Missing or oversized v10 snapshot source")
     expected = "const SNAP_TABLES = [" + ",".join(repr(table) for table in TABLES) + "];"
     if source.count(expected) != 1:
-        raise ValueError("Unexpected v9 snapshot table scope")
+        raise ValueError("Unexpected v10 snapshot table scope")
     if source.count("'" + FORMAT + "'") != 3:
-        raise ValueError("Unexpected v9 format declaration or verification")
-    if re.search(r"41lokeren-v(?!9-catalog-only)[0-9]+-", source):
-        raise ValueError("Legacy format may not be accepted in v9 restore")
+        raise ValueError("Unexpected v10 format declaration or verification")
+    if re.search(r"41lokeren-v(?!10-catalog-only)[0-9]+-", source):
+        raise ValueError("Legacy format may not be accepted in v10 restore")
     for table in TABLES:
         if not re.search(r"(?m)^\s*'" + re.escape(table) + r"'\s*=>\s*\[", source):
-            raise ValueError("Missing v9 insert column contract: " + table)
+            raise ValueError("Missing v10 insert column contract: " + table)
     for table in FORBIDDEN:
         if re.search(r"(?m)^\s*'" + re.escape(table) + r"'\s*=>\s*\[", source):
             raise ValueError("Authentication table included in catalog snapshot: " + table)
@@ -43,15 +43,15 @@ def review_source(source: str) -> None:
         "restore_journal_",
     ):
         if marker not in source:
-            raise ValueError("Missing v9 restore safety condition: " + marker)
+            raise ValueError("Missing v10 restore safety condition: " + marker)
 
 
 def main() -> None:
     path = Path(TARGET)
     if not path.is_file() or path.is_symlink():
-        raise SystemExit("Missing or unsafe protected v9 source")
+        raise SystemExit("Missing or unsafe protected v10 source")
     review_source(path.read_text(encoding="utf-8"))
-    print("PASS: offline v9 snapshot contract; PR-only, no release authority")
+    print("PASS: offline v10 snapshot contract; PR-only, no release authority")
 
 
 if __name__ == "__main__":

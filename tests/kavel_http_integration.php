@@ -1259,6 +1259,23 @@ try {
   claim($adminPublishStatus===303
     && (int)db()->query('SELECT artist_published FROM lot_sellers WHERE id='.$ownArtistId)->fetchColumn()===1,
     'Administrator publishes artist');
+  $auditQuery=db()->prepare('SELECT previous_status,new_status,changed_by_name,changed_at FROM artist_status_audit WHERE seller_id=?');
+  $auditQuery->execute([$ownArtistId]);
+  $publicationAudit=$auditQuery->fetch(PDO::FETCH_ASSOC);
+  claim((int)$publicationAudit['previous_status']===2 && (int)$publicationAudit['new_status']===1
+    && $publicationAudit['changed_by_name']===$assistantSeller['created_by_name'] && $publicationAudit['changed_at']!==null,
+    'Publication records the actual previous status, new status, actor and timestamp');
+  db()->prepare("UPDATE lot_sellers SET updated_by_name='CI later edit' WHERE id=?")->execute([$ownArtistId]);
+  [$auditPageStatus,$auditPage]=request_page('/admin/kunstenaar-bewerken.php?id='.$ownArtistId);
+  claim($auditPageStatus===200
+    && str_contains($auditPage,'van Nieuw naar Gepubliceerd')
+    && strpos($auditPage,'Laatste statuswijziging:')<strpos($auditPage,'Laatste wijziging:')
+    && str_contains($auditPage,'CI later edit')
+    && !str_contains($auditPage,'class="admin-footer"')
+    && str_contains($auditPage,'id="admin-session-warning"'),
+    'Artist editor shows the status audit above the last edit and retains session warnings without the footer');
+  $auditQuery->execute([$ownArtistId]);
+  claim($publicationAudit===$auditQuery->fetch(PDO::FETCH_ASSOC),'Later profile audit does not replace the status audit');
   $linkArtistLot->execute([$ownArtistId,$existingLotId]);
   try {
     $publishedList='/admin/kunstenaars.php?status=published';
@@ -1370,7 +1387,10 @@ try {
   }
   $changeArtistStatus->execute([0,$refusedArtistId]);
   [$refuseStatus]=request_page($artistList,$refuseArtist);
-  claim($refuseStatus===303, 'Veilingmeester can refuse the external artist');
+  $auditQuery->execute([$refusedArtistId]);
+  $refusalAudit=$auditQuery->fetch(PDO::FETCH_ASSOC);
+  claim($refuseStatus===303 && (int)$refusalAudit['previous_status']===0 && (int)$refusalAudit['new_status']===3,
+    'Veilingmeester refusal records the transition from unpublished to refused');
 
   foreach (['veilingmeester','assistant'] as $limitedRole) {
     db()->prepare('UPDATE admins SET role=? WHERE id=?')->execute([$limitedRole,$actor]);

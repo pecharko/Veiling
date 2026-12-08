@@ -10,7 +10,7 @@ $checks=[
   'additive migration defaults to unpublished'=>str_contains($read('database/migrations/20261114_artist_publication.sql'), 'artist_published TINYINT(1) NOT NULL DEFAULT 0'),
   'publisher role whitelist'=>str_contains($read('private/lot_sellers.php'), "in_array(\$role,['administrator','veilingmeester'],true)"),
   'published artist edit disabled for assistants'=>str_contains($read('private/lot_sellers.php'), "if ((\$seller['seller_type']??'')==='kunstenaar' && (int)(\$seller['artist_published']??0)===1) return false;"),
-  'published artist deletion denied to assistant'=>str_contains($read('private/lot_sellers.php'), 'Enkel veilingmeester of administrator kan een gepubliceerde kunstenaar verwijderen.'),
+  'published artist deletion requires withdrawing publication'=>str_contains($read('private/lot_sellers.php'), 'Trek eerst de publicatie in om deze kunstenaar te verwijderen.'),
   'seller type permanently immutable for all roles'=>str_contains($read('private/lot_sellers.php'), "if (\$current['seller_type']!==\$data['seller_type'])")
     && str_contains($read('private/lot_sellers.php'), 'Het type verkoper kan na aanmaak niet worden gewijzigd.'),
   'artist publication requires saved portrait'=>str_contains($read('private/lot_sellers.php'), 'Publiceren kan alleen met een opgeslagen portretfoto')

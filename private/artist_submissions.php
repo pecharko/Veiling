@@ -111,7 +111,9 @@ function artist_refuse(PDO $pdo, int $id, string $role, int $actorId, bool $noti
         if ($notify && mb_strlen($message)>2000) throw new InvalidArgumentException('De e-mail mag maximaal 2.000 tekens bevatten.');
         $pdo->prepare('INSERT INTO artist_submission_refusals (submission_hash) VALUES (?)')->execute([$row['submission_hash']]);
         $update=$pdo->prepare('UPDATE lot_sellers SET artist_published=?,updated_by_admin_id=?,updated_by_name=?,updated_at=UTC_TIMESTAMP() WHERE id=?');
-        $update->execute([ARTIST_REFUSED,$actorId,seller_actor_name($pdo,$actorId),$id]);
+        $actorName=seller_actor_name($pdo,$actorId);
+        $update->execute([ARTIST_REFUSED,$actorId,$actorName,$id]);
+        seller_record_artist_status_change($pdo,$id,(int)$row['artist_published'],ARTIST_REFUSED,$actorName);
         $pdo->prepare('DELETE FROM artist_publication_mail_queue WHERE seller_id=?')->execute([$id]);
         $pdo->commit();
     } catch (Throwable $error) {

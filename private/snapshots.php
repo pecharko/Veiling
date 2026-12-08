@@ -3,8 +3,9 @@ declare(strict_types=1);
 /** 41 Lokeren snapshot engine; lives outside the public document root. */
 require_once __DIR__ . '/catalog_mutex.php';
 require_once __DIR__ . '/restore_journal.php';
-const SNAP_TABLES = ['settings','lot_categories','lot_sellers','lots','lot_images','seller_images','artist_submission_refusals'];
+const SNAP_TABLES = ['settings','lot_categories','lot_sellers','artist_status_audit','lots','lot_images','seller_images','artist_submission_refusals'];
 const SNAP_INSERT = [
+ 'artist_status_audit'=>['seller_id','previous_status','new_status','changed_by_name','changed_at'],
  'artist_submission_refusals'=>['submission_hash'],
  'settings'=>['id','title','subtitle','introduction','event_date','event_time','location','address','contact_email','practical_info','show_artist_recruitment','show_artwork_recruitment','is_published','is_site_online','catalog_split_active','show_report_issue_link','show_artists_overview','updated_at'],
  'lot_categories'=>['id','name'],
@@ -134,7 +135,7 @@ function snap_create(PDO $pdo,int $quotaBytes=1073741824): string {
   if($bytes>350*1024*1024)throw new RuntimeException('Foto’s groter dan 350 MB. Maak eerst een handmatige kopie of vergroot hostingruimte.');
   $free=@disk_free_space(snap_dir());if(!snap_has_physical_capacity($free,$bytes))throw new RuntimeException('Te weinig vrije ruimte voor een snapshot.');
   // The catalog snapshot never captures visitor statistics, even when geo is installed.
-  $format='41lokeren-v9-catalog-only';
+  $format='41lokeren-v10-catalog-only';
   $payload=['format'=>$format,'created_at'=>gmdate('c'),'tables'=>$rows];
   $data=json_encode($payload,JSON_THROW_ON_ERROR|JSON_INVALID_UTF8_SUBSTITUTE);
   if(strlen($data)>30*1024*1024)throw new RuntimeException('Snapshotdatabase te groot.');
@@ -181,7 +182,7 @@ function snap_verified_file(string $path): array {
   $m=$zip->getFromName('manifest.json');$d=$zip->getFromName('database.json');
   if($m===false||$d===false||strlen($d)>30*1024*1024)throw new RuntimeException('Ongeldige snapshotinhoud.');
   $manifest=json_decode($m,true,512,JSON_THROW_ON_ERROR);$database=json_decode($d,true,512,JSON_THROW_ON_ERROR);
-  if(($database['format']??null)!=='41lokeren-v9-catalog-only'||($manifest['format']??null)!==$database['format'])throw new RuntimeException('Niet-ondersteund snapshotformaat.');
+  if(($database['format']??null)!=='41lokeren-v10-catalog-only'||($manifest['format']??null)!==$database['format'])throw new RuntimeException('Niet-ondersteund snapshotformaat.');
   if(!isset($database['tables'])||array_keys($database['tables'])!==SNAP_TABLES)throw new RuntimeException('Onvolledige databasetabellen.');
   $hashes=$manifest['sha256']??null;if(!is_array($hashes)||count($hashes)>20000||!isset($hashes['database.json']))throw new RuntimeException('Ongeldige bestandslijst.');
   if(!hash_equals($hashes['database.json'],hash('sha256',$d)))throw new RuntimeException('Database checksum ongeldig.');
@@ -226,6 +227,13 @@ function snap_verified_file(string $path): array {
     $optional=$table==='settings'
       ? ['is_site_online','catalog_split_active','show_report_issue_link','show_artists_overview','show_artist_recruitment','show_artwork_recruitment'] : [];
     if(array_diff($missing,$optional))throw new RuntimeException('Ongeldige kolommen bij '.$table);
+    if($table==='artist_status_audit') {
+     $statuses=[0,1,2,3,'0','1','2','3'];
+     if(!in_array($row['previous_status'],$statuses,true)||!in_array($row['new_status'],$statuses,true)
+       ||(int)$row['previous_status']===(int)$row['new_status']) {
+      throw new RuntimeException('Ongeldige statuswijziging van kunstenaar in snapshot.');
+     }
+    }
     if($table==='lots' && !in_array($row['seller_percentage'],[0,30,60,'0','30','60'],true)) {
      throw new RuntimeException('Ongeldig verkoperspercentage in snapshot.');
     }
@@ -294,7 +302,7 @@ function snap_restore(PDO $pdo,string $name): void {
   restore_journal_require_clear();
   catalog_data_lock($pdo);$catalogLocked=true;
   [$database,$hashes,$size]=snap_verified($name);
-  if(($database['format']??null)!=='41lokeren-v9-catalog-only')throw new RuntimeException('Oude snapshots worden na deze snapshotwijziging niet ondersteund.');
+  if(($database['format']??null)!=='41lokeren-v10-catalog-only')throw new RuntimeException('Oude snapshots worden na deze snapshotwijziging niet ondersteund.');
   snap_check_artist_refusals($pdo,$database['tables']);
   $stage=dirname(snap_uploads()).'/.restore-'.bin2hex(random_bytes(8));
   if(!mkdir($stage,0700))throw new RuntimeException('Kan tijdelijke fotomap niet maken.');
@@ -347,7 +355,8 @@ function snap_restore(PDO $pdo,string $name): void {
    $pdo->beginTransaction();
    // Preserve live authentication state. Accounts, login history, invitations
    // and password resets are deliberately excluded from snapshot and restore.
-   // Delete catalog children before parents; restore categories before lots.
+   // The seller foreign key deletes artist status history alongside each seller.
+   // Delete other catalog children before parents; restore categories before lots.
    foreach(['lot_images','seller_images','lots','lot_sellers','lot_categories','settings'] as $table)
      $pdo->exec('DELETE FROM '.$table);
    foreach(SNAP_TABLES as $table){

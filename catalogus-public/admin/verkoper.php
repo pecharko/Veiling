@@ -189,7 +189,7 @@ if ($fromLot && ($_GET['completed']??'')==='1' && filter_var($_GET['seller_id']?
   })();
   </script>
   <?php
-  admin_bottom();
+  admin_bottom($sellerScreen!=='kunstenaar');
   exit;
 }
 // On a failed photo action, redisplay the stored seller rather than an empty form.
@@ -200,10 +200,16 @@ if (is_post() && $editId!==null && in_array(($_POST['action']??''),['upload-phot
   if ($saved) $values=array_merge($defaults,$saved);
 }
 $audit=null;
+$statusAudit=null;
 if ($editId!==null) {
   $auditStmt=$pdo->prepare("SELECT s.created_at,s.updated_at,s.submission_hash,s.creator_role,COALESCE(NULLIF(s.created_by_name,''),NULLIF(creator.name,''),creator.email) AS creator_name,COALESCE(NULLIF(s.updated_by_name,''),NULLIF(editor.name,''),editor.email) AS editor_name FROM lot_sellers s LEFT JOIN admins creator ON creator.id=s.created_by_admin_id LEFT JOIN admins editor ON editor.id=s.updated_by_admin_id WHERE s.id=?");
   $auditStmt->execute([$editId]);
   $audit=$auditStmt->fetch(PDO::FETCH_ASSOC);
+  if ($sellerScreen==='kunstenaar') {
+    $statusAuditStmt=$pdo->prepare('SELECT previous_status,new_status,changed_by_name,changed_at FROM artist_status_audit WHERE seller_id=?');
+    $statusAuditStmt->execute([$editId]);
+    $statusAudit=$statusAuditStmt->fetch(PDO::FETCH_ASSOC);
+  }
 }
 $photos=$editId!==null?seller_image_rows($pdo,$editId):[];
 $photoByKey=[];
@@ -228,7 +234,7 @@ admin_top($editId===null?'Nieuwe '.$screenLabel:ucfirst($screenLabel).' bewerken
     </div>
   <?php endif; ?>
   <section class="lot-editor-card seller-editor-card" id="seller-form" aria-labelledby="seller-editor-heading">
-    <div class="lot-editor-card-header"><span class="lot-editor-step" aria-hidden="true">01</span><div><h2 id="seller-editor-heading"><?=$editId!==null?ucfirst($screenLabel).' bewerken':'Nieuwe '.$screenLabel?></h2><p>Algemene gegevens zijn verplicht. Bankgegevens blijven optioneel. Het type kan na aanmaak niet worden gewijzigd.</p></div></div>
+    <div class="lot-editor-card-header"><span class="lot-editor-step" aria-hidden="true">01</span><div><h2 id="seller-editor-heading"><?=$editId!==null?ucfirst($screenLabel).' bewerken':'Nieuwe '.$screenLabel?></h2><?php if ($sellerScreen!=='kunstenaar'): ?><p>Algemene gegevens zijn verplicht. Bankgegevens blijven optioneel. Het type kan na aanmaak niet worden gewijzigd.</p><?php endif; ?></div></div>
     <?php if ($editId!==null && $values['seller_type']==='kunstenaar'): ?>
       <?php $canPublishNow=isset($photoByKey['portrait_1']) && seller_artist_has_portrait_path((string)$photoByKey['portrait_1']['path']);
       $artistStatus=(int)($values['artist_published']??0);
@@ -271,12 +277,10 @@ admin_top($editId===null?'Nieuwe '.$screenLabel:ucfirst($screenLabel).' bewerken
             </label>
             <button type="submit" class="secondary">Wijzig status</button>
           </form>
-          <p class="lot-editor-help">Publiceren kan alleen als de kunstenaar een opgeslagen portretfoto heeft. Bewaar nieuwe portretten eerst.</p>
-          <?php if (!empty($values['submission_hash']) && $artistStatus===1): ?>
-            <p class="lot-editor-help">Trek eerst de publicatie in om deze kunstenaar te weigeren.</p>
-          <?php elseif (!empty($values['submission_hash']) && $artistHasLots): ?>
+          <p class="lot-editor-help">Publiceren kan alleen als de kunstenaar een opgeslagen portretfoto heeft.<?php if (!empty($values['submission_hash']) && $artistStatus===1): ?> Trek eerst de publicatie in om deze kunstenaar te weigeren.<?php endif; ?></p>
+          <?php if (!empty($values['submission_hash']) && $artistStatus!==1 && $artistHasLots): ?>
             <p class="lot-editor-help">Ontkoppel eerst alle kavels om deze kunstenaar te weigeren.</p>
-          <?php elseif (!empty($values['submission_hash'])): ?>
+          <?php elseif (!empty($values['submission_hash']) && $artistStatus!==1): ?>
             <details class="artist-refusal"><summary>Weiger kunstenaar</summary><form method="post">
               <?php $refusalId=$editId; $refusalName=(string)$values['artist_name'];
               require dirname(__DIR__,2).'/private/artist_refusal_fields.php'; ?>
@@ -295,11 +299,15 @@ admin_top($editId===null?'Nieuwe '.$screenLabel:ucfirst($screenLabel).' bewerken
         <h3>Algemene gegevens</h3>
         <div class="seller-fields-grid">
           <input type="hidden" name="seller_type" id="seller-type" value="<?=e($sellerScreen)?>">
-          <p class="lot-editor-help seller-field-wide"><strong>Type:</strong> <?=$sellerScreen==='kunstenaar'?'Kunstenaar':'Particulier'?> (vast na aanmaak)</p>
+          <?php if ($sellerScreen!=='kunstenaar'): ?>
+            <p class="lot-editor-help seller-field-wide"><strong>Type:</strong> Particulier (vast na aanmaak)</p>
+          <?php endif; ?>
           <label class="seller-field-wide">Naam <span class="lot-required">*</span><input name="name" maxlength="150" required value="<?=e((string)$values['name'])?>"></label>
           <label class="seller-field-wide">E-mail <span class="lot-required">*</span><input required name="email" type="email" maxlength="254" value="<?=e((string)$values['email'])?>"></label>
-          <label class="seller-field-wide">Mobiel nummer <span class="seller-optional">(optioneel)</span><input type="tel" name="mobile_number" maxlength="30" autocomplete="tel" inputmode="tel" value="<?=e((string)$values['mobile_number'])?>" placeholder="0470 12 34 56 of +32 470 12 34 56" aria-describedby="seller-mobile-help"></label>
-          <p id="seller-mobile-help" class="lot-editor-help seller-field-wide">Belgisch gsm-nummer of internationaal nummer met landcode. Bij het opslaan wordt het formaat gecontroleerd.</p>
+          <label class="seller-field-wide">Mobiel nummer <span class="seller-optional">(optioneel)</span><input type="tel" name="mobile_number" maxlength="30" autocomplete="tel" inputmode="tel" value="<?=e((string)$values['mobile_number'])?>" placeholder="0470 12 34 56 of +32 470 12 34 56" <?php if ($sellerScreen!=='kunstenaar'): ?>aria-describedby="seller-mobile-help"<?php endif; ?>></label>
+          <?php if ($sellerScreen!=='kunstenaar'): ?>
+            <p id="seller-mobile-help" class="lot-editor-help seller-field-wide">Belgisch gsm-nummer of internationaal nummer met landcode. Bij het opslaan wordt het formaat gecontroleerd.</p>
+          <?php endif; ?>
           <label>Straat <span class="seller-optional">(optioneel)</span><input name="street" maxlength="150" value="<?=e((string)$values['street'])?>"></label>
           <label>Huisnummer <span class="seller-optional">(optioneel)</span><input name="house_number" maxlength="20" value="<?=e((string)$values['house_number'])?>"></label>
           <label>Postcode <span class="seller-optional">(optioneel)</span><input name="postal_code" maxlength="20" value="<?=e((string)$values['postal_code'])?>"></label>
@@ -313,7 +321,9 @@ admin_top($editId===null?'Nieuwe '.$screenLabel:ucfirst($screenLabel).' bewerken
           <label>Naam bankrekeningnummer <span class="seller-optional">(optioneel)</span><input <?=$focusIban?'':'id="verkoper-bankgegevens"'?> name="bank_account_name" maxlength="100" autocomplete="off" value="<?=e((string)$values['bank_account_name'])?>"></label>
           <label>IBAN <span class="seller-optional">(optioneel)</span><input <?=$focusIban?'id="verkoper-bankgegevens"':''?> name="bank_account_iban" maxlength="42" autocomplete="off" spellcheck="false" value="<?=e((string)$values['bank_account_iban'])?>" placeholder="BE68 5390 0754 7034"></label>
         </div>
-        <p class="lot-editor-help">Bankgegevens mogen leeg blijven. Een ingevuld IBAN wordt bij het opslaan gecontroleerd en verschijnt niet in de publieke catalogus.</p>
+        <?php if ($sellerScreen!=='kunstenaar'): ?>
+          <p class="lot-editor-help">Bankgegevens mogen leeg blijven. Een ingevuld IBAN wordt bij het opslaan gecontroleerd en verschijnt niet in de publieke catalogus.</p>
+        <?php endif; ?>
       </div>
       <div class="seller-fields-section seller-artist-fields" id="seller-artist-fields" <?=$values['seller_type']==='kunstenaar'?'':'hidden'?>>
         <h3>Kunstenaarsgegevens</h3>
@@ -359,7 +369,7 @@ admin_top($editId===null?'Nieuwe '.$screenLabel:ucfirst($screenLabel).' bewerken
             </div>
           </div>
           <p class="lot-editor-help seller-photo-group-status" data-seller-status="work" role="status" aria-live="polite"></p>
-          <h4>Portretfoto van de kunstenaar <span class="seller-optional">(optioneel, maximaal 1)</span></h4>
+          <h4>Portretfoto van de kunstenaar</h4>
           <div class="lot-editor-photo-grid seller-lot-photo-grid" data-seller-gallery="portrait" data-max-photos="1" data-existing="<?=isset($photoByKey['portrait_1'])?1:0?>" data-seller-id="<?=$editId!==null?(int)$editId:''?>">
             <?php if(isset($photoByKey['portrait_1'])): ?>
             <div class="lot-editor-photo seller-saved-photo" data-seller-slot="1">
@@ -378,7 +388,7 @@ admin_top($editId===null?'Nieuwe '.$screenLabel:ucfirst($screenLabel).' bewerken
             </div>
           </div>
           <p class="lot-editor-help seller-photo-group-status" data-seller-status="portrait" role="status" aria-live="polite"></p>
-          <p class="lot-editor-help">JPG, PNG, WebP, HEIC of HEIF · maximaal 16 MB en 48 megapixel per foto. Foto’s worden automatisch verkleind tot maximaal 1800 pixels en als WebP bewaard. Bij een nieuwe <?=e($screenLabel)?> verschijnen foto's meteen als voorbeeld. De foto's worden bewaard zodra je op <?=e($newSaveLabel)?> klikt. Bij een bestaande <?=e($screenLabel)?> worden ze meteen opgeslagen.</p>
+          <p class="lot-editor-help">JPG, PNG, WebP, HEIC of HEIF · maximaal 16 MB en 48 megapixel per foto. Foto’s worden automatisch verkleind tot maximaal 1800 pixels en als WebP bewaard. Bij een nieuwe kunstenaar worden de foto’s bewaard zodra je op <?=e($newSaveLabel)?> klikt. Bij een bestaande <?=e($screenLabel)?> worden ze meteen opgeslagen.</p>
         </div>
       </div>
       <div class="seller-form-actions">
@@ -404,6 +414,16 @@ admin_top($editId===null?'Nieuwe '.$screenLabel:ucfirst($screenLabel).' bewerken
       · <?=e($audit['created_at']
         ? seller_audit_time((string)$audit['created_at']).' (Brussel)'
         : (!empty($audit['submission_hash']) ? 'Indieningsdatum niet opgeslagen' : 'Aanmaakdatum niet opgeslagen'))?>
+      <?php if ($sellerScreen==='kunstenaar'): ?>
+        <div><strong>Laatste statuswijziging:</strong>
+          <?php if ($statusAudit): ?>
+            van <?=e(ARTIST_STATUS_LABELS[(int)$statusAudit['previous_status']])?> naar <?=e(ARTIST_STATUS_LABELS[(int)$statusAudit['new_status']])?>
+            door <?=e($statusAudit['changed_by_name'])?> · <?=e(seller_audit_time($statusAudit['changed_at']))?> (Brussel)
+          <?php else: ?>
+            Geen statuswijziging vastgelegd
+          <?php endif; ?>
+        </div>
+      <?php endif; ?>
       <div><strong>Laatste wijziging:</strong> <?=e($audit['editor_name'] ?: 'Onbekend')?> · <?=e($audit['updated_at'] ? seller_audit_time((string)$audit['updated_at']).' (Brussel)' : 'Niet geregistreerd')?></div>
     </div>
   <?php endif; ?>
@@ -529,4 +549,4 @@ admin_top($editId===null?'Nieuwe '.$screenLabel:ucfirst($screenLabel).' bewerken
 </script>
 <script src="<?=e(url('assets/photo-upload.js', ['v'=>substr((string)hash_file('sha256', __DIR__ . '/../assets/photo-upload.js'), 0, 12)]))?>" defer></script>
 <script src="<?=e(url('admin/seller-photo-preview.js', ['v'=>substr((string)hash_file('sha256', __DIR__ . '/seller-photo-preview.js'), 0, 12)]))?>" defer></script>
-<?php admin_bottom(); ?>
+<?php admin_bottom($sellerScreen!=='kunstenaar'); ?>

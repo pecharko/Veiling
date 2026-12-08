@@ -301,11 +301,12 @@ function admin_top(string $title): void {
   echo '<!doctype html><html lang="nl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>' . e($title) . ' · Beheer veiling</title><link rel="icon" type="image/png" sizes="48x48" href="' . e(url('favicon.png', ['v' => 19])) . '"><link rel="stylesheet" href="' . e(url('admin/admin.css')) . '"></head><body><header class="admin-header"><div class="admin-brand-row"><a href="' . $home . '" class="admin-logo">Website Beheer</a>' . $roleIndicator . $reportIssue . '</div><nav><a href="' . $home . '">Kavels</a><a href="' . e(url('admin/kunstenaars.php')) . '">Kunstenaars</a><a href="' . e(url('admin/verkopers.php')) . '">Verkopers</a><a href="' . $auctionOrganise . '">Veiling organisatie</a>' . ($isAdministrator ? '<a href="' . $settings . '">Veilinginfo</a><a href="' . $check . '">Systeemcheck</a><a href="' . $backup . '">Back-up &amp; herstel</a><a href="' . $stats . '">Statistieken</a><a href="' . $users . '">Gebruikersbeheer</a>' : '') . $publicPreview . $outlookNav . '<a href="' . $rolesHelp . '">Rollen &amp; rechten</a>' . $roleSwitchNav . '<form class="admin-logout-form" method="post" action="' . $logout . '">' . csrf_field() . '<button class="admin-logout-button" type="submit">Uitloggen</button></form></nav></header><main class="admin-main"><div class="page-heading"><p class="eyebrow">VEILINGCATALOGUS · BEHEEROMGEVING</p><h1>' . e($title) . '</h1></div>';
   if ($flash) echo '<div class="alert ' . e($flash['type']) . '" role="status">' . e($flash['message']) . '</div>';
 }
-function admin_bottom(): void {
+function admin_bottom(bool $showFooter=true): void {
   $sessionExpiry = admin_idle_expires_at();
   $renewUrl = e(url('admin/sessie-verlengen.php'));
   $csrf = e(csrf_token());
-  echo '</main><footer class="admin-footer">Alleen bevoegde organisatoren hebben toegang. Maak regelmatig een back-up van de database en foto’s.</footer>'
+  echo '</main>'
+    . ($showFooter ? '<footer class="admin-footer">Alleen bevoegde organisatoren hebben toegang. Maak regelmatig een back-up van de database en foto’s.</footer>' : '')
     . '<aside id="admin-session-warning" class="admin-session-warning" role="alert" hidden data-expires="' . $sessionExpiry . '" data-renew-url="' . $renewUrl . '" data-csrf="' . $csrf . '">'
     . '<span class="admin-session-warning-text">Je beheerderssessie verloopt binnenkort. Sla eventuele wijzigingen op of verleng je sessie.</span> '
     . '<button type="button" id="admin-session-renew">Sessie verlengen</button> '
