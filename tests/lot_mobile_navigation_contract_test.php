@@ -9,8 +9,8 @@ if (!is_string($detail) || !is_string($css)) {
     throw new RuntimeException('Lot detail markup or public button CSS missing.');
 }
 foreach ([
-    'detail-side-nav-prev' => ['Vorig kavel', 'M19 12H5m7-7-7 7 7 7'],
-    'detail-side-nav-next' => ['Volgend kavel', 'M5 12h14m-7-7 7 7-7 7'],
+    'detail-side-nav-prev' => ['Vorige', 'M19 12H5m7-7-7 7 7 7'],
+    'detail-side-nav-next' => ['Volgende', 'M5 12h14m-7-7 7 7-7 7'],
 ] as $class => [$name, $arrowPath]) {
     $start = strpos($detail, '<a class="' . $class . '"');
     $end = $start === false ? false : strpos($detail, '</a>', $start);
@@ -22,7 +22,7 @@ foreach ([
         !str_contains($link, '<span class="detail-side-nav-text">' . $name . '</span>') ||
         !str_contains($link, '<svg class="detail-side-nav-icon" aria-hidden="true" focusable="false"') ||
         !str_contains($link, '<path d="' . $arrowPath . '"/>') || trim(strip_tags(substr($link, strpos($link, '<span')))) !== $name) {
-        throw new RuntimeException('Missing mobile arrow or accessible full label for ' . $class);
+        throw new RuntimeException('Missing mobile arrow or accessible label for ' . $class);
     }
 }
 if (!str_contains($detail, "assets/public-buttons.css'))?>?v=7")) {
