@@ -90,7 +90,7 @@ try {
         seller_set_artist_publication($pdo,$id,1,'veilingmeester',$actor);
         foreach (['administrator','veilingmeester'] as $role) {
             try { seller_delete($pdo,$id,$role,$actor); throw new RuntimeException('Published external artist deletion accepted'); }
-            catch(InvalidArgumentException $error) { expect(str_contains($error->getMessage(),'alleen worden geweigerd'),'Published external deletion blocked'); }
+            catch(InvalidArgumentException $error) { expect(str_contains($error->getMessage(),'Trek eerst de publicatie in'),'Published external deletion blocked'); }
         }
     } finally { catalog_data_unlock($pdo); }
     expect(request($url)[0]===200 && request('kunstenaar.php?id='.$id)[0]===200,'Published via existing workflow');

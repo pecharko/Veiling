@@ -405,7 +405,7 @@ if ($sellerScreen==='kunstenaar') {
                     </form></details>
                   <?php endif; ?>
                 <?php endif; ?>
-                <?php $canDeleteSeller=$canEditSeller && (
+                <?php $canDeleteSeller=$canEditSeller && ($r['seller_type']!=='kunstenaar' || $artistStatus!==1) && (
                   $r['seller_type']==='kunstenaar' && $artistStatus===ARTIST_REFUSED
                     ? seller_can_delete_refused_artist(effective_admin_role(),$r)
                     : empty($r['submission_hash'])

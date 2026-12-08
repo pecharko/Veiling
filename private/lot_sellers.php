@@ -453,9 +453,8 @@ function seller_delete(PDO $pdo, int $id, string $role, int $actorId): void {
     $record=$stmt->fetch(PDO::FETCH_ASSOC);
     if (!$record) throw new InvalidArgumentException('Verkoper niet gevonden.');
     if (!seller_can_edit($role,$actorId,$record)) throw new InvalidArgumentException('Geen bewerkingsrechten voor deze verkoper.');
-    if ($record['seller_type']==='kunstenaar' && (int)$record['artist_published']===1
-        && !seller_can_publish_artist($role)) {
-      throw new InvalidArgumentException('Enkel veilingmeester of administrator kan een gepubliceerde kunstenaar verwijderen.');
+    if ($record['seller_type']==='kunstenaar' && (int)$record['artist_published']===1) {
+      throw new InvalidArgumentException('Trek eerst de publicatie in om deze kunstenaar te verwijderen.');
     }
     $refusedArtist=$record['seller_type']==='kunstenaar' && (int)$record['artist_published']===ARTIST_REFUSED;
     if ($refusedArtist && !seller_can_delete_refused_artist($role,$record)) {

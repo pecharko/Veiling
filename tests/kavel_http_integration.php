@@ -1242,6 +1242,20 @@ try {
   claim($adminPublishStatus===303
     && (int)db()->query('SELECT artist_published FROM lot_sellers WHERE id='.$ownArtistId)->fetchColumn()===1,
     'Administrator publishes artist');
+  foreach (['administrator','veilingmeester'] as $publicationRole) {
+    db()->prepare('UPDATE admins SET role=? WHERE id=?')->execute([$publicationRole,$actor]);
+    [$publishedListStatus,$publishedListPage]=request_page('/admin/kunstenaars.php?status=published');
+    claim($publishedListStatus===200 && str_contains($publishedListPage,'Eigen Atelier')
+      && !str_contains($publishedListPage,'class="seller-delete-form"'),
+      $publicationRole.' sees no delete action for the published internal artist');
+    [$deletePublishedStatus,$deletePublishedPage]=request_page('/admin/kunstenaars.php?status=published',[
+      'csrf'=>token($publishedListPage),'action'=>'delete','seller_id'=>(string)$ownArtistId
+    ]);
+    claim($deletePublishedStatus===200 && str_contains($deletePublishedPage,'Trek eerst de publicatie in')
+      && (int)db()->query('SELECT artist_published FROM lot_sellers WHERE id='.$ownArtistId)->fetchColumn()===1
+      && (int)db()->query('SELECT COUNT(*) FROM seller_images WHERE seller_id='.$ownArtistId)->fetchColumn()===1,
+      $publicationRole.' cannot delete the published internal artist or portrait via POST');
+  }
   db()->prepare("UPDATE admins SET role='assistant' WHERE id=?")->execute([$actor]);
   [$lockedArtistStatus]=request_page('/admin/kunstenaar-bewerken.php?id='.$ownArtistId);
   claim($lockedArtistStatus===403, 'Assistant cannot open own published artist editor');
