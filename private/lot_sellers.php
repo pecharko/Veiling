@@ -7,6 +7,7 @@ require_once __DIR__ . '/seller_audit.php';
 require_once __DIR__ . '/photo_delete_safety.php';
 
 const ARTIST_REFUSED = 3;
+const ARTIST_UNPUBLISH_CONFIRMATION = 'Wil je de publicatie intrekken? Deze kunstenaar is dan niet meer zichtbaar in het publieke kunstenaarsoverzicht.';
 const ARTIST_STATUS_LABELS = [0=>'Niet gepubliceerd',1=>'Gepubliceerd',2=>'Nieuw',ARTIST_REFUSED=>'Geweigerd'];
 
 /** Seller records contain personal and banking information: never use on public pages. */

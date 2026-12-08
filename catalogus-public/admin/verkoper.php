@@ -253,7 +253,7 @@ admin_top($editId===null?'Nieuwe '.$screenLabel:ucfirst($screenLabel).' bewerken
             </form>
           <?php endif; ?>
         <?php elseif (seller_can_publish_artist($actorRole)): ?>
-          <form method="post" class="seller-status-form">
+          <form method="post" class="seller-status-form" <?php if ($artistStatus===1): ?>data-confirm-unpublish="<?=e(ARTIST_UNPUBLISH_CONFIRMATION)?>"<?php endif; ?>>
             <?=csrf_field()?>
             <input type="hidden" name="action" value="artist-publication">
             <input type="hidden" name="seller_id" value="<?=(int)$editId?>">
@@ -393,6 +393,16 @@ admin_top($editId===null?'Nieuwe '.$screenLabel:ucfirst($screenLabel).' bewerken
 </div>
 <script>
 (function () {
+  const publicationForm=document.querySelector('form[data-confirm-unpublish]');
+  if (publicationForm) {
+    const statusSelect=publicationForm.elements.artist_status;
+    const initialIndex=statusSelect.selectedIndex;
+    publicationForm.addEventListener('submit', event => {
+      if (statusSelect.selectedIndex===initialIndex || window.confirm(publicationForm.dataset.confirmUnpublish)) return;
+      event.preventDefault();
+      statusSelect.selectedIndex=initialIndex;
+    });
+  }
   document.querySelectorAll('[data-return-to-lot]').forEach(link => {
     link.addEventListener('click', event => {
       if (window.opener && !window.opener.closed && window.opener.location.origin===window.location.origin) {

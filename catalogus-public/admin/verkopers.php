@@ -377,7 +377,7 @@ if ($sellerScreen==='kunstenaar') {
                   </form>
                 <?php endif; ?>
                 <?php if($canChangeArtistStatus): ?>
-                  <form method="post" class="seller-status-form" action="<?=e(url($screenUrl,array_merge(['status'=>$filterStatus,'readiness'=>$filterReadiness,'q'=>$search,'per_page'=>$perPage],array_intersect_key($_GET,array_flip(['pagina_kunstenaar','pagina_particulier','mine','tile','source'])))))?>">
+                  <form method="post" class="seller-status-form" data-artist-published="<?=$artistStatus===1?1:0?>" action="<?=e(url($screenUrl,array_merge(['status'=>$filterStatus,'readiness'=>$filterReadiness,'q'=>$search,'per_page'=>$perPage],array_intersect_key($_GET,array_flip(['pagina_kunstenaar','pagina_particulier','mine','tile','source'])))))?>">
                     <?=csrf_field()?>
                     <input type="hidden" name="action" value="artist-publication">
                     <input type="hidden" name="seller_id" value="<?=(int)$r['id']?>">
@@ -433,6 +433,7 @@ if ($sellerScreen==='kunstenaar') {
 </div>
 <script>
 (() => {
+  const unpublishConfirmation=<?=json_encode(ARTIST_UNPUBLISH_CONFIRMATION, JSON_HEX_TAG)?>;
   const statusLabels={new:'Nieuw',published:'Gepubliceerd',unpublished:'Niet gepubliceerd'};
   const statusClasses={new:'is-new',published:'is-published',unpublished:'is-unpublished'};
   const bindStatusForms = () => document.querySelectorAll('form.seller-status-form').forEach(form => {
@@ -448,6 +449,10 @@ if ($sellerScreen==='kunstenaar') {
       event.preventDefault();
       if (select.disabled || select.value===select.dataset.savedValue) return;
       const previous=select.dataset.savedValue;
+      if (form.dataset.artistPublished==='1' && select.value!=='published' && !window.confirm(unpublishConfirmation)) {
+        select.value=previous;
+        return;
+      }
       const payload=new FormData(form);
       select.disabled=true;
       notice.textContent='Publicatiestatus opslaan…';
@@ -467,6 +472,7 @@ if ($sellerScreen==='kunstenaar') {
           throw new Error(data.error || 'Status kon niet worden opgeslagen.');
         }
         select.dataset.savedValue=select.value;
+        form.dataset.artistPublished=data.status==='published'?'1':'0';
         const row=form.closest('tr');
         const badge=row?.querySelector('.seller-publication-status');
         if (badge) {
