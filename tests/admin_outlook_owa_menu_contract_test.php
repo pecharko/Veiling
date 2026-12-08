@@ -9,7 +9,7 @@ if (!is_string($bootstrap) || !is_string($roles)) {
     throw new RuntimeException('Missing admin navigation sources');
 }
 $start = strpos($bootstrap, 'function admin_top(string $title): void {');
-$end = strpos($bootstrap, 'function admin_bottom(): void {', $start === false ? 0 : $start);
+$end = strpos($bootstrap, 'function admin_bottom(', $start === false ? 0 : $start);
 if ($start === false || $end === false || $end <= $start) {
     throw new RuntimeException('Cannot isolate the shared admin navigation');
 }
