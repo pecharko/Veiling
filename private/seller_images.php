@@ -12,19 +12,19 @@ function seller_image_rows(PDO $pdo,int $sellerId): array {
 }
 /** The editor has already checked edit access to the artist. */
 function seller_image_download(PDO $pdo, int $sellerId, int $photoId): never {
-  $st=$pdo->prepare('SELECT image_kind,slot,path,submission_webp FROM seller_images WHERE seller_id=? AND id=?');
+  $st=$pdo->prepare('SELECT image_kind,slot,path FROM seller_images WHERE seller_id=? AND id=?');
   $st->execute([$sellerId,$photoId]);
   $photo=$st->fetch(PDO::FETCH_ASSOC);
   $bytes=false;
   if ($photo) {
     $path=(string)$photo['path'];
-    if (artist_submission_photo_path($path) && is_string($photo['submission_webp'])) {
-      $bytes=base64_decode($photo['submission_webp'],true);
-    } elseif ($photo['submission_webp']===null && (
+    if (artist_submission_photo_path($path)) {
+      $bytes=artist_private_photo_bytes($path);
+    } elseif (
       preg_match('~\Auploads/[0-9]{4}/[0-9]{2}/[a-f0-9]{32}\.(?:jpg|png|webp)\z~D',$path)
       || (getenv('LOCAL_PREVIEW_ISOLATED')==='1' && cfg('setup_key')==='local-preview-only-nonproduction'
         && preg_match('~\Auploads/preview-fixtures/artist-[1-3]-(?:portrait-1|work-[1-3])\.webp\z~D',$path))
-    )) {
+    ) {
       $root=realpath(dirname(__DIR__).'/catalogus-public');
       $file=$root.'/'.$path;
       if ($root!==false && realpath($file)===$file && is_file($file)) {
@@ -63,33 +63,33 @@ function seller_image_upload(PDO $pdo,int $sellerId,string $kind,int $slot,array
   $st->execute([$sellerId]);
   $seller=$st->fetch(PDO::FETCH_ASSOC);
   if (($seller['seller_type']??'')!=='kunstenaar') throw new InvalidArgumentException('Foto’s zijn alleen voor kunstenaars.');
-  $encoded=null;
   if (!empty($seller['submission_hash'])) {
     require_once __DIR__.'/artist_submissions.php';
-    $encoded=artist_private_webp($file['tmp_name']);
-    $path='kunstenaarsfoto.php?ref='.bin2hex(random_bytes(16));
+    $path=artist_private_photo_store(artist_private_webp($file['tmp_name']));
   } else {
     $path=store_image($file['tmp_name'],(string)($file['name']??'foto'),$kind==='portrait');
   }
   $previous=null;
+  $commitAttempted=false;
   try {
     $pdo->beginTransaction();
     $find=$pdo->prepare('SELECT path FROM seller_images WHERE seller_id=? AND image_kind=? AND slot=? FOR UPDATE');
     $find->execute([$sellerId,$kind,$slot]);
     $previous=$find->fetchColumn();
-    $save=$pdo->prepare('INSERT INTO seller_images (seller_id,image_kind,slot,path,submission_webp) VALUES (?,?,?,?,?)
-      ON DUPLICATE KEY UPDATE path=VALUES(path),submission_webp=VALUES(submission_webp)');
-    $save->execute([$sellerId,$kind,$slot,$path,$encoded]);
+    $save=$pdo->prepare('INSERT INTO seller_images (seller_id,image_kind,slot,path) VALUES (?,?,?,?)
+      ON DUPLICATE KEY UPDATE path=VALUES(path)');
+    $save->execute([$sellerId,$kind,$slot,$path]);
     if ($actorId!==null) $pdo->prepare('UPDATE lot_sellers SET updated_by_admin_id=?,updated_by_name=?,updated_at=UTC_TIMESTAMP() WHERE id=?')->execute([$actorId,seller_actor_name($pdo,$actorId),$sellerId]);
     if ($notifyArtist) seller_queue_artist_profile_update($pdo,$sellerId);
-    $pdo->commit();
+    $commitAttempted=true;
+    if (!$pdo->commit()) throw new RuntimeException('Foto-opslag kon niet worden bevestigd.');
   } catch (Throwable $ex) {
     if ($pdo->inTransaction()) $pdo->rollBack();
-    if ($encoded===null) catalog_safe_unlink_photo($path,dirname(__DIR__).'/catalogus-public');
+    if (!$commitAttempted) seller_image_unlink($pdo,$path);
     throw $ex;
   }
   if (is_string($previous) && $previous!==$path) {
-    catalog_safe_unlink_photo($previous,dirname(__DIR__).'/catalogus-public');
+    seller_image_unlink($pdo,$previous);
   }
 }
 function seller_image_delete(PDO $pdo,int $sellerId,string $kind,int $slot,?int $actorId=null,bool $notifyArtist=false): void {
@@ -115,10 +115,18 @@ function seller_image_delete(PDO $pdo,int $sellerId,string $kind,int $slot,?int 
     if ($pdo->inTransaction()) $pdo->rollBack();
     throw $ex;
   }
-  catalog_safe_unlink_photo((string)$path,dirname(__DIR__).'/catalogus-public');
+  seller_image_unlink($pdo,(string)$path);
 }
 function seller_image_clear(PDO $pdo,int $sellerId): void {
   $rows=seller_image_rows($pdo,$sellerId);
   $pdo->prepare('DELETE FROM seller_images WHERE seller_id=?')->execute([$sellerId]);
-  foreach($rows as $row) catalog_safe_unlink_photo((string)$row['path'],dirname(__DIR__).'/catalogus-public');
+  foreach($rows as $row) seller_image_unlink($pdo,(string)$row['path']);
+}
+
+function seller_image_unlink(PDO $pdo, string $path): void {
+  if (artist_submission_photo_path($path)) {
+    artist_private_photo_delete($pdo,$path);
+  } else {
+    catalog_safe_unlink_photo($path,dirname(__DIR__).'/catalogus-public');
+  }
 }

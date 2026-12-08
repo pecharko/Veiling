@@ -50,7 +50,9 @@ function artist_private_webp(string $path): string {
     try {
         write_optimized_webp($path, stream_get_meta_data($temp)['uri']);
         rewind($temp);
-        return base64_encode(stream_get_contents($temp));
+        $bytes = stream_get_contents($temp);
+        if (!is_string($bytes)) throw new RuntimeException('Fotoverwerking niet beschikbaar.');
+        return $bytes;
     } finally {
         fclose($temp);
     }
@@ -61,6 +63,8 @@ function artist_submission_save(PDO $pdo, array $input, array $photos): int {
     $fields = array_intersect_key($input,array_flip(['email','artist_name','artist_url','artist_instagram_url','artist_slogan','artist_intro']));
     $data = seller_clean(['seller_type'=>'kunstenaar','name'=>$fields['artist_name']??'']+$fields);
     $hash = artist_submission_hash($data['email']);
+    $stored = [];
+    $commitAttempted = false;
     $pdo->beginTransaction();
     try {
         $blocked = $pdo->prepare('SELECT 1 FROM artist_submission_refusals WHERE submission_hash=?');
@@ -72,16 +76,19 @@ function artist_submission_save(PDO $pdo, array $input, array $photos): int {
         $insert=$pdo->prepare('INSERT INTO lot_sellers ('.implode(',',$keys).',created_at) VALUES ('.implode(',',array_fill(0,count($keys),'?')).',UTC_TIMESTAMP())');
         $insert->execute(array_values($data));
         $id=(int)$pdo->lastInsertId();
-        $image=$pdo->prepare('INSERT INTO seller_images (seller_id,image_kind,slot,path,submission_webp) VALUES (?,?,?,?,?)');
-        foreach ($photos as $position=>$encoded) {
+        $image=$pdo->prepare('INSERT INTO seller_images (seller_id,image_kind,slot,path) VALUES (?,?,?,?)');
+        foreach ($photos as $position=>$bytes) {
             $portrait=$position==='portrait';
-            $image->execute([$id,$portrait?'portrait':'work',$portrait?1:(int)substr($position,-1),
-                'kunstenaarsfoto.php?ref='.bin2hex(random_bytes(16)), $encoded]);
+            $path = artist_private_photo_store($bytes);
+            $stored[] = $path;
+            $image->execute([$id,$portrait?'portrait':'work',$portrait?1:(int)substr($position,-1),$path]);
         }
-        $pdo->commit();
+        $commitAttempted = true;
+        if (!$pdo->commit()) throw new RuntimeException('Foto-opslag kon niet worden bevestigd.');
         return $id;
     } catch (Throwable $error) {
         if ($pdo->inTransaction()) $pdo->rollBack();
+        if (!$commitAttempted) foreach ($stored as $path) artist_private_photo_delete($pdo, $path);
         if ($error instanceof PDOException && ($error->errorInfo[1]??0)===1062) throw new DomainException(ARTIST_DUPLICATE);
         throw $error;
     }

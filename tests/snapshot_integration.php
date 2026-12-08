@@ -117,6 +117,20 @@ if (!copy($original,$sellerPhoto)) throw new RuntimeException('Cannot create syn
 $pdo->prepare("UPDATE lot_sellers SET artist_intro='Fictieve maker uit Lokeren', artist_slogan='Kunst met karakter', artist_instagram_url='https://www.instagram.com/testmaker/', artist_published=1, updated_by_admin_id=1, updated_by_name='CI Beheerder', updated_at='2026-11-11 07:45:00' WHERE id=?")->execute([$sellerId]);
 $pdo->prepare("INSERT INTO seller_images (seller_id,image_kind,slot,path) VALUES (?,'work',1,?)")
   ->execute([$sellerId,'uploads/'.$sellerRelative]);
+$privateBytes=file_get_contents($root.'/catalogus-public/assets/voorbeeld-elise-van-acker-portret.webp');
+$privatePath=ARTIST_PRIVATE_PHOTO_PREFIX.bin2hex(random_bytes(16));
+$privateEntry=snap_artist_photo_entry($privatePath);
+$pdo->prepare("INSERT INTO seller_images (seller_id,image_kind,slot,path,submission_webp) VALUES (?,'portrait',1,?,?)")
+    ->execute([$sellerId,$privatePath,base64_encode($privateBytes)]);
+$migrate=[PHP_BINARY,$root.'/scripts/migrate_artist_photos.php'];
+foreach (['--copy','--copy','--drop-legacy-column'] as $mode) {
+    $command=implode(' ',array_map('escapeshellarg',[...$migrate,$mode]));
+    passthru($command,$exitCode);
+    verify($exitCode===0 && artist_private_photo_bytes($privatePath)===$privateBytes,
+        'Photo migration verifies exact WebP bytes using the same reference: '.$mode);
+}
+verify(!$pdo->query("SHOW COLUMNS FROM seller_images LIKE 'submission_webp'")->fetch(),
+    'Verified migration removes the legacy Base64 column');
 $pdo->prepare('INSERT INTO lot_images(lot_id,path,sort_order,source_name) VALUES (?,?,?,?)')
     ->execute([$lotId,'uploads/'.$relative,1,'snapshot-test.jpg']);
 
@@ -151,16 +165,16 @@ verify(count($snapshot['tables']['lots'])===1 && !isset($snapshot['tables']['adm
       static fn($cat)=>(int)$cat['id']===$categoryId && $cat['name']==='CI Eenmalige categorie'))===1
     && !str_contains(json_encode($snapshot),'ci-admin@example.invalid'),
     'Snapshot exports catalog categories and excludes administrator and login records');
-verify($snapshot['format']==='41lokeren-v11-catalog-only' && count(array_filter($snapshot['tables']['lot_sellers'],static fn($s)=>(int)$s['id']===$sellerId && $s['internal_comment']===$internalComment && $s['artist_intro']==='Fictieve maker uit Lokeren' && $s['artist_slogan']==='Kunst met karakter' && $s['artist_instagram_url']==='https://www.instagram.com/testmaker/' && (int)$s['artist_published']===1))===1
+verify($snapshot['format']==='41lokeren-v12-catalog-only' && count(array_filter($snapshot['tables']['lot_sellers'],static fn($s)=>(int)$s['id']===$sellerId && $s['internal_comment']===$internalComment && $s['artist_intro']==='Fictieve maker uit Lokeren' && $s['artist_slogan']==='Kunst met karakter' && $s['artist_instagram_url']==='https://www.instagram.com/testmaker/' && (int)$s['artist_published']===1))===1
   && count(array_filter($snapshot['tables']['seller_images'],static fn($row)=>(int)$row['seller_id']===$sellerId && $row['image_kind']==='work'))===1
   && (int)$snapshot['tables']['lots'][0]['seller_id']===$sellerId
   && (int)$snapshot['tables']['lots'][0]['seller_percentage']===30
   && (int)$snapshot['tables']['lots'][0]['last_edited_by_admin_id']===1
   && $snapshot['tables']['lots'][0]['last_edited_at']==='2026-11-11 07:30:00',
-  'Snapshot v11 stores linked sellers, the private comment and last lot editor');
+  'Snapshot v12 stores linked sellers, the private comment and last lot editor');
 verify(!array_intersect(['street','house_number','postal_code','municipality'],
     array_keys($snapshot['tables']['lot_sellers'][0])),
-    'Snapshot v11 omits removed artist and seller address columns');
+    'Snapshot v12 omits removed artist and seller address columns');
 $statusAudit=$snapshot['tables']['artist_status_audit'][0];
 verify((int)$statusAudit['seller_id']===$sellerId
     && (int)$statusAudit['previous_status']===2
@@ -172,13 +186,32 @@ verify($snapshot['tables']['lots'][0]['sale_location'] === 'veiling' && (int)$sn
        'Snapshot contains sale location and auction number');
 verify(isset($hashes['uploads/'.$sellerRelative]) && is_file($sellerPhoto),
   'Snapshot includes one referenced artist work photo');
-verify(isset($hashes['uploads/'.$relative]) && $photoBytes === filesize($original)+filesize($sellerPhoto),
+verify(isset($hashes['uploads/'.$relative]) && $photoBytes === filesize($original)+filesize($sellerPhoto)+strlen($privateBytes),
        'Snapshot includes the exact original photo');
+verify(($hashes[$privateEntry]??null)===hash('sha256',$privateBytes)
+    && !array_key_exists('submission_webp',$snapshot['tables']['seller_images'][0]),
+    'Snapshot records private photo checksum and keeps only references in JSON');
 $zip = new ZipArchive();
 if ($zip->open(snap_path($name)) !== true) throw new RuntimeException('Could not open snapshot ZIP');
 verify($zip->locateName('database.json') !== false && $zip->locateName('manifest.json') !== false,
        'Snapshot ZIP contains database JSON and checksum manifest');
 $zip->close();
+
+$badPrivateName='snapshot-20990104-000000-deadbeefdead.zip';
+$badPrivatePath=snap_path($badPrivateName);
+if (!copy(snap_path($name),$badPrivatePath)) throw new RuntimeException('Cannot copy private-photo fixture');
+try {
+    $badPrivateZip=new ZipArchive();
+    if ($badPrivateZip->open($badPrivatePath)!==true) throw new RuntimeException('Cannot open private-photo fixture');
+    $badPrivateZip->addFromString($privateEntry,'invalid WebP');
+    $badPrivateZip->close();
+    assert_throws(fn()=>snap_restore($pdo,$badPrivateName),'Foto checksum ongeldig',
+        'Restore rejects a changed private WebP before changing the live file');
+    verify(artist_private_photo_bytes($privatePath)===$privateBytes && !restore_journal_pending(),
+        'Rejected private photo does not alter the original file or restore journal');
+} finally {
+    unlink($badPrivatePath);
+}
 
 // A ZIP with an internally valid CRC can still contain photo bytes that do
 // not match the SHA-256 manifest. All destructive restore activity must refuse
@@ -244,7 +277,7 @@ assert_throws(fn() => snap_verified($badName), 'checksum', 'Modified database is
 // Verify that checksum-consistent snapshots are rejected before any writes.
 $legacyName='snapshot-20990103-000000-deadbeefdead.zip';
 $legacyPath=snap_path($legacyName);
-foreach (['v7', 'v9', 'v10', 'missing private comment', 'legacy address in v11', 'missing seller percentage', 'invalid seller percentage', 'invalid artist status transition'] as $fixture) {
+foreach (['v7', 'v9', 'v10', 'v11', 'missing private comment', 'legacy address in v12', 'missing seller percentage', 'invalid seller percentage', 'invalid artist status transition'] as $fixture) {
     if (!copy(snap_path($name),$legacyPath)) throw new RuntimeException('Cannot create disposable legacy fixture');
     try {
         $legacyZip=new ZipArchive();
@@ -262,10 +295,13 @@ foreach (['v7', 'v9', 'v10', 'missing private comment', 'legacy address in v11',
             $legacyPayload['format']=$legacyManifest['format']='41lokeren-v10-catalog-only';
             unset($legacyPayload['tables']['lot_sellers'][0]['internal_comment']);
             $expectedError='Niet-ondersteund snapshotformaat';
+        } elseif ($fixture === 'v11') {
+            $legacyPayload['format']=$legacyManifest['format']='41lokeren-v11-catalog-only';
+            $expectedError='Niet-ondersteund snapshotformaat';
         } elseif ($fixture === 'missing private comment') {
             unset($legacyPayload['tables']['lot_sellers'][0]['internal_comment']);
             $expectedError='Ongeldige kolommen bij lot_sellers';
-        } elseif ($fixture === 'legacy address in v11') {
+        } elseif ($fixture === 'legacy address in v12') {
             $legacyPayload['tables']['lot_sellers'][0]['street']='Fictief adres';
             $expectedError='Ongeldige kolommen bij lot_sellers';
         } elseif ($fixture === 'invalid artist status transition') {
@@ -291,8 +327,8 @@ foreach (['v7', 'v9', 'v10', 'missing private comment', 'legacy address in v11',
         if(!unlink($legacyPath))throw new RuntimeException('Cannot delete disposable legacy fixture');
     }
 }
-verify(snap_verified($name)[0]['format']==='41lokeren-v11-catalog-only',
-    'Rejected snapshots do not modify the current v11 snapshot');
+verify(snap_verified($name)[0]['format']==='41lokeren-v12-catalog-only',
+    'Rejected snapshots do not modify the current v12 snapshot');
 
 
 $pdo->prepare('UPDATE lots SET title=? WHERE id=?')->execute(['Gewijzigde titel', $lotId]);
@@ -309,6 +345,7 @@ $pdo->exec("INSERT INTO lot_categories (name) VALUES ('CI Categorie na snapshot'
 $pdo->exec('DELETE FROM lot_images WHERE lot_id=' . $lotId);
 unlink($original);
 unlink($sellerPhoto);
+unlink(artist_private_photo_file($privatePath));
 file_put_contents($uploads . '/' . $extra, 'New data that is not in original snapshot');
 
 // Invitations issued after a catalog snapshot must remain valid after restoration.
@@ -321,6 +358,12 @@ verify((int)$pdo->query("SELECT COUNT(*) FROM admin_invitations")->fetchColumn()
 analytics_ip_set_exclusion($pdo,false);
 $pdo->prepare('INSERT INTO visitor_stats_ip_exclusions (ip_address,admin_id) VALUES (?,?)')->execute([analytics_ip_key('2001:db8::77'),99]);
 snap_restore($pdo, $name);
+verify(artist_private_photo_bytes($privatePath)===$privateBytes
+    && $pdo->query("SELECT path FROM seller_images WHERE image_kind='portrait'")->fetchColumn()===$privatePath,
+    'Snapshot restores the private WebP and its original link');
+require_once $root.'/private/restore_diagnosis.php';
+verify(recovery_compare_photos(snap_uploads(),$hashes)['matches_target'],
+    'Recovery diagnosis includes the restored private WebP in the verified photo set');
 verify((int)$pdo->query('SELECT COUNT(*) FROM visitor_stats_ip_exclusions')->fetchColumn() === 2
     && !analytics_ip_exclusion_enabled($pdo), 'Restore preserves current IP/admin associations and switch instead of resetting them');
 verify((int)$pdo->query("SELECT COUNT(*) FROM admin_invitations")->fetchColumn() === 1,
@@ -345,7 +388,7 @@ verify(is_file($sellerPhoto)
   && $pdo->query('SELECT artist_slogan FROM lot_sellers WHERE id='.$sellerId)->fetchColumn()==='Kunst met karakter'
   && $pdo->query('SELECT artist_instagram_url FROM lot_sellers WHERE id='.$sellerId)->fetchColumn()==='https://www.instagram.com/testmaker/'
   && (int)$pdo->query('SELECT artist_published FROM lot_sellers WHERE id='.$sellerId)->fetchColumn()===1
-  && (int)$pdo->query('SELECT COUNT(*) FROM seller_images WHERE seller_id='.$sellerId)->fetchColumn()===1,
+  && (int)$pdo->query('SELECT COUNT(*) FROM seller_images WHERE seller_id='.$sellerId)->fetchColumn()===2,
   'Snapshot restores published artist status, introduction and work photo');
 verify((int)$pdo->query('SELECT last_edited_by_admin_id FROM lots WHERE lot_number=101')->fetchColumn()===1
   && $pdo->query('SELECT last_edited_at FROM lots WHERE lot_number=101')->fetchColumn()==='2026-11-11 07:30:00',

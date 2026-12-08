@@ -25,6 +25,7 @@ private/.env
 catalogus-public/uploads/
 uploads/
 private/backups/
+private/artist-photos/
 **/backups/
 **/snapshots/
 **/tmp/

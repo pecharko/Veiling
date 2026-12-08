@@ -1384,9 +1384,10 @@ try {
   $cacheKey=catalog_private_overview_key($privateBytes);
   $cacheSlot=catalog_private_overview_dir(true).'/'.substr($cacheKey,0,2);
   file_put_contents($cacheSlot,$cacheKey."\n".$privateBytes);
-  $insertPhoto=db()->prepare('INSERT INTO seller_images (seller_id,image_kind,slot,path,submission_webp) VALUES (?,?,1,?,?)');
-  $insertPhoto->execute([$refusedArtistId,'work',$workPath,null]);
-  $insertPhoto->execute([$refusedArtistId,'portrait',$privateRef,base64_encode($privateBytes)]);
+  artist_private_photo_write($privateRef,$privateBytes);
+  $insertPhoto=db()->prepare('INSERT INTO seller_images (seller_id,image_kind,slot,path) VALUES (?,?,1,?)');
+  $insertPhoto->execute([$refusedArtistId,'work',$workPath]);
+  $insertPhoto->execute([$refusedArtistId,'portrait',$privateRef]);
   $refuseArtist=array_replace($deleteArtist,['action'=>'refuse']);
   $changeArtistStatus=db()->prepare('UPDATE lot_sellers SET artist_published=? WHERE id=?');
   $changeArtistStatus->execute([1,$refusedArtistId]);
@@ -1432,7 +1433,7 @@ try {
   claim($deleteStatus===303 && $deleteLocation===$artistList
     && (int)db()->query('SELECT COUNT(*) FROM lot_sellers WHERE id='.$refusedArtistId)->fetchColumn()===0
     && (int)db()->query('SELECT COUNT(*) FROM seller_images WHERE seller_id='.$refusedArtistId)->fetchColumn()===0
-    && !is_file($publicRoot.'/'.$workPath) && !is_file($publicRoot.'/'.$variantPath) && !is_file($cacheSlot)
+    && !is_file($publicRoot.'/'.$workPath) && !is_file($publicRoot.'/'.$variantPath) && !is_file($cacheSlot) && artist_private_photo_bytes($privateRef)===null
     && $missingPrivatePhoto===404 && is_file($publicRoot.'/'.$unrelatedPortrait),
     'Administrator deletes refused artist, uploaded work, private portrait and derived photos without touching another artist');
   $refusal=db()->prepare('SELECT 1 FROM artist_submission_refusals WHERE submission_hash=?');

@@ -75,7 +75,8 @@ function recovery_compare_database(PDO $pdo,array $target,array $requiredRefusal
     try {
         $differences=[];
         foreach(SNAP_TABLES as $table){
-            $query='SELECT * FROM '.chr(96).$table.chr(96);
+            $columns=$table==='seller_images'?implode(',',SNAP_INSERT[$table]):'*';
+            $query='SELECT '.$columns.' FROM '.chr(96).$table.chr(96);
             $actual=$pdo->query($query)->fetchAll(PDO::FETCH_ASSOC);
             // Catalog-only v8 snapshots never compare user or login state.
             $matches=$table==='artist_submission_refusals'
@@ -139,7 +140,7 @@ function recovery_compare_photos(string $root,array $manifest): array {
         $relative=str_replace(chr(92),'/',substr(
             $file->getPathname(),strlen($root)+1));
         if($relative==='.htaccess')continue;
-        if(!preg_match('~^[0-9]{4}/[0-9]{2}/[a-f0-9]{32}\.(?:jpg|png|webp)$~D',$relative)){
+        if(!snap_public_photo_path('uploads/'.$relative)){
             $unexpected++;
         }else{
             $actual['uploads/'.$relative]=$file->getPathname();
@@ -148,6 +149,14 @@ function recovery_compare_photos(string $root,array $manifest): array {
             return ['matches_target'=>false,'reason'=>'too_many_active_files'];
     }
     $expected=$manifest;unset($expected['database.json']);
+    // Both old and target catalogues can reference the immutable private store.
+    // Consider only the keys from this verified manifest, never orphan files.
+    foreach($expected as $entry=>$sha){
+        if(!preg_match('~^artist-photos/([a-f0-9]{32})\.webp$~D',$entry,$match))continue;
+        $path=ARTIST_PRIVATE_PHOTO_PREFIX.$match[1];
+        $file=artist_private_photo_file($path);
+        if($file!==null && is_file($file) && realpath($file)===$file)$actual[$entry]=$file;
+    }
     if($unexpected!==0||count($actual)!==count($expected)
        ||array_diff_key($expected,$actual)||array_diff_key($actual,$expected)){
         return ['matches_target'=>false,'reason'=>'photo_set_mismatch',
