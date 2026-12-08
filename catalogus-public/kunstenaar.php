@@ -145,8 +145,8 @@ try {
   <?php if ($artist['previous_id'] || $artist['next_id']): ?>
     <nav class="detail-side-nav" aria-label="Navigeren tussen kunstenaars">
       <?php foreach ([
-        ['prev', $artist['previous_id'], 'Vorige kunstenaar', 'M19 12H5m7-7-7 7 7 7'],
-        ['next', $artist['next_id'], 'Volgende kunstenaar', 'M5 12h14m-7-7 7 7-7 7'],
+        ['prev', $artist['previous_id'], 'Vorige', 'M19 12H5m7-7-7 7 7 7'],
+        ['next', $artist['next_id'], 'Volgende', 'M5 12h14m-7-7 7 7-7 7'],
       ] as [$direction, $neighborId, $label, $arrow]): ?>
         <?php if ($neighborId): ?>
           <a class="detail-side-nav-<?=$direction?>" href="<?=e(url('kunstenaar.php', ['id'=>(int)$neighborId, 'van'=>'kunstenaars']))?>" aria-label="<?=e($label)?>">

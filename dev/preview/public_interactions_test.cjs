@@ -76,8 +76,8 @@ async function checkNavigation(page, base, lots, width) {
     await visit(page, base, '/kavel.php?nr=' + lots[index]);
     const nav = page.getByRole('navigation', { name: 'Navigeren tussen kavels' });
     for (const [label, target, direction] of [
-      ['Vorig kavel', lots[index - 1], 'M19 12H5m7-7-7 7 7 7'],
-      ['Volgend kavel', lots[index + 1], 'M5 12h14m-7-7 7 7-7 7'],
+      ['Vorige', lots[index - 1], 'M19 12H5m7-7-7 7 7 7'],
+      ['Volgende', lots[index + 1], 'M5 12h14m-7-7 7 7-7 7'],
     ]) {
       const link = nav.getByRole('link', { name: label, exact: true });
       if (target === undefined) {
@@ -97,7 +97,7 @@ async function checkNavigation(page, base, lots, width) {
       }
     }
     const goBack = index === lots.length - 1;
-    await nav.getByRole('link', { name: goBack ? 'Vorig kavel' : 'Volgend kavel', exact: true }).click();
+    await nav.getByRole('link', { name: goBack ? 'Vorige' : 'Volgende', exact: true }).click();
     await page.waitForURL(base + '/kavel.php?nr=' + lots[index + (goBack ? -1 : 1)]);
   }
 }
@@ -112,8 +112,8 @@ async function checkArtistNavigation(page, base, width) {
     await visit(page, base, path);
     const nav = page.getByRole('navigation', { name: 'Navigeren tussen kunstenaars' });
     for (const [label, target] of [
-      ['Vorige kunstenaar', profiles[index - 1]],
-      ['Volgende kunstenaar', profiles[index + 1]],
+      ['Vorige', profiles[index - 1]],
+      ['Volgende', profiles[index + 1]],
     ]) {
       const link = nav.getByRole('link', { name: label, exact: true });
       if (!target) {
@@ -121,11 +121,12 @@ async function checkArtistNavigation(page, base, width) {
         continue;
       }
       assert.equal(await link.getAttribute('href'), target);
+      assert.equal((await link.textContent()).trim(), label);
       assert.equal(await link.locator('.detail-side-nav-text').isVisible(), width > 767);
       assert.equal(await link.locator('svg').isVisible(), width <= 767);
     }
   }
-  await page.getByRole('link', { name: 'Vorige kunstenaar', exact: true }).click();
+  await page.getByRole('link', { name: 'Vorige', exact: true }).click();
   await page.waitForURL(base + profiles.at(-2));
 }
 
