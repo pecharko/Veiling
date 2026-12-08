@@ -104,6 +104,7 @@ function artist_refuse(PDO $pdo, int $id, string $role, int $actorId, bool $noti
         $row=$select->fetch();
         if (!$row) throw new InvalidArgumentException('Kunstenaar niet gevonden.');
         if (empty($row['submission_hash'])) throw new InvalidArgumentException('Alleen externe kunstenaarsinzendingen kunnen worden geweigerd.');
+        if ((int)$row['artist_published']===1) throw new InvalidArgumentException('Trek eerst de publicatie in om deze kunstenaar te weigeren.');
         if ((int)$row['artist_published']===ARTIST_REFUSED) throw new InvalidArgumentException('Deze kunstenaar is al geweigerd.');
         if (seller_has_lots($pdo,$id)) throw new InvalidArgumentException('Deze kunstenaar is gekoppeld aan een kavel. Ontkoppel eerst alle kavels.');
         $message=trim($message);

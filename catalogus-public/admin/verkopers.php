@@ -395,7 +395,7 @@ if ($sellerScreen==='kunstenaar') {
                   </form>
                 <?php endif; ?>
                 <?php if($canEditSeller): ?><a class="dashboard-edit" href="<?=e(url($editorUrl,['id'=>(int)$r['id']]))?>">✎ Bewerken</a><?php endif; ?>
-                <?php if($canChangeArtistStatus && !empty($r['submission_hash'])): ?>
+                <?php if($canChangeArtistStatus && $artistStatus!==1 && !empty($r['submission_hash'])): ?>
                   <?php if ((int)$r['lot_count']>0): ?>
                     <button class="secondary seller-delete" type="button" disabled title="Ontkoppel eerst alle kavels">Weigeren</button>
                   <?php else: ?>

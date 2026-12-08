@@ -1302,7 +1302,21 @@ try {
   $insertPhoto=db()->prepare('INSERT INTO seller_images (seller_id,image_kind,slot,path,submission_webp) VALUES (?,?,1,?,?)');
   $insertPhoto->execute([$refusedArtistId,'work',$workPath,null]);
   $insertPhoto->execute([$refusedArtistId,'portrait',$privateRef,base64_encode($privateBytes)]);
-  [$refuseStatus]=request_page($artistList,array_replace($deleteArtist,['action'=>'refuse']));
+  $refuseArtist=array_replace($deleteArtist,['action'=>'refuse']);
+  $changeArtistStatus=db()->prepare('UPDATE lot_sellers SET artist_published=? WHERE id=?');
+  $changeArtistStatus->execute([1,$refusedArtistId]);
+  $publishedArtistList='/admin/kunstenaars.php?status=published';
+  foreach ([$publishedArtistList,$refusedEditor] as $route) {
+    [$viewStatus,$viewPage]=request_page($route);
+    claim($viewStatus===200 && !str_contains($viewPage,'class="artist-refusal"'),
+      'Published artist has no refusal action on '.$route);
+    [$postStatus,$postPage]=request_page($route,$refuseArtist);
+    claim($postStatus===200 && str_contains($postPage,'Trek eerst de publicatie in')
+      && (int)db()->query('SELECT artist_published FROM lot_sellers WHERE id='.$refusedArtistId)->fetchColumn()===1,
+      'Direct refusal POST keeps the artist published on '.$route);
+  }
+  $changeArtistStatus->execute([0,$refusedArtistId]);
+  [$refuseStatus]=request_page($artistList,$refuseArtist);
   claim($refuseStatus===303, 'Veilingmeester can refuse the external artist');
 
   foreach (['veilingmeester','assistant'] as $limitedRole) {
