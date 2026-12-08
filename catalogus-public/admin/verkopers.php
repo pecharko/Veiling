@@ -166,7 +166,7 @@ foreach ($rows as $row) {
 $showRefused=$sellerScreen==='kunstenaar' && $filterStatus==='refused';
 $activeTile = $sellerScreen==='kunstenaar' ? match (true) {
   $showRefused => 'refused',
-  in_array($tileFilter,['incomplete','bank_missing','duplicates'],true) => $tileFilter,
+  in_array($tileFilter,['incomplete','bank_missing','duplicates','without_lots'],true) => $tileFilter,
   $filterReadiness==='no_portrait' => 'no_portrait',
   $filterStatus!=='' => $filterStatus,
   default => 'total',
@@ -174,7 +174,7 @@ $activeTile = $sellerScreen==='kunstenaar' ? match (true) {
 $matchesSource=static fn(array $row):bool => $filterSource==='' || (empty($row['submission_hash'])?'intern':'extern')===$filterSource;
 $stats=[
   'total'=>count($screenRows),
-  'without_lots'=>count(array_filter($screenRows,static fn($row)=>(int)$row['lot_count']===0)),
+  'without_lots'=>count(array_filter($screenRows,static fn($row)=>(int)$row['lot_count']===0 && $matchesSource($row))),
   'with_lots'=>count(array_filter($screenRows,static fn($row)=>(int)$row['lot_count']>0)),
   'published'=>count(array_filter($screenRows,static fn($row)=>(int)$row['artist_published']===1)),
   'new'=>count(array_filter($screenRows,static fn($row)=>(int)$row['artist_published']===2)),
@@ -251,6 +251,7 @@ if ($sellerScreen==='kunstenaar') {
     $tiles=['total'=>['Totaal','◇',[]]] + ($artistOverview ? [
       'no_portrait'=>['Zonder portret','!',['readiness'=>'no_portrait']],
       'incomplete'=>['Profiel onvolledig','!',['tile'=>'incomplete']],
+      'without_lots'=>['Kunstenaars zonder kavel','!',['tile'=>'without_lots']],
       'bank_missing'=>$bankTile,
       'duplicates'=>['Duplicates','!',['tile'=>'duplicates']],
       'new'=>['Nieuw','✦',['status'=>'new']],

@@ -1211,6 +1211,19 @@ try {
       && str_contains($myArtistPage,'<small>PROFIEL ONVOLLEDIG</small>')
       && !str_contains($myArtistPage,'<strong>0</strong>'),
     'Global Mijn kunstenaars selector includes status and readiness statistic tiles');
+  $linkArtistLot=db()->prepare('UPDATE lots SET seller_id=? WHERE id=?');
+  $linkArtistLot->execute([$sellerId,$existingLotId]);
+  try {
+    [$withoutLotsStatus,$withoutLotsPage]=request_page('/admin/kunstenaars.php?source=intern&tile=without_lots');
+    claim($withoutLotsStatus===200
+      && str_contains($withoutLotsPage,'href="/admin/kunstenaars.php?source=intern&amp;tile=without_lots" aria-current="page"')
+      && str_contains($withoutLotsPage,'<small>KUNSTENAARS ZONDER KAVEL</small>')
+      && str_contains($withoutLotsPage,'id="seller-row-'.$ownArtistId.'"')
+      && !str_contains($withoutLotsPage,'id="seller-row-'.$sellerId.'"'),
+      'Artist without lots tile preserves the source and excludes artists linked to a lot');
+  } finally {
+    $linkArtistLot->execute([$sellerLinkId,$existingLotId]);
+  }
   [$incompleteArtistStatus, $incompleteArtistPage] = request_page('/admin/kunstenaars.php?mine=1&tile=incomplete');
   claim($incompleteArtistStatus===200 && str_contains($incompleteArtistPage,'Eigen Atelier')
       && str_contains($incompleteArtistPage,'name="mine" value="1"')
