@@ -184,6 +184,11 @@ if (!$createdAudit) {
 if (!$pdo->query("SHOW COLUMNS FROM lot_sellers LIKE 'internal_comment'")->fetch()) {
     $pdo->exec(file_get_contents(dirname(__DIR__,2).'/database/migrations/20261208_seller_internal_comment.sql'));
 }
+$legacyAddressColumns=$pdo->query("SHOW COLUMNS FROM lot_sellers WHERE Field IN ('street','house_number','postal_code','municipality')")->fetchAll();
+if ($legacyAddressColumns) {
+    if (count($legacyAddressColumns)!==4) throw new RuntimeException('Unexpected partial seller address schema.');
+    $pdo->exec(file_get_contents(dirname(__DIR__,2).'/database/migrations/20261208_remove_seller_addresses.sql'));
+}
 if (!$pdo->query("SHOW TABLES LIKE 'artist_status_audit'")->fetchColumn()) {
     $pdo->exec(file_get_contents(dirname(__DIR__,2).'/database/migrations/20261208_artist_status_audit.sql'));
 }
@@ -229,9 +234,9 @@ foreach ([
     }
 }
 if ((int)$pdo->query('SELECT COUNT(*) FROM lot_sellers')->fetchColumn()===0) {
-    $seller=$pdo->prepare('INSERT INTO lot_sellers (seller_type,name,email,street,house_number,postal_code,municipality,bank_account_name,bank_account_iban,artist_name,artist_url) VALUES (?,?,?,?,?,?,?,?,?,?,?)');
-    $seller->execute(['kunstenaar','Voorbeeldkunstenaar','kunst@example.invalid','Voorbeeldstraat','1','9160','Lokeren','Voorbeeldkunstenaar','BE68539007547034','Fictieve Ateliernaam','https://example.org']);
-    $seller->execute(['particulier','Voorbeeldparticulier','particulier@example.invalid','Voorbeeldstraat','2','9160','Lokeren','Voorbeeldparticulier','BE68539007547034','','']);
+    $seller=$pdo->prepare('INSERT INTO lot_sellers (seller_type,name,email,bank_account_name,bank_account_iban,artist_name,artist_url) VALUES (?,?,?,?,?,?,?)');
+    $seller->execute(['kunstenaar','Voorbeeldkunstenaar','kunst@example.invalid','Voorbeeldkunstenaar','BE68539007547034','Fictieve Ateliernaam','https://example.org']);
+    $seller->execute(['particulier','Voorbeeldparticulier','particulier@example.invalid','Voorbeeldparticulier','BE68539007547034','','']);
     echo "Two synthetic sellers added to local preview.\n";
 }
 // Link one fictitious published lot to the fictitious artist so the public
@@ -269,7 +274,7 @@ function preview_seed_artist_gallery(PDO $pdo): void {
             ['Lichtlijnen','Stad in beweging'],[901105,901106]],
     ];
     $findSeller=$pdo->prepare('SELECT id FROM lot_sellers WHERE email=? LIMIT 1');
-    $insertSeller=$pdo->prepare('INSERT INTO lot_sellers (seller_type,name,email,street,house_number,postal_code,municipality,artist_name,artist_url,artist_intro,artist_slogan) VALUES (?,?,?,?,?,?,?,?,?,?,?)');
+    $insertSeller=$pdo->prepare('INSERT INTO lot_sellers (seller_type,name,email,artist_name,artist_url,artist_intro,artist_slogan) VALUES (?,?,?,?,?,?,?)');
     $findLot=$pdo->prepare('SELECT id FROM lots WHERE lot_number=? LIMIT 1');
     $addLot=$pdo->prepare("INSERT INTO lots (lot_number,title,subtitle,category,description,details,status,sale_location,market_price,starting_bid,seller_id) VALUES (?,?,'Fictief kunstwerk','Moderne Kunst',?,'Enkel testgegevens','published','markt',?,?,?)");
     $findImage=$pdo->prepare('SELECT id FROM seller_images WHERE seller_id=? AND image_kind=? AND slot=?');
@@ -283,7 +288,7 @@ function preview_seed_artist_gallery(PDO $pdo): void {
         $email='preview-artist-'.($index+1).'@example.invalid';
         $findSeller->execute([$email]); $sellerId=$findSeller->fetchColumn();
         if (!$sellerId) {
-            $insertSeller->execute(['kunstenaar',$name,$email,'Fictiestraat',(string)($index+1),'9160','Lokeren',$name,'https://example.org/',$intro,'Fictieve kunstenaar · lokale test']);
+            $insertSeller->execute(['kunstenaar',$name,$email,$name,'https://example.org/',$intro,'Fictieve kunstenaar · lokale test']);
             $sellerId=(int)$pdo->lastInsertId();
         }
         $sellerId=(int)$sellerId;

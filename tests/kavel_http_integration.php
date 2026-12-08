@@ -136,7 +136,7 @@ try {
   [$commentStatus,$artistCommentEditor]=request_page('/admin/kunstenaar-bewerken.php?id='.$sellerId);
   claim($commentStatus===200 && str_contains($artistCommentEditor,'CI privé &lt;notitie&gt;')
     && !str_contains($artistCommentEditor,'name="house_number"')
-    && db()->query('SELECT street FROM lot_sellers WHERE id='.$sellerId)->fetchColumn()==='',
+    && !db()->query("SHOW COLUMNS FROM lot_sellers WHERE Field IN ('street','house_number','postal_code','municipality')")->fetch(),
     'Artist editor escapes saved private comments and ignores address data sent by older forms');
 
   // Exercise the authenticated, bounded JSON picker end-to-end, not only source contracts.
@@ -1443,7 +1443,7 @@ try {
   [$unlockedArtistStatus]=request_page('/admin/kunstenaar-bewerken.php?id='.$ownArtistId);
   claim($unlockedArtistStatus===200, 'Assistant regains own artist edit access after unpublishing');
   // Assistant cannot inspect, edit, remove or change gallery of an unrelated seller.
-  db()->exec("INSERT INTO lot_sellers(seller_type,name,email,street,house_number,postal_code,municipality,created_by_admin_id) VALUES ('particulier','Andere maker','ander@example.invalid','Teststraat','8','9160','Lokeren',99999)");
+  db()->exec("INSERT INTO lot_sellers(seller_type,name,email,created_by_admin_id) VALUES ('particulier','Andere maker','ander@example.invalid',99999)");
   $foreignSellerId=(int)db()->lastInsertId();
   [$readOnlyPrivateListStatus, $readOnlyPrivateList] = request_page('/admin/verkopers.php');
   claim($readOnlyPrivateListStatus===200
@@ -1462,7 +1462,7 @@ try {
   claim($readOnlyPostStatus===405
       && db()->query('SELECT name FROM lot_sellers WHERE id='.$foreignSellerId)->fetchColumn()==='Andere maker',
     'Read-only seller detail cannot be used to save');
-  db()->exec("INSERT INTO lot_sellers(seller_type,name,artist_name,email,street,house_number,postal_code,municipality,created_by_admin_id,artist_published) VALUES ('kunstenaar','Andere kunstenaar','Fictief Ander Atelier','andere-kunstenaar@example.invalid','Teststraat','8','9160','Lokeren',99999,2)");
+  db()->exec("INSERT INTO lot_sellers(seller_type,name,artist_name,email,created_by_admin_id,artist_published) VALUES ('kunstenaar','Andere kunstenaar','Fictief Ander Atelier','andere-kunstenaar@example.invalid',99999,2)");
   $foreignArtistId=(int)db()->lastInsertId();
   [$readOnlyArtistListStatus, $readOnlyArtistList] = request_page('/admin/kunstenaars.php');
   claim($readOnlyArtistListStatus===200

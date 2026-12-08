@@ -80,7 +80,7 @@ function assert_throws(callable $fn, string $expected, string $message): void {
 $pdo->exec('ALTER TABLE admins ADD COLUMN created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP');
 $pdo->exec("UPDATE admins SET name='CI Beheerder'");
 $pdo->exec('ALTER TABLE settings ADD COLUMN updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP');
-$pdo->prepare("INSERT INTO lot_sellers (seller_type,name,email,street,house_number,postal_code,municipality,bank_account_name,bank_account_iban,artist_name,artist_url) VALUES ('kunstenaar','Fictieve maker','maker@example.invalid','Teststraat','2','9160','Lokeren','Fictieve maker','BE68539007547034','Demo','https://example.org/')")->execute();
+$pdo->prepare("INSERT INTO lot_sellers (seller_type,name,email,bank_account_name,bank_account_iban,artist_name,artist_url) VALUES ('kunstenaar','Fictieve maker','maker@example.invalid','Fictieve maker','BE68539007547034','Demo','https://example.org/')")->execute();
 $sellerId=(int)$pdo->lastInsertId();
 $internalComment="Privé testnotitie
 Tweede regel";
@@ -158,6 +158,9 @@ verify($snapshot['format']==='41lokeren-v11-catalog-only' && count(array_filter(
   && (int)$snapshot['tables']['lots'][0]['last_edited_by_admin_id']===1
   && $snapshot['tables']['lots'][0]['last_edited_at']==='2026-11-11 07:30:00',
   'Snapshot v11 stores linked sellers, the private comment and last lot editor');
+verify(!array_intersect(['street','house_number','postal_code','municipality'],
+    array_keys($snapshot['tables']['lot_sellers'][0])),
+    'Snapshot v11 omits removed artist and seller address columns');
 $statusAudit=$snapshot['tables']['artist_status_audit'][0];
 verify((int)$statusAudit['seller_id']===$sellerId
     && (int)$statusAudit['previous_status']===2
@@ -241,7 +244,7 @@ assert_throws(fn() => snap_verified($badName), 'checksum', 'Modified database is
 // Verify that checksum-consistent snapshots are rejected before any writes.
 $legacyName='snapshot-20990103-000000-deadbeefdead.zip';
 $legacyPath=snap_path($legacyName);
-foreach (['v7', 'v9', 'v10', 'missing private comment', 'missing seller percentage', 'invalid seller percentage', 'invalid artist status transition'] as $fixture) {
+foreach (['v7', 'v9', 'v10', 'missing private comment', 'legacy address in v11', 'missing seller percentage', 'invalid seller percentage', 'invalid artist status transition'] as $fixture) {
     if (!copy(snap_path($name),$legacyPath)) throw new RuntimeException('Cannot create disposable legacy fixture');
     try {
         $legacyZip=new ZipArchive();
@@ -261,6 +264,9 @@ foreach (['v7', 'v9', 'v10', 'missing private comment', 'missing seller percenta
             $expectedError='Niet-ondersteund snapshotformaat';
         } elseif ($fixture === 'missing private comment') {
             unset($legacyPayload['tables']['lot_sellers'][0]['internal_comment']);
+            $expectedError='Ongeldige kolommen bij lot_sellers';
+        } elseif ($fixture === 'legacy address in v11') {
+            $legacyPayload['tables']['lot_sellers'][0]['street']='Fictief adres';
             $expectedError='Ongeldige kolommen bij lot_sellers';
         } elseif ($fixture === 'invalid artist status transition') {
             $legacyPayload['tables']['artist_status_audit'][0]['new_status']=4;
