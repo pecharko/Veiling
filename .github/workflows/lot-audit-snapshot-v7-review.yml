@@ -42,7 +42,7 @@ jobs:
             # PR validation only: v8 is reviewed with its own fail-closed,
             # offline security tests. Historical v7 release checks remain
             # pinned to their immutable source, never rebound to v8.
-            if grep -Fq '41lokeren-v10-catalog-only' private/snapshots.php; then
+            if grep -Fq '41lokeren-v11-catalog-only' private/snapshots.php; then
               python3 -B -m unittest discover -s tests -p snapshot_v8_review_test.py -v
               python3 -B -m scripts.snapshot_v8_review --status-audit
             else

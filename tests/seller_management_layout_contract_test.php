@@ -33,9 +33,11 @@ foreach (['name','email','artist_name'] as $field) {
     throw new RuntimeException('Required seller input missing: '.$field);
 }
 foreach (['street','house_number','postal_code','municipality'] as $field) {
-  if (!preg_match('/<input(?=[^>]*name="'.preg_quote($field,'/').'")(?![^>]*\brequired\b)[^>]*>/s', $editor))
-    throw new RuntimeException('Optional address input missing or required: '.$field);
+  if (str_contains($editor,'name="'.$field.'"'))
+    throw new RuntimeException('Removed address field still appears: '.$field);
 }
+if (!str_contains($editor,'<textarea name="internal_comment"'))
+  throw new RuntimeException('Seller editor is missing the private comment');
 if (!str_contains($editor,"input.required=artist && input.name==='artist_name';") || !str_contains($editor,'input.disabled=!artist'))
   throw new RuntimeException('Artist required fields must toggle with seller type');
 if (str_contains($overview,'id="seller-form"') || str_contains($overview,'name="bank_account_iban"')

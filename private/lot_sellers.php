@@ -302,20 +302,23 @@ function seller_audit_time(?string $utc): string {
 }
 
 
+const SELLER_COMMENT_LIMIT = 1000;
+
 function seller_clean(mixed $input): array {
   if (!is_array($input)) throw new InvalidArgumentException('Ongeldige verkopersgegevens.');
   $types = ['kunstenaar','particulier'];
   $type = $input['seller_type'] ?? '';
   if (!is_string($type) || !in_array($type, $types, true)) throw new InvalidArgumentException('Kies kunstenaar of particulier.');
-  $limits = ['name'=>150,'email'=>254,'mobile_number'=>30,'street'=>150,'house_number'=>20,'postal_code'=>20,'municipality'=>120,'bank_account_name'=>100,'bank_account_iban'=>42,'artist_name'=>50,'artist_url'=>2048,'artist_instagram_url'=>2048,'artist_intro'=>500,'artist_slogan'=>250];
+  $limits = ['name'=>150,'email'=>254,'mobile_number'=>30,'internal_comment'=>SELLER_COMMENT_LIMIT,'bank_account_name'=>100,'bank_account_iban'=>42,'artist_name'=>50,'artist_url'=>2048,'artist_instagram_url'=>2048,'artist_intro'=>500,'artist_slogan'=>250];
   $fields = [];
   foreach ($limits as $key=>$limit) {
     $value=$input[$key] ?? '';
     if (!is_string($value)) throw new InvalidArgumentException('Ongeldige invoer.');
-    if ($key==='artist_intro') $value=str_replace(["\r\n","\r"],"\n",$value);
+    $multiline=$key==='artist_intro' || $key==='internal_comment';
+    if ($multiline) $value=str_replace(["\r\n","\r"],"\n",$value);
     $value=trim($value);
-    $controlPattern=$key==='artist_intro' ? '/[\x00-\x09\x0B-\x1F\x7F]/u' : '/[\x00-\x1F\x7F]/u';
-    if (mb_strlen($value,'UTF-8')>$limit || preg_match($controlPattern,$value)) {
+    $controlPattern=$multiline ? '/[\x00-\x09\x0B-\x1F\x7F]/u' : '/[\x00-\x1F\x7F]/u';
+    if (mb_strlen($value,'UTF-8')>$limit || preg_match($controlPattern,$value)!==0) {
       throw new InvalidArgumentException('Ongeldige of te lange invoer voor '.str_replace('_',' ',$key).'.');
     }
     $fields[$key]=$value;
@@ -392,6 +395,8 @@ function seller_has_payout_lots(PDO $pdo, int $sellerId): bool {
 function seller_save(PDO $pdo, ?int $id, array $input, int $actorId, string $role): int {
   if ($actorId<1 || !seller_can_manage($role)) throw new InvalidArgumentException('Ongeldige bewerkingsrechten.');
   $data=seller_clean($input);
+  // A form opened before the field was added must not erase a saved comment.
+  if ($id!==null && !array_key_exists('internal_comment',$input)) unset($data['internal_comment']);
   $actorName=seller_actor_name($pdo,$actorId);
   $keys=array_keys($data);
   $pdo->beginTransaction();

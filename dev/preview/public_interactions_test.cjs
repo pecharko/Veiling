@@ -102,6 +102,33 @@ async function checkNavigation(page, base, lots, width) {
   }
 }
 
+async function checkArtistNavigation(page, base, width) {
+  await visit(page, base, '/kunstenaars.php');
+  const profiles = await page.locator('a.artists-overview-card').evaluateAll(links =>
+    links.map(link => link.getAttribute('href'))
+  );
+  assert(profiles.length >= 2, 'Artist navigation fixture needs multiple published artists');
+  for (const [index, path] of profiles.entries()) {
+    await visit(page, base, path);
+    const nav = page.getByRole('navigation', { name: 'Navigeren tussen kunstenaars' });
+    for (const [label, target] of [
+      ['Vorige kunstenaar', profiles[index - 1]],
+      ['Volgende kunstenaar', profiles[index + 1]],
+    ]) {
+      const link = nav.getByRole('link', { name: label, exact: true });
+      if (!target) {
+        assert.equal(await link.count(), 0, label);
+        continue;
+      }
+      assert.equal(await link.getAttribute('href'), target);
+      assert.equal(await link.locator('.detail-side-nav-text').isVisible(), width > 767);
+      assert.equal(await link.locator('svg').isVisible(), width <= 767);
+    }
+  }
+  await page.getByRole('link', { name: 'Vorige kunstenaar', exact: true }).click();
+  await page.waitForURL(base + profiles.at(-2));
+}
+
 async function checkShare(browser, base, viewport, lot) {
   const path = '/kavel.php?nr=' + lot;
   for (const mode of ['native', 'cancel', 'clipboard', 'delayed', 'legacy', 'manual']) {
@@ -186,6 +213,7 @@ async function checkPublicInteractions(browser, base) {
       assert.equal(lots.length, Number.parseInt(await page.locator('.result-count').innerText(), 10));
       await checkFavorites(page, base, lots[1]);
       await checkNavigation(page, base, lots, width);
+      await checkArtistNavigation(page, base, width);
     } finally {
       await context.close();
     }

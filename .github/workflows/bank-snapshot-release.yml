@@ -78,7 +78,7 @@ jobs:
                           subprocess.run(['git','worktree','remove','--force',str(history)],check=True)
               else:
                   print('v7 reviewed offline; independent OVH baseline and v7 release manifest still required')
-          elif b'41lokeren-v10-catalog-only' in source:
+          elif b'41lokeren-v11-catalog-only' in source:
               # PR review only: independently validate the new catalog-only
               # source. This does not grant the historical bank deploy job
               # permission to accept v8, and does not change its manifest.

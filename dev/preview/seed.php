@@ -181,6 +181,9 @@ if (!$createdAudit) {
     $pdo->exec(trim((string)$auditSql));
     echo "Seller creator and last-editor tracking added to isolated preview.\n";
 }
+if (!$pdo->query("SHOW COLUMNS FROM lot_sellers LIKE 'internal_comment'")->fetch()) {
+    $pdo->exec(file_get_contents(dirname(__DIR__,2).'/database/migrations/20261208_seller_internal_comment.sql'));
+}
 if (!$pdo->query("SHOW TABLES LIKE 'artist_status_audit'")->fetchColumn()) {
     $pdo->exec(file_get_contents(dirname(__DIR__,2).'/database/migrations/20261208_artist_status_audit.sql'));
 }

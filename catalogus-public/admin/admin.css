@@ -299,8 +299,8 @@ hr {border:0;border-top:1px solid var(--line);margin:24px 0}
 .seller-editor-toolbar .dashboard-subtitle{margin:8px 0 0;font-size:13px;color:var(--ed-muted)}
 .seller-editor-card{margin-top:0}
 .seller-fields-grid label{font-size:13px;color:var(--ed-ink)}
-.seller-fields-grid input,.seller-fields-grid select{min-height:49px;border:1px solid #d6ddd5;background:#fff;border-radius:9px;padding:12px 13px;font-size:14px;line-height:1.5;color:#1e382f}
-.seller-fields-grid input:focus,.seller-fields-grid select:focus{outline:3px solid rgba(239,133,134,.18);border-color:var(--wine)}
+.seller-fields-grid input,.seller-fields-grid select,.seller-fields-grid textarea{min-height:49px;border:1px solid #d6ddd5;background:#fff;border-radius:9px;padding:12px 13px;font-size:14px;line-height:1.5;color:#1e382f}
+.seller-fields-grid input:focus,.seller-fields-grid select:focus,.seller-fields-grid textarea:focus{outline:3px solid rgba(239,133,134,.18);border-color:var(--wine)}
 .seller-form-actions{border-top:1px solid var(--ed-line);padding-top:18px}
 
 .seller-stats{grid-template-columns:repeat(3,minmax(0,1fr))}
@@ -333,7 +333,7 @@ hr {border:0;border-top:1px solid var(--line);margin:24px 0}
 .seller-fields-section h3{font-size:17px;margin:0 0 16px;color:#28443a}
 .seller-fields-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
 .seller-fields-grid label{display:flex;flex-direction:column;gap:7px;font-weight:650;min-width:0}
-.seller-fields-grid input,.seller-fields-grid select{width:100%}
+.seller-fields-grid input,.seller-fields-grid select,.seller-fields-grid textarea{width:100%}
 .seller-field-wide{grid-column:1/-1}
 .seller-fields-section .lot-editor-help{margin:12px 0 0}
 .seller-private-label{font-size:11px;letter-spacing:.04em;padding:4px 9px;border-radius:99px;background:#f8efe9;color:#7b2b31;vertical-align:middle}

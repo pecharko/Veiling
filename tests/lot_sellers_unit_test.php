@@ -33,16 +33,14 @@ $onlyIban=seller_clean(array_merge($base,['bank_account_name'=>'','bank_account_
 checkSeller($onlyIban['bank_account_iban']==='BE68539007547034',
   'Optional supplied IBAN remains validated and normalized');
 
-$blankAddress=['street'=>'','house_number'=>'','postal_code'=>'','municipality'=>''];
-$privateWithoutAddress=seller_clean(array_diff_key($base,$blankAddress));
-$artistWithoutAddress=seller_clean(array_replace($normal,$blankAddress));
-$partialAddress=seller_clean(array_replace($base,$blankAddress,['municipality'=>' Lokeren ']));
-checkSeller(array_intersect_key($privateWithoutAddress,$blankAddress)===$blankAddress,
-  'Private seller can omit all address fields');
-checkSeller(array_intersect_key($artistWithoutAddress,$blankAddress)===$blankAddress,
-  'Artist can clear all address fields');
-checkSeller(array_intersect_key($partialAddress,$blankAddress)===array_replace($blankAddress,['municipality'=>'Lokeren']),
-  'Partial addresses remain valid and are trimmed');
+foreach ([$normal,$private] as $seller) {
+  checkSeller(array_intersect_key($seller,array_flip(['street','house_number','postal_code','municipality']))===[],
+    'Seller address fields are ignored');
+  checkSeller($seller['internal_comment']==='', 'Internal comment is optional');
+  $withComment=seller_clean(array_replace($seller,['internal_comment'=>" Notitie\r
+Tweede regel "]));
+  checkSeller($withComment['internal_comment']==="Notitie\nTweede regel", 'Both seller types support a multiline comment');
+}
 
 foreach ([
   ['seller_type'=>'unknown','name'=>'Demo'],
@@ -51,7 +49,7 @@ foreach ([
   array_merge($base,['bank_account_iban'=>'BE68 5390 0754 7035']),
   array_merge($base,['name'=>'']),
   array_merge($base,['email'=>'']),
-  array_merge($base,['street'=>str_repeat('x',151)]),
+  array_merge($base,['internal_comment'=>str_repeat('é',SELLER_COMMENT_LIMIT+1)]),
   array_merge($base,['seller_type'=>'kunstenaar','artist_name'=>'','artist_url'=>'https://example.org']),
   array_merge($base,['seller_type'=>'kunstenaar','artist_name'=>'Demo','artist_url'=>'javascript:alert(1)']),
 ] as $bad) {

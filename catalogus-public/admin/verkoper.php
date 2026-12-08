@@ -19,7 +19,7 @@ $fromLot=($_GET['from_lot']??'')==='1';
 $returnLotId=filter_var($_GET['lot_id']??0,FILTER_VALIDATE_INT,['options'=>['min_range'=>1]]);
 $returnLotId=$returnLotId===false?0:(int)$returnLotId;
 $returnLotUrl=url('admin/kavel.php',$returnLotId>0?['id'=>$returnLotId]:[]);
-$defaults=['seller_type'=>'particulier','name'=>'','email'=>'','mobile_number'=>'','street'=>'','house_number'=>'','postal_code'=>'','municipality'=>'','bank_account_name'=>'','bank_account_iban'=>'','artist_name'=>'','artist_url'=>'','artist_instagram_url'=>'','artist_intro'=>'','artist_slogan'=>''];
+$defaults=['seller_type'=>'particulier','name'=>'','email'=>'','mobile_number'=>'','internal_comment'=>'','bank_account_name'=>'','bank_account_iban'=>'','artist_name'=>'','artist_url'=>'','artist_instagram_url'=>'','artist_intro'=>'','artist_slogan'=>''];
 $editId=null;
 if (isset($_GET['id'])) {
   $editId=filter_var($_GET['id'],FILTER_VALIDATE_INT,['options'=>['min_range'=>1]]);
@@ -308,10 +308,9 @@ admin_top($editId===null?'Nieuwe '.$screenLabel:ucfirst($screenLabel).' bewerken
           <?php if ($sellerScreen!=='kunstenaar'): ?>
             <p id="seller-mobile-help" class="lot-editor-help seller-field-wide">Belgisch gsm-nummer of internationaal nummer met landcode. Bij het opslaan wordt het formaat gecontroleerd.</p>
           <?php endif; ?>
-          <label>Straat <span class="seller-optional">(optioneel)</span><input name="street" maxlength="150" value="<?=e((string)$values['street'])?>"></label>
-          <label>Huisnummer <span class="seller-optional">(optioneel)</span><input name="house_number" maxlength="20" value="<?=e((string)$values['house_number'])?>"></label>
-          <label>Postcode <span class="seller-optional">(optioneel)</span><input name="postal_code" maxlength="20" value="<?=e((string)$values['postal_code'])?>"></label>
-          <label>Gemeente <span class="seller-optional">(optioneel)</span><input name="municipality" maxlength="120" value="<?=e((string)$values['municipality'])?>"></label>
+          <label class="seller-field-wide">Opmerking <span class="seller-optional">(privé, optioneel)</span>
+            <textarea name="internal_comment" rows="4" maxlength="<?=SELLER_COMMENT_LIMIT?>"><?=e(is_string($values['internal_comment'])?$values['internal_comment']:'')?></textarea>
+          </label>
         </div>
       </div>
       <?php $focusIban=trim((string)$values['bank_account_name'])!=='' && trim((string)$values['bank_account_iban'])===''; ?>
