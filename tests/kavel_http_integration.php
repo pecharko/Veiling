@@ -1361,7 +1361,7 @@ try {
   claim($masterArtistListStatus===200 && $masterUnpublishStatus===303
     && (int)db()->query('SELECT artist_published FROM lot_sellers WHERE id='.$ownArtistId)->fetchColumn()===0,
     'Veilingmeester may unpublish artist');
-  require_once dirname(__DIR__).'/private/photo_overview.php';
+  require_once dirname(__DIR__).'/private/artist_photo_storage.php';
   $refusalHash=hash('sha256','ci-artist-refusal');
   db()->prepare("INSERT INTO lot_sellers(seller_type,name,artist_name,email,created_by_admin_id,artist_published,submission_hash)
     VALUES ('kunstenaar','CI geweigerde kunstenaar','CI geweigerd atelier','refused@example.invalid',?,2,?)")->execute([$actor,$refusalHash]);
