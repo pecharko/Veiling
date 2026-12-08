@@ -1386,7 +1386,8 @@ try {
   [$listStatus,$listPage]=request_page($artistList);
   [$editStatus,$editPage]=request_page($refusedEditor);
   claim($listStatus===200 && str_contains($listPage,'class="seller-delete-form"')
-    && $editStatus===200 && str_contains($editPage,'Kunstenaar en foto’s verwijderen'),
+    && $editStatus===200 && str_contains($editPage,'Kunstenaar en foto’s verwijderen')
+    && str_contains($editPage,'Indieningsdatum niet opgeslagen'),
     'Administrator sees the refused artist delete action in the list and the editor');
   [$invalidCsrf]=request_page($artistList,array_replace($deleteArtist,['csrf'=>'invalid']));
   claim($invalidCsrf===403,'Refused artist deletion requires a valid CSRF token');

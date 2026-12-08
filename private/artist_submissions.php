@@ -69,7 +69,7 @@ function artist_submission_save(PDO $pdo, array $input, array $photos): int {
         $data['submission_hash']=$hash;
         $data['artist_published']=2;
         $keys=array_keys($data);
-        $insert=$pdo->prepare('INSERT INTO lot_sellers ('.implode(',',$keys).') VALUES ('.implode(',',array_fill(0,count($keys),'?')).')');
+        $insert=$pdo->prepare('INSERT INTO lot_sellers ('.implode(',',$keys).',created_at) VALUES ('.implode(',',array_fill(0,count($keys),'?')).',UTC_TIMESTAMP())');
         $insert->execute(array_values($data));
         $id=(int)$pdo->lastInsertId();
         $image=$pdo->prepare('INSERT INTO seller_images (seller_id,image_kind,slot,path,submission_webp) VALUES (?,?,?,?,?)');

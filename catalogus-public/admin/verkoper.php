@@ -394,7 +394,19 @@ admin_top($editId===null?'Nieuwe '.$screenLabel:ucfirst($screenLabel).' bewerken
     </form>
 
   </section>
-    <?php if($audit): ?><div class="seller-audit-summary"><?php if ($sellerScreen==='kunstenaar'): ?><?=e(artist_origin_description($audit))?><?php else: ?><strong>Aangemaakt door:</strong> <?=e($audit['creator_name'] ?: 'Onbekend')?><?php endif; ?> · <?=e($audit['created_at'] ? seller_audit_time((string)$audit['created_at']).' (Brussel)' : 'Niet geregistreerd')?><div><strong>Laatste wijziging:</strong> <?=e($audit['editor_name'] ?: 'Onbekend')?> · <?=e($audit['updated_at'] ? seller_audit_time((string)$audit['updated_at']).' (Brussel)' : 'Niet geregistreerd')?></div></div><?php endif; ?>
+  <?php if ($audit): ?>
+    <div class="seller-audit-summary">
+      <?php if ($sellerScreen==='kunstenaar'): ?>
+        <?=e(artist_origin_description($audit))?>
+      <?php else: ?>
+        <strong>Aangemaakt door:</strong> <?=e($audit['creator_name'] ?: 'Onbekend')?>
+      <?php endif; ?>
+      · <?=e($audit['created_at']
+        ? seller_audit_time((string)$audit['created_at']).' (Brussel)'
+        : (!empty($audit['submission_hash']) ? 'Indieningsdatum niet opgeslagen' : 'Aanmaakdatum niet opgeslagen'))?>
+      <div><strong>Laatste wijziging:</strong> <?=e($audit['editor_name'] ?: 'Onbekend')?> · <?=e($audit['updated_at'] ? seller_audit_time((string)$audit['updated_at']).' (Brussel)' : 'Niet geregistreerd')?></div>
+    </div>
+  <?php endif; ?>
 </div>
 <script>
 (function () {

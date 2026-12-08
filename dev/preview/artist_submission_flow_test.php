@@ -77,6 +77,8 @@ try {
     };
     expect(request($url)[0]===404 && $profileUnavailable(),'Unpublished photo and profile hidden');
     $byId=array_column(seller_list($pdo),null,'id');
+    $submittedAt=new DateTimeImmutable($byId[$id]['created_at'] ?? '1970-01-01',new DateTimeZone('UTC'));
+    expect(abs(time()-$submittedAt->getTimestamp())<60,'Submission stores its creation time in UTC');
     expect((int)$byId[$id]['duplicate_profile']===1 && (int)$byId[$internalId]['duplicate_profile']===1,'Both duplicates visible');
     expect($byId[$internalId]['creator_role']==='assistant' && $byId[$internalId]['submission_hash']===null,'Internal origin preserved');
     $edit=$byId[$id]; $edit['artist_intro']='Bijgewerkt in beheer';
