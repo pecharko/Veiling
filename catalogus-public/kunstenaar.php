@@ -2,7 +2,7 @@
 declare(strict_types=1);
 require dirname(__DIR__) . '/private/bootstrap.php';
 require_once dirname(__DIR__) . '/private/public_social_footer.php';
-require_once dirname(__DIR__) . '/private/lot_artist.php';
+require_once dirname(__DIR__) . '/private/artist_photo_storage.php';
 require_public_site_online();
 // Always recheck visibility when an artist reopens an earlier mail link.
 header('Cache-Control: no-store');
@@ -61,8 +61,23 @@ foreach ($photosStmt->fetchAll(PDO::FETCH_ASSOC) as $photo) {
     && cfg('setup_key') === 'local-preview-only-nonproduction'
     && preg_match('~^uploads/preview-fixtures/artist-[1-3]-(?:portrait-1|work-[1-3])\\.webp$~D', $path) === 1;
   if (!$normalUpload && !$syntheticPreview && !artist_submission_photo_path($path)) continue;
-  if ($photo['image_kind']==='portrait') $portrait = $path;
-  elseif ($photo['image_kind']==='work') $works[] = $path;
+  $file = $normalUpload || $syntheticPreview ? __DIR__ . '/' . $path : artist_private_photo_file($path);
+  // Read only the metadata of a regular file at the validated photo path.
+  $size = $file !== null && realpath($file) === $file && is_file($file) ? @getimagesize($file) : false;
+  $image = ['path' => $path, 'width' => null, 'height' => null, 'ratio' => 1.0];
+  if ($size && $size[0] > 0 && $size[1] > 0) {
+    $image['width'] = $size[0];
+    $image['height'] = $size[1];
+    $image['ratio'] = $size[0] / $size[1];
+  }
+  if ($photo['image_kind'] === 'portrait') $portrait = $image;
+  elseif ($photo['image_kind'] === 'work') $works[] = $image;
+}
+$workRows = [$works];
+// The desktop gallery gives unusually wide works more room without changing their order.
+if (count($works) === 3 && array_sum(array_column($works, 'ratio')) > 4.25) {
+  $split = $works[0]['ratio'] >= $works[2]['ratio'] ? 1 : 2;
+  $workRows = [array_slice($works, 0, $split), array_slice($works, $split)];
 }
 $name = (string)$artist['artist_name'];
 $artistPageUrl = 'https://41lokeren.be/kunstenaar.php?id=' . (int)$artistId;
@@ -89,7 +104,7 @@ try {
   <title><?=e($name)?> · Kunstenaar · 41 Lokeren</title>
   <meta name="description" content="<?=e($slogan!=='' ? $slogan : 'Ontdek kunstenaar '.$name.' bij 41 Lokeren.')?>">
   <?php if (!admin_preview_active()): ?><link rel="canonical" href="<?=e($artistPageUrl)?>"><?php endif; ?>
-  <link rel="stylesheet" href="<?=e(url('assets/catalogus.css'))?>?v=208"><link rel="stylesheet" href="<?=e(url('assets/public-buttons.css'))?>?v=7">
+  <link rel="stylesheet" href="<?=e(url('assets/catalogus.css'))?>?v=209"><link rel="stylesheet" href="<?=e(url('assets/public-buttons.css'))?>?v=7">
   <link rel="stylesheet" href="<?=e(url('assets/public-footer.css'))?>?v=1">
 </head>
 <body>
@@ -117,18 +132,34 @@ try {
     <?php if ($portrait || $intro !== ''): ?>
       <div class="artist-brochure-columns">
         <?php if ($portrait): ?>
-          <figure class="artist-profile-portrait"><img src="<?=e(url($portrait))?>" alt="Portret van <?=e($name)?>" decoding="async"></figure>
+          <figure class="artist-profile-portrait">
+            <img src="<?=e(url($portrait['path']))?>" alt="Portret van <?=e($name)?>" decoding="async"
+              <?php if ($portrait['width'] !== null): ?>
+                width="<?=$portrait['width']?>" height="<?=$portrait['height']?>"
+                style="--portrait-width: <?=$portrait['width']?>px; --portrait-ratio: <?=$portrait['width']?> / <?=$portrait['height']?>"
+              <?php endif; ?>>
+          </figure>
         <?php endif; ?>
         <?php if ($intro !== ''): ?><div class="artist-profile-intro"><?=nl2br(e($intro))?></div><?php endif; ?>
       </div>
     <?php endif; ?>
     <?php if ($works): ?>
       <div class="artist-brochure-gallery">
-        <div class="artist-brochure-gallery-row" style="--artwork-count: <?=count($works)?>">
-          <?php foreach ($works as $index => $work): ?>
-            <img src="<?=e(url($work))?>" alt="Kunstwerk <?=$index + 1?> van <?=e($name)?>" loading="lazy" decoding="async">
-          <?php endforeach; ?>
-        </div>
+        <?php $workNumber = 0; ?>
+        <?php foreach ($workRows as $row): ?>
+          <?php
+            $ratios = array_column($row, 'ratio');
+            $columns = implode(' ', array_map(static fn(float $ratio): string => 'minmax(0, ' . $ratio . 'fr)', $ratios));
+            $rowWidth = 440 * array_sum($ratios);
+          ?>
+          <div class="artist-brochure-gallery-row"
+            style="--artwork-columns: <?=e($columns)?>; --artwork-row-width: calc(<?=$rowWidth?>px + <?=count($row) - 1?> * var(--artwork-gap))">
+            <?php foreach ($row as $work): ?>
+              <img src="<?=e(url($work['path']))?>" alt="Kunstwerk <?=++$workNumber?> van <?=e($name)?>" loading="lazy" decoding="async"
+                <?php if ($work['width'] !== null): ?>width="<?=$work['width']?>" height="<?=$work['height']?>"<?php endif; ?>>
+            <?php endforeach; ?>
+          </div>
+        <?php endforeach; ?>
       </div>
     <?php endif; ?>
       <div class="artist-brochure-links" role="group" aria-label="Links en delen">
@@ -159,7 +190,6 @@ try {
   <?php endif; ?>
 </main>
 <footer class="footer"><div class="shell footer-inner public-footer-inner"><span class="footer-brand"><strong>41 LOKEREN · VEILING 2027</strong></span><p class="footer-secondary-note">Geen online biedingen. Geen registratie vereist.</p><a href="<?=e(url('privacy.php'))?>">Privacy</a><a href="https://pecharko-website.pages.dev/">Designed by Pecharko</a><?php public_social_footer(); ?></div></footer>
-<?php if ($works): ?><script src="<?=e(url('assets/artist-gallery.js', ['v'=>1]))?>" defer></script><?php endif; ?>
 <script src="<?=e(url('assets/artist-share.js'))?>" defer></script>
 </body>
 </html>

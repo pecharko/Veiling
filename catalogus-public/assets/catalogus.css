@@ -326,20 +326,24 @@ body{background:#fffaf6;color:var(--ink)}
 }
 .artist-brochure-gallery img {
   display: block;
-  width: auto;
   max-width: 100%;
   height: auto;
 }
 .artist-profile .artist-profile-portrait { background: transparent; }
 .artist-profile .artist-profile-portrait img { width: auto; max-width: 100%; margin-inline: auto; }
+.artist-profile .artist-profile-portrait img[width] {
+  width: min(100%, var(--portrait-width), calc(var(--portrait-max-height, 320px) * (var(--portrait-ratio))));
+  aspect-ratio: auto var(--portrait-ratio);
+}
 @media (min-width: 701px) {
   .artist-profile .artist-brochure-columns { align-items: center; }
   .artist-profile .artist-profile-intro { padding-block: 14px; }
   .artist-profile .artist-brochure-columns:has(> :only-child) { grid-template-columns: minmax(0, 1fr); }
+  .artist-profile .artist-profile-portrait { --portrait-max-height: 390px; }
   .artist-brochure-gallery-row {
-    grid-template-columns: var(--artwork-columns, repeat(var(--artwork-count), minmax(0, 1fr)));
+    grid-template-columns: var(--artwork-columns);
     width: 100%;
-    max-width: var(--artwork-row-width, 100%);
+    max-width: var(--artwork-row-width);
     margin-inline: auto;
   }
   .artist-brochure-gallery-row img { width: 100%; }

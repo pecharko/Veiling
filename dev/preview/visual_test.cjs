@@ -83,6 +83,40 @@ const output = path.join(__dirname, '.screenshots');
     assert.match(await page.locator('.artist-profile-slogan').textContent(), /\S/);
     assert.match(await page.locator('.artist-profile-intro').textContent(), /\S/);
     assert.doesNotMatch(await page.textContent('body'), /kunst@example\\.invalid|BE68539007547034|Voorbeeldstraat/);
+    await page.goto(base + '/kunstenaars.php');
+    const galleryProfile = await page.getByRole('link', {name: 'Ontdek kunstenaar Mira Veld'}).getAttribute('href');
+    assert.ok(galleryProfile, 'Public gallery fixture must have a profile');
+    for (const width of [1440, 390]) {
+      const probe = await browser.newPage({ viewport: { width, height: 900 } });
+      let releaseImages;
+      const imageGate = new Promise(resolve => { releaseImages = resolve; });
+      const photoSelector = '.artist-profile-portrait img, .artist-brochure-gallery img';
+      const geometry = () => probe.locator(photoSelector + ', .artist-brochure-links').evaluateAll(elements => elements.map(element => {
+        const { x, y, width, height } = element.getBoundingClientRect();
+        return [x, y + window.scrollY, width, height].map(Math.round);
+      }));
+      try {
+        await probe.route('**/uploads/preview-fixtures/artist-1-*.webp', async route => {
+          await imageGate;
+          await route.continue();
+        });
+        await probe.goto(new URL(galleryProfile, base).href, { waitUntil: 'domcontentloaded' });
+        assert.equal(await probe.locator(photoSelector).count(), 4, 'Gallery fixture must contain its portrait and three works');
+        assert.equal(await probe.locator(photoSelector).evaluateAll(images => images.every(image => image.naturalWidth === 0)), true,
+          'Image downloads must still be held');
+        const beforePhotos = await geometry();
+        assert.ok(beforePhotos.slice(0, 4).every(([, , width, height]) => width > 0 && height > 0),
+          'The page must reserve space for all four photos before they load');
+        releaseImages();
+        await probe.waitForFunction(selector => Array.from(document.querySelectorAll(selector))
+          .every(image => image.complete && image.naturalWidth > 0), photoSelector);
+        assert.deepEqual(await geometry(), beforePhotos, `Photos and links must not shift at ${width}px`);
+      } finally {
+        releaseImages();
+        await probe.close();
+      }
+    }
+    await page.goto(new URL(galleryProfile, base).href);
     for (const width of [1440, 390]) {
       await page.setViewportSize({ width, height: 900 });
       await page.screenshot({path: path.join(output, `artist-profile-${width}.png`), fullPage: true, animations: 'disabled'});
