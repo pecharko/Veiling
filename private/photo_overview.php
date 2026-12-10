@@ -21,17 +21,22 @@ function catalog_overview_photo_path(string $path, string $publicRoot): string {
     return $variant;
 }
 
+/** Dimensions shared by the browser source list and the existing encoder. */
+function catalog_overview_dimensions(int $width, int $height): ?array {
+    $longSide = max($width, $height);
+    if ($longSide <= CATALOG_OVERVIEW_PHOTO_SIZE || $longSide > 1800) return null;
+    $scale = CATALOG_OVERVIEW_PHOTO_SIZE / $longSide;
+    return [max(1, (int)round($width * $scale)), max(1, (int)round($height * $scale))];
+}
+
 /** Return a distinct, smaller WebP, or let the caller use the original bytes. */
 function catalog_overview_webp(string $bytes): ?string {
     if (!function_exists('imagecreatefromstring') || !function_exists('imagewebp')) return null;
     $info = @getimagesizefromstring($bytes);
     if (!$info || !in_array($info['mime'], ['image/jpeg', 'image/png', 'image/webp'], true)) return null;
-    $longSide = max($info[0], $info[1]);
-    if ($longSide <= CATALOG_OVERVIEW_PHOTO_SIZE || $longSide > 1800) return null;
-
-    $size = CATALOG_OVERVIEW_PHOTO_SIZE / $longSide;
-    $width = max(1, (int)round($info[0] * $size));
-    $height = max(1, (int)round($info[1] * $size));
+    $dimensions = catalog_overview_dimensions($info[0], $info[1]);
+    if ($dimensions === null) return null;
+    [$width, $height] = $dimensions;
     $source = @imagecreatefromstring($bytes);
     if ($source === false) return null;
     $image = imagecreatetruecolor($width, $height);
