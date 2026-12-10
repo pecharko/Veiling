@@ -1895,7 +1895,7 @@ try {
       SELECT ?,'portrait',1,path FROM seller_images WHERE id=?")->execute([$hiddenArtistId,$ownPortraitId]);
     $artistEditorUrl = '/admin/kunstenaar-bewerken.php?id='.$hiddenArtistId;
     [$status] = request_page($artistEditorUrl,['csrf'=>token($artistEditorOrder),
-      'action'=>'artist-publication','artist_status'=>'published']);
+      'action'=>'artist-publication','seller_id'=>(string)$hiddenArtistId,'artist_status'=>'published']);
     [, $updatedArtistOrder] = request_page($artistOrderPage);
     claim($status===303 && $firstOrderId($updatedArtistOrder)===$hiddenArtistId
       && strpos($updatedArtistOrder,'data-id="'.$orderArtists[1].'"') < strpos($updatedArtistOrder,'data-id="'.$orderArtists[0].'"'),
