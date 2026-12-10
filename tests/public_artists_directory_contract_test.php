@@ -19,7 +19,7 @@ $required = [
     'disabled overview displays coming-soon message' => 'Binnenkort vind je hier een overzicht van de deelnemende kunstenaars.',
     'one portrait per artist' => "si.image_kind='portrait' AND si.slot=1",
     'portrait link to profile' => 'url(\'kunstenaar.php\',[\'id\'=>(int)$artist[\'id\'], \'van\'=>\'kunstenaars\'])',
-    'image URL escaped' => 'src="<?=e(url(catalog_overview_photo_path($portrait, __DIR__)))?>"',
+    'image URL escaped' => 'src="<?=e(public_photo_url(catalog_overview_photo_path($portrait, __DIR__), [\'kunstenaar\' => (int)$artist[\'id\']]))?>"',
     'artist name escaped' => '<?=e($name)?>',
     'safe live upload path' => 'uploads/[0-9]{4}/[0-9]{2}/[a-f0-9]{32}',
     'isolated fixture guard' => "getenv('LOCAL_PREVIEW_ISOLATED') === '1'",
