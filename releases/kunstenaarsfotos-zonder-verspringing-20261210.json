@@ -1,0 +1,15 @@
+{
+  "schema": 1,
+  "files": [
+    {
+      "path": "catalogus-public/assets/catalogus.css",
+      "source_sha256": "fc353b91cc6ca88d4544b5046715a0d305476cf1a35f70b46c6f8c6107b32000",
+      "remote_sha256": "342ffbb0a47bb83982d77ca73cead48b06f93c6847002079221333a2e99cf98f"
+    },
+    {
+      "path": "catalogus-public/kunstenaar.php",
+      "source_sha256": "17ef6dd57d44c4b6edd74c0530b498d3986fdb76f1b8b5a638ee908a7c29def1",
+      "remote_sha256": "fd201fd7bb992243297a9e5d0284565722f788ee27cdb2ecc95411a55f68ef4b"
+    }
+  ]
+}
