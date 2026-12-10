@@ -1,0 +1,30 @@
+{
+  "schema": 1,
+  "files": [
+    {
+      "path": "private/photo_overview.php",
+      "source_sha256": "cfc4459e45ce94e6358be7a872da9c0a08ca63c1f9aeaa6b0bf1ebacc8a6a2bb",
+      "remote_sha256": "5a285d90a0d0737a3c25515964dc14b4c6b95b793066266e0b29b6a88755c1b3"
+    },
+    {
+      "path": "private/public_photo_cache.php",
+      "source_sha256": "57d029b3ce9a72c833612a6c3b63b8b290f8c0bc88e8ce8a71042da1be13f7b6",
+      "remote_sha256": "fb7d4b001067d58d76f4524f94dd62a5fa9856acd696c54a99b072ff6062fd11"
+    },
+    {
+      "path": "catalogus-public/assets/catalogus.js",
+      "source_sha256": "27136349c78bb2f13f7c844ddeecd88ef06b845b7e39ca3a4d4e5a81df5e32d6",
+      "remote_sha256": "2d6955c4d5a0bac13906063742e592d630a85fb72c72ddb41bebeec3928002a3"
+    },
+    {
+      "path": "catalogus-public/kavel.php",
+      "source_sha256": "022bdd22bec83536a3e7e843df88745980d2a2ee26b343489a796b39220b3010",
+      "remote_sha256": "e3475a28b9c12b94b30d80254f77ca4efdde79cf651d4a8549e598e6e0d7eb3d"
+    },
+    {
+      "path": "catalogus-public/kunstenaar.php",
+      "source_sha256": "c0ac98592b27a1b907ec24a65dd0227f9bbb9e026017f3e79613fde2461f492c",
+      "remote_sha256": "9a8373b0c709b4013f065a4eb7c24e78433e818cd3036a867403a6d857ac5f7f"
+    }
+  ]
+}
