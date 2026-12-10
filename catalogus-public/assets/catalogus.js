@@ -73,7 +73,17 @@
     }
   });
   document.querySelectorAll('.gallery-thumb').forEach(btn => btn.addEventListener('click', () => {
-    const img = document.querySelector('#mainPhoto'); if (img) img.src = btn.dataset.photo;
+    const img = document.querySelector('#mainPhoto');
+    if (img) {
+      if (btn.dataset.photoSrcset) {
+        img.sizes = btn.dataset.photoSizes;
+        img.srcset = btn.dataset.photoSrcset;
+      } else {
+        img.removeAttribute('sizes');
+        img.removeAttribute('srcset');
+      }
+      img.src = btn.dataset.photo;
+    }
     document.querySelectorAll('.gallery-thumb').forEach(el => el.setAttribute('aria-pressed', String(el === btn)));
   }));
   // Native delen waar mogelijk; robuuste kopieerfunctie op desktop en bij beperkte HTTPS-context.

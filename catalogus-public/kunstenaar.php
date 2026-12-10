@@ -44,6 +44,10 @@ if ($returnLotNum) {
   if (!$returnStmt->fetchColumn()) $returnLotNum = false;
 }
 $fromDirectory = filter_input(INPUT_GET, 'van') === 'kunstenaars';
+$photoOwner = ['kunstenaar' => $artistId];
+// Width of the brochure after the outer gutters and horizontal padding.
+$desktopPhotoSpace = 'min(calc(100vw - 52px), 960px) - 2 * clamp(24px, 3.2vw, 42px)';
+
 $photosStmt = db()->prepare("
   SELECT image_kind, slot, path
   FROM seller_images
@@ -132,9 +136,15 @@ try {
     </header>
     <?php if ($portrait || $intro !== ''): ?>
       <div class="artist-brochure-columns">
-        <?php if ($portrait): ?>
+        <?php if ($portrait):
+          $portraitPhoto = public_detail_photo_sources($portrait['path'], __DIR__, $photoOwner, $portrait['width'], $portrait['height']);
+          $portraitColumn = $intro === '' ? $desktopPhotoSpace : "($desktopPhotoSpace - clamp(20px, 3.2vw, 42px)) / 2";
+          $portraitSizes = sprintf('(max-width: 700px) min(calc(100vw - 68px), %.3Fpx), min(calc(%s), %.3Fpx)',
+            320 * $portrait['ratio'], $portraitColumn, 390 * $portrait['ratio']);
+        ?>
           <figure class="artist-profile-portrait">
-            <img src="<?=e(public_photo_url($portrait['path'], ['kunstenaar' => $artistId]))?>" alt="Portret van <?=e($name)?>" decoding="async"
+            <img src="<?=e($portraitPhoto['src'])?>" alt="Portret van <?=e($name)?>" decoding="async"
+              <?php if ($portraitPhoto['srcset'] !== ''): ?>srcset="<?=e($portraitPhoto['srcset'])?>" sizes="<?=e($portraitSizes)?>"<?php endif; ?>
               <?php if ($portrait['width'] !== null): ?>
                 width="<?=$portrait['width']?>" height="<?=$portrait['height']?>"
                 style="--portrait-width: <?=$portrait['width']?>px; --portrait-ratio: <?=$portrait['width']?> / <?=$portrait['height']?>"
@@ -155,8 +165,13 @@ try {
           ?>
           <div class="artist-brochure-gallery-row"
             style="--artwork-columns: <?=e($columns)?>; --artwork-row-width: calc(<?=$rowWidth?>px + <?=count($row) - 1?> * var(--artwork-gap))">
-            <?php foreach ($row as $work): ?>
-              <img src="<?=e(public_photo_url($work['path'], ['kunstenaar' => $artistId]))?>" alt="Kunstwerk <?=++$workNumber?> van <?=e($name)?>" loading="lazy" decoding="async"
+            <?php foreach ($row as $work):
+              $workPhoto = public_detail_photo_sources($work['path'], __DIR__, $photoOwner, $work['width'], $work['height']);
+              $workSizes = sprintf('(max-width: 700px) min(calc(100vw - 68px), %.3Fpx), min(calc((%s - %d * clamp(14px, 2.5vw, 24px)) * %.8F), %.3Fpx)',
+                320 * $work['ratio'], $desktopPhotoSpace, count($row) - 1, $work['ratio'] / array_sum($ratios), 350 * $work['ratio']);
+            ?>
+              <img src="<?=e($workPhoto['src'])?>" alt="Kunstwerk <?=++$workNumber?> van <?=e($name)?>" loading="lazy" decoding="async"
+                <?php if ($workPhoto['srcset'] !== ''): ?>srcset="<?=e($workPhoto['srcset'])?>" sizes="<?=e($workSizes)?>"<?php endif; ?>
                 <?php if ($work['width'] !== null): ?>width="<?=$work['width']?>" height="<?=$work['height']?>"<?php endif; ?>>
             <?php endforeach; ?>
           </div>

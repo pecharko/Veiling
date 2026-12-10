@@ -10,6 +10,11 @@ if ($source === false) throw new RuntimeException('Missing image code');
 $needle = "require_once __DIR__ . '/bootstrap.php';";
 if (substr_count($source, $needle) !== 1) throw new RuntimeException('Bootstrap structure changed');
 require_once $root . '/private/photo_delete_safety.php';
+require_once $root . '/private/public_photo_cache.php';
+function url(string $path, array $params = []): string {
+  return '/' . $path . ($params ? '?' . http_build_query($params, '', '&', PHP_QUERY_RFC3986) : '');
+}
+
 $source = str_replace([$needle, "require_once __DIR__ . '/photo_delete_safety.php';"], '', $source);
 // eval() cannot accept a strict_types declaration after its opening tag.
 $source = preg_replace('/^<\\?php\\s*declare\\(strict_types=1\\);/', '<?php', $source, 1);
@@ -42,10 +47,27 @@ try {
         || catalog_overview_photo_path($relative, $root . '/catalogus-public') !== $variant) {
       throw new RuntimeException('Incorrect overview file for ' . $format);
     }
+    $sources = public_detail_photo_sources($relative, $root . '/catalogus-public', ['kavel' => 42]);
+    if ($sources['srcset'] !== $sources['thumbnail'] . ' 800w, ' . $sources['src'] . ' 1800w'
+        || !str_contains($sources['thumbnail'], 'overview.webp&kavel=42') || $sources['ratio'] !== 1.5) {
+      throw new RuntimeException('Photo sources must use measured widths and the authorized lot URLs');
+    }
+    unlink($thumbnail);
+    $fallback = public_detail_photo_sources($relative, $root . '/catalogus-public', ['kavel' => 42]);
+    if ($fallback['src'] !== $sources['src'] || $fallback['thumbnail'] !== $sources['src'] || $fallback['srcset'] !== '') {
+      throw new RuntimeException('Missing overview falls back to the original photo');
+    }
+    catalog_prepare_overview_photo($relative, $root . '/catalogus-public');
     if (catalog_overview_webp((string) file_get_contents($thumbnail)) !== null) {
       throw new RuntimeException('A small image should keep its original bytes');
     }
     echo "PASS: $format 3600x2400 -> WebP 1800x1200 and overview 800x533\n";
+  }
+  $privateRef = 'kunstenaarsfoto.php?ref=' . str_repeat('a', 32);
+  $private = public_detail_photo_sources($privateRef, $root . '/catalogus-public', ['kunstenaar' => 42], 1000, 1500);
+  if ($private['srcset'] !== '/' . $privateRef . '&size=overview 533w, /' . $privateRef . ' 1000w'
+      || public_detail_photo_sources($privateRef, $root . '/catalogus-public', ['kunstenaar' => 42], 360, 540)['srcset'] !== '') {
+    throw new RuntimeException('Private portrait uses actual overview width and preserves small originals');
   }
   $oversized = $tmp . '/oversized.jpg';
   $handle = fopen($oversized, 'wb');
