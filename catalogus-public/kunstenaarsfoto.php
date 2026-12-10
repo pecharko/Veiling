@@ -15,6 +15,8 @@ if ($status===false) { http_response_code(404); exit; }
 $public=(int)$status===1 && (int)(settings()['is_site_online']??1)===1;
 if (!$public) {
     if (!admin_preview_session_present()) { http_response_code(404); exit; }
+    // Starting the admin session sends its own cache headers.
+    header('Cache-Control: private, no-store');
     require_auth(false);
 }
 $bytes=artist_private_photo_bytes($path);
