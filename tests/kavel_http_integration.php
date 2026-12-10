@@ -1785,7 +1785,7 @@ try {
       VALUES (?,?,'','','published','markt')");
   $insertOrderArtist = db()->prepare("INSERT INTO lot_sellers (seller_type,name,artist_name,artist_published)
       VALUES ('kunstenaar',?,?,1)");
-  $orderSettings = db()->query('SELECT is_published, catalog_split_active, show_artists_overview FROM settings WHERE id=1')->fetch();
+  $orderSettings = db()->query('SELECT is_published, catalog_split_active FROM settings WHERE id=1')->fetch();
   $auctionNumbers = db()->query('SELECT id,auction_number FROM lots ORDER BY id')->fetchAll(PDO::FETCH_KEY_PAIR);
   $orderLots = $orderArtists = [];
   try {
@@ -1796,7 +1796,7 @@ try {
       $insertOrderArtist->execute([$artistName, $artistName]);
       $orderArtists[] = (int)db()->lastInsertId();
     }
-    db()->exec('UPDATE settings SET is_published=1,catalog_split_active=0,show_artists_overview=1 WHERE id=1');
+    db()->exec('UPDATE settings SET is_published=1,catalog_split_active=0 WHERE id=1');
     foreach ([$lotOrderPage, $artistOrderPage] as $route) {
       [$publicStatus] = request_page($route, anonymous: true);
       claim($publicStatus===303, 'Public order editor requires login');
@@ -1852,8 +1852,8 @@ try {
       'Public reorder preserves existing auction numbers');
   } finally {
     db()->prepare("UPDATE admins SET role='administrator' WHERE id=?")->execute([$actor]);
-    db()->prepare('UPDATE settings SET is_published=?, catalog_split_active=?, show_artists_overview=? WHERE id=1')
-      ->execute([$orderSettings['is_published'],$orderSettings['catalog_split_active'],$orderSettings['show_artists_overview']]);
+    db()->prepare('UPDATE settings SET is_published=?, catalog_split_active=? WHERE id=1')
+      ->execute([$orderSettings['is_published'],$orderSettings['catalog_split_active']]);
     db()->exec('UPDATE lots SET public_position=NULL,updated_at=updated_at');
     db()->exec('UPDATE lot_sellers SET public_position=NULL,updated_at=updated_at');
     foreach ($orderLots as $id) db()->prepare('DELETE FROM lots WHERE id=?')->execute([$id]);
