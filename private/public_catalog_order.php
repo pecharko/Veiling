@@ -8,6 +8,17 @@ function public_order_lot_is_visible(?string $status): bool {
     return in_array($status, ['published', 'sold'], true);
 }
 
+function public_catalog_recently_published(?string $publishedAt): bool {
+    if ($publishedAt === null) return false;
+    $now = time();
+    $timestamp = strtotime($publishedAt . ' UTC');
+    return $timestamp !== false && $timestamp <= $now && $timestamp > $now - 7 * 86400;
+}
+
+function public_catalog_record_lot_publication(PDO $pdo, int $id): void {
+    $pdo->prepare('UPDATE lots SET published_at=UTC_TIMESTAMP(), updated_at=updated_at WHERE id=?')->execute([$id]);
+}
+
 function public_lot_order_sql(bool $auctionView = false): string {
     $default = $auctionView ? 'l.auction_number IS NULL, l.auction_number, ' : '';
     return 'l.public_position IS NULL, l.public_position, ' . $default . 'l.lot_number, l.id';

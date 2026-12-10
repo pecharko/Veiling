@@ -91,7 +91,7 @@ $pdo->prepare("INSERT INTO lots (lot_number,title,description,details,status,sal
     ->execute([101,'Kunstwerk voor snapshot','Beschrijving','Details','published','veiling',1]);
 $lotId = (int)$pdo->lastInsertId();
 $pdo->prepare('UPDATE lots SET seller_id=? WHERE id=?')->execute([$sellerId,$lotId]);
-$pdo->prepare('UPDATE lots SET public_position=4 WHERE id=?')->execute([$lotId]);
+$pdo->prepare('UPDATE lots SET public_position=4,published_at=\'2026-12-10 16:55:00\' WHERE id=?')->execute([$lotId]);
 $pdo->prepare('UPDATE lot_sellers SET public_position=7 WHERE id=?')->execute([$sellerId]);
 $pdo->exec("INSERT INTO lot_categories (name) VALUES ('CI Eenmalige categorie')");
 $categoryId=(int)$pdo->lastInsertId();
@@ -174,6 +174,7 @@ verify($snapshot['format']==='41lokeren-v12-catalog-only' && count(array_filter(
   && (int)$snapshot['tables']['lots'][0]['last_edited_by_admin_id']===1
   && $snapshot['tables']['lots'][0]['last_edited_at']==='2026-11-11 07:30:00',
   'Snapshot v12 stores linked sellers, the private comment and last lot editor');
+verify($snapshot['tables']['lots'][0]['published_at']==='2026-12-10 16:55:00', 'Snapshot v12 saves the lot publication timestamp');
 verify((int)$snapshot['tables']['lots'][0]['public_position']===4
   && (int)$snapshot['tables']['lot_sellers'][0]['public_position']===7, 'Snapshot v12 stores both public positions');
 verify(!array_intersect(['street','house_number','postal_code','municipality'],
@@ -313,7 +314,7 @@ foreach (['v7', 'v9', 'v10', 'v11', 'missing private comment', 'legacy address i
             $expectedError='Ongeldige statuswijziging van kunstenaar';
         } elseif ($fixture === 'v12 without public positions') {
             foreach (['lots','lot_sellers'] as $table) {
-                foreach ($legacyPayload['tables'][$table] as &$row) unset($row['public_position']);
+                foreach ($legacyPayload['tables'][$table] as &$row) unset($row['public_position'], $row['published_at']);
                 unset($row);
             }
         } elseif ($fixture === 'invalid public position') {
@@ -409,6 +410,8 @@ verify(is_file($sellerPhoto)
   && (int)$pdo->query('SELECT artist_published FROM lot_sellers WHERE id='.$sellerId)->fetchColumn()===1
   && (int)$pdo->query('SELECT COUNT(*) FROM seller_images WHERE seller_id='.$sellerId)->fetchColumn()===2,
   'Snapshot restores published artist status, introduction and work photo');
+verify($pdo->query('SELECT published_at FROM lots WHERE id='.$lotId)->fetchColumn()==='2026-12-10 16:55:00',
+  'Restored lot retains its publication timestamp');
 verify((int)$pdo->query('SELECT public_position FROM lots WHERE id='.$lotId)->fetchColumn()===4
   && (int)$pdo->query('SELECT public_position FROM lot_sellers WHERE id='.$sellerId)->fetchColumn()===7,
   'Snapshot restores both public positions');

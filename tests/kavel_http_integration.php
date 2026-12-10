@@ -1900,6 +1900,35 @@ try {
     claim($status===303 && $firstOrderId($updatedArtistOrder)===$hiddenArtistId
       && strpos($updatedArtistOrder,'data-id="'.$orderArtists[1].'"') < strpos($updatedArtistOrder,'data-id="'.$orderArtists[0].'"'),
       'Artist publication prepends the artist and preserves the previous relative order');
+
+    // Keep comparisons within the visible fixture cards and exercise both real publication paths.
+    db()->prepare('UPDATE lots SET published_at=UTC_TIMESTAMP() WHERE id=?')->execute([$orderLots[1]]);
+    db()->exec('UPDATE settings SET catalog_split_active=0 WHERE id=1');
+    $newBadge = '<span class="public-new-tag">Nieuw</span>';
+    $cardHasNewBadge = static function (string $html, string $title, string $tag) use ($newBadge): bool {
+      preg_match_all('~<' . $tag . ' class="(?:lot-card|artists-overview-card)"[^>]*>.*?</' . $tag . '>~s', $html, $cards);
+      foreach ($cards[0] as $card) {
+        if (str_contains($card,$title)) return str_contains($card,$newBadge);
+      }
+      throw new RuntimeException('Missing public fixture card: '.$title);
+    };
+    [, $catalog] = request_page('/index.php', anonymous: true);
+    [, $directory] = request_page('/kunstenaars.php', anonymous: true);
+    claim($cardHasNewBadge($catalog,'CI Rechtstreeks gepubliceerd kavel','article')
+      && $cardHasNewBadge($catalog,'CI Verborgen conceptkavel','article')
+      && !$cardHasNewBadge($catalog,'CI volgordekavel 950002','article'),
+      'Catalog marks freshly published lots but leaves sold lots unmarked');
+    claim($cardHasNewBadge($directory,'CI Verborgen kunstenaar','a')
+      && !$cardHasNewBadge($directory,'CI volgordekunstenaar 950001','a'),
+      'Directory uses the publication audit and leaves artists without an audit unmarked');
+
+    db()->prepare('UPDATE lots SET published_at=UTC_TIMESTAMP()-INTERVAL 7 DAY WHERE id=?')->execute([$hiddenLotId]);
+    db()->prepare('UPDATE artist_status_audit SET changed_at=UTC_TIMESTAMP()-INTERVAL 7 DAY WHERE seller_id=?')->execute([$hiddenArtistId]);
+    [, $catalog] = request_page('/index.php', anonymous: true);
+    [, $directory] = request_page('/kunstenaars.php', anonymous: true);
+    claim(!$cardHasNewBadge($catalog,'CI Verborgen conceptkavel','article')
+      && !$cardHasNewBadge($directory,'CI Verborgen kunstenaar','a'),
+      'New badges expire at seven days for lots and artists');
   } finally {
     db()->prepare("UPDATE admins SET role='administrator' WHERE id=?")->execute([$actor]);
     db()->prepare('UPDATE settings SET is_published=?, catalog_split_active=? WHERE id=1')

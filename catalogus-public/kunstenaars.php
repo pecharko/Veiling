@@ -17,8 +17,9 @@ $artistsOverviewEnabled = $artistsOverviewEnabled || admin_preview_active();
 $artists = [];
 if ($artistsOverviewEnabled) {
 $stmt = db()->query("
-  SELECT s.id, s.artist_name, s.artist_slogan, si.path AS portrait_path
+  SELECT s.id, s.artist_name, s.artist_slogan, si.path AS portrait_path, a.changed_at AS published_at
   FROM lot_sellers s
+  LEFT JOIN artist_status_audit a ON a.seller_id=s.id AND a.new_status=1
   LEFT JOIN seller_images si
     ON si.seller_id=s.id AND si.image_kind='portrait' AND si.slot=1
   WHERE s.seller_type='kunstenaar' AND s.artist_name<>'' AND s.artist_published=1
@@ -35,7 +36,7 @@ $artists = $stmt->fetchAll(PDO::FETCH_ASSOC);
   <title>Onze kunstenaars · 41 Lokeren</title>
   <?php if (!admin_preview_active()): ?><link rel="canonical" href="https://41lokeren.be/kunstenaars.php"><?php endif; ?>
   <link rel="icon" type="image/png" sizes="48x48" href="<?=e(url('favicon.png', ['v' => 19]))?>">
-  <link rel="stylesheet" href="<?=e(url('assets/catalogus.css'))?>?v=205"><link rel="stylesheet" href="<?=e(url('assets/public-buttons.css'))?>?v=5">
+  <link rel="stylesheet" href="<?=e(url('assets/catalogus.css'))?>?v=210"><link rel="stylesheet" href="<?=e(url('assets/public-buttons.css'))?>?v=5">
   <link rel="stylesheet" href="<?=e(url('assets/public-footer.css'))?>?v=1">
 </head>
 <body>
@@ -62,6 +63,7 @@ $artists = $stmt->fetchAll(PDO::FETCH_ASSOC);
   <?php else: ?>
     <div class="artists-overview-grid">
       <?php foreach ($artists as $artist):
+        $recentlyPublished = public_catalog_recently_published($artist['published_at']);
         $name = trim((string)$artist['artist_name']);
         $slogan = trim((string)$artist['artist_slogan']);
         $portrait = trim((string)($artist['portrait_path'] ?? ''));
@@ -71,7 +73,7 @@ $artists = $stmt->fetchAll(PDO::FETCH_ASSOC);
           && preg_match('~^uploads/preview-fixtures/artist-[1-3]-portrait-1\\.webp$~D', $portrait) === 1;
         $portrait = ($validUpload || $validFixture || artist_submission_photo_path($portrait)) ? $portrait : '';
       ?>
-      <a class="artists-overview-card" href="<?=e(url('kunstenaar.php',['id'=>(int)$artist['id'], 'van'=>'kunstenaars']))?>" aria-label="Ontdek kunstenaar <?=e($name)?>">
+      <a class="artists-overview-card" href="<?=e(url('kunstenaar.php',['id'=>(int)$artist['id'], 'van'=>'kunstenaars']))?>" aria-label="Ontdek kunstenaar <?=e($name)?><?= $recentlyPublished ? ' · Nieuw' : '' ?>">
         <span class="artists-overview-image">
           <?php if ($portrait !== ''): ?>
             <img src="<?=e(public_photo_url(catalog_overview_photo_path($portrait, __DIR__), ['kunstenaar' => (int)$artist['id']]))?>" alt="Portret van <?=e($name)?>" loading="lazy" decoding="async" width="480" height="600">
@@ -80,6 +82,7 @@ $artists = $stmt->fetchAll(PDO::FETCH_ASSOC);
           <?php endif; ?>
         </span>
         <span class="artists-overview-card-body">
+          <?php if ($recentlyPublished): ?><span class="public-new-tag">Nieuw</span><?php endif; ?>
           <strong><?=e($name)?></strong>
           <?php if ($slogan !== ''): ?><span class="artists-overview-slogan"><?=e($slogan)?></span><?php endif; ?>
           <span class="artists-overview-more">Ontdek de kunstenaar</span>

@@ -15,15 +15,17 @@ if (cfg('setup_key') !== 'local-preview-only-nonproduction'
 $pdo = db();
 $sellerSchemaAlreadyPresent = (bool)$pdo->query("SHOW COLUMNS FROM lots LIKE 'seller_id'")->fetch();
 // Safe, idempotent schema update for the isolated synthetic Docker database only.
-// Keep existing local fixture data while adding the nullable public-position columns.
+// Keep existing local fixture data while applying the additive catalog migration.
 $orderSql = file_get_contents(dirname(__DIR__, 2) . '/database/migrations/20261210_public_catalog_order.sql');
 if ($orderSql === false) throw new RuntimeException('Missing public order migration.');
-foreach (['lots', 'lot_sellers'] as $table) {
-    if (!$pdo->query("SHOW COLUMNS FROM `{$table}` LIKE 'public_position'")->fetch()) {
-        if (!preg_match('/^ALTER TABLE ' . $table . ' ADD COLUMN public_position [^;]+;/m', $orderSql, $match)) {
-            throw new RuntimeException('Missing public position migration for ' . $table);
+foreach (['lots' => ['public_position', 'published_at'], 'lot_sellers' => ['public_position']] as $table => $columns) {
+    foreach ($columns as $column) {
+        if (!$pdo->query("SHOW COLUMNS FROM `{$table}` LIKE '{$column}'")->fetch()) {
+            if (!preg_match('/^ALTER TABLE ' . $table . ' ADD COLUMN ' . $column . ' [^;]+;/m', $orderSql, $match)) {
+                throw new RuntimeException('Missing migration for ' . $table . '.' . $column);
+            }
+            $pdo->exec($match[0]);
         }
-        $pdo->exec($match[0]);
     }
 }
 if (!$pdo->query("SHOW COLUMNS FROM settings LIKE 'updated_at'")->fetch()) {

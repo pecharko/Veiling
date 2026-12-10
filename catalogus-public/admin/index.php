@@ -61,6 +61,7 @@ if (is_post()) {
     if ((string)$current['status'] !== $newStatus) {
       $update = $pdo->prepare('UPDATE lots SET status=? WHERE id=?');
       $update->execute([$newStatus, (int)$lotId]);
+      if ($newStatus === 'published') public_catalog_record_lot_publication($pdo, (int)$lotId);
       if (public_order_lot_is_visible($newStatus) && !public_order_lot_is_visible((string)$current['status'])) {
         public_catalog_prepend($pdo, false, (int)$lotId);
       }

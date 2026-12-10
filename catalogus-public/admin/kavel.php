@@ -240,6 +240,9 @@ if(is_post()){
             $st->execute([...$values,(int)$_SESSION['admin_id']]);
             $id=(int)$pdo->lastInsertId();
           }
+          if ($status === 'published' && ($lot['status'] ?? null) !== 'published') {
+            public_catalog_record_lot_publication($pdo, $id);
+          }
           if (public_order_lot_is_visible($status) && !public_order_lot_is_visible($lot['status'] ?? null)) {
             public_catalog_prepend($pdo, false, $id);
           }
