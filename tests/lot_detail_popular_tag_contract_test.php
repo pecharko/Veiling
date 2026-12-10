@@ -19,8 +19,7 @@ popular_detail_assert(
 );
 popular_detail_assert(
     str_contains($detail, "if ((int)$" . "popularLot['lot_id'] === (int)$" . "lot['id'])")
-    && str_contains($detail, 'if ($isPopular)')
-    && str_contains($detail, '<span class="lot-popular-tag">Populair</span>'),
+    && str_contains($detail, '<?php elseif ($isPopular): ?><span class="lot-popular-tag detail-popular-tag">Populair</span>'),
     'Badge must be visible only on qualifying lot detail photos'
 );
 popular_detail_assert(

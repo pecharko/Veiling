@@ -1,6 +1,7 @@
 <?php
 declare(strict_types=1);
 require dirname(__DIR__, 2) . '/private/bootstrap.php';
+require_once dirname(__DIR__, 2) . '/private/public_catalog_order.php';
 require_auth();
 require_once dirname(__DIR__, 2) . '/private/lot_permissions.php';
 require_once dirname(__DIR__, 2) . '/private/catalog_mutex.php';
@@ -60,6 +61,10 @@ if (is_post()) {
     if ((string)$current['status'] !== $newStatus) {
       $update = $pdo->prepare('UPDATE lots SET status=? WHERE id=?');
       $update->execute([$newStatus, (int)$lotId]);
+      if ($newStatus === 'published') public_catalog_record_lot_publication($pdo, (int)$lotId);
+      if (public_order_lot_is_visible($newStatus) && !public_order_lot_is_visible((string)$current['status'])) {
+        public_catalog_prepend($pdo, false, (int)$lotId);
+      }
       lot_audit_touch($pdo, (int)$lotId, (int)$_SESSION['admin_id']);
     }
     $pdo->commit();

@@ -1772,6 +1772,188 @@ try {
   claim($status===303 && by_number(750000)['title']==='Updated seller lot'
     && (int)by_number(750000)['seller_id']===$artistSellerId,
     'Unrelated lot edit preserves linked seller');
+  // The public sort editors share the auction move behavior, with separate positions.
+  $lotOrderPage = '/admin/catalogus-volgorde.php';
+  $artistOrderPage = $lotOrderPage.'?type=kunstenaars';
+  $orderVersion = static function (string $html): string {
+    if (!preg_match('/name="order_version" value="([a-f0-9]{64})"/', $html, $match)) {
+      throw new RuntimeException('Missing public order version.');
+    }
+    return $match[1];
+  };
+  $insertOrderLot = db()->prepare("INSERT INTO lots (lot_number,title,description,details,status,sale_location)
+      VALUES (?,?,'','','published','markt')");
+  $insertOrderArtist = db()->prepare("INSERT INTO lot_sellers (seller_type,name,artist_name,artist_published)
+      VALUES ('kunstenaar',?,?,1)");
+  $orderSettings = db()->query('SELECT is_published, catalog_split_active FROM settings WHERE id=1')->fetch();
+  $auctionNumbers = db()->query('SELECT id,auction_number FROM lots ORDER BY id')->fetchAll(PDO::FETCH_KEY_PAIR);
+  $orderLots = $orderArtists = [];
+  try {
+    foreach ([950001, 950002] as $nr) {
+      $insertOrderLot->execute([$nr, 'CI volgordekavel '.$nr]);
+      $orderLots[] = (int)db()->lastInsertId();
+      $artistName = 'CI volgordekunstenaar '.$nr;
+      $insertOrderArtist->execute([$artistName, $artistName]);
+      $orderArtists[] = (int)db()->lastInsertId();
+    }
+    db()->exec('UPDATE settings SET is_published=1,catalog_split_active=0 WHERE id=1');
+    foreach ([$lotOrderPage, $artistOrderPage] as $route) {
+      [$publicStatus] = request_page($route, anonymous: true);
+      claim($publicStatus===303, 'Public order editor requires login');
+    }
+    [$adminStatus, $adminOrderPage] = request_page($lotOrderPage);
+    claim($adminStatus===200 && str_contains($adminOrderPage,'>Kunstenaarsvolgorde</a>')
+      && str_contains($adminOrderPage,'>Catalogusvolgorde</a>'), 'Administrator sees both ordering menu items');
+    [$invalidCsrf] = request_page($lotOrderPage, ['csrf'=>'invalid','record_id'=>$orderLots[1],'position'=>1]);
+    claim($invalidCsrf===403, 'Public order requires CSRF protection');
+    db()->prepare("UPDATE admins SET role='assistant' WHERE id=?")->execute([$actor]);
+    foreach ([$lotOrderPage, $artistOrderPage] as $route) {
+      [$assistantGet] = request_page($route);
+      [$assistantPost] = request_page($route, ['csrf'=>token($adminOrderPage),'record_id'=>$orderLots[1],'position'=>1]);
+      claim($assistantGet===403 && $assistantPost===403, 'Assistant cannot open or change public order');
+    }
+    [, $assistantHome] = request_page('/admin/index.php');
+    claim(!str_contains($assistantHome,'admin/catalogus-volgorde.php'), 'Assistant has no public order menu items');
+
+    db()->prepare("UPDATE admins SET role='veilingmeester' WHERE id=?")->execute([$actor]);
+    foreach ([[$lotOrderPage,$orderLots],[$artistOrderPage,$orderArtists]] as [$route,$records]) {
+      [$status, $editor] = request_page($route);
+      claim($status===200 && str_contains($editor,'draggable="true"')
+          && str_contains($editor,'>Catalogusvolgorde</a>') && str_contains($editor,'>Kunstenaarsvolgorde</a>'),
+        'Veilingmeester sees both menu items and can reorder with drag or input');
+      $firstMove = ['csrf'=>token($editor),'record_id'=>$records[1],'position'=>1,'order_version'=>$orderVersion($editor)];
+      [$status] = request_page($route, $firstMove);
+      claim($status===303, 'First public order move saves');
+      [$stale, $stalePage] = request_page($route, array_replace($firstMove,['record_id'=>$records[0]]));
+      claim($stale===200 && str_contains($stalePage,'De volgorde is intussen veranderd'), 'Stale reorder is refused');
+      [$status, $editor] = request_page($route);
+      [$status] = request_page($route, ['csrf'=>token($editor),'record_id'=>$records[0],
+        'position'=>2,'order_version'=>$orderVersion($editor)]);
+      claim($status===303, 'Second public order move saves');
+    }
+    [$catalogStatus,$catalogPage] = request_page('/index.php', anonymous: true);
+    [$lotDetailStatus,$lotDetail] = request_page('/kavel.php?nr=950002', anonymous: true);
+    [$directoryStatus,$directory] = request_page('/kunstenaars.php', anonymous: true);
+    [$artistDetailStatus,$artistDetail] = request_page('/kunstenaar.php?id='.$orderArtists[1].'&van=kunstenaars', anonymous: true);
+    $before = static fn(string $html, string $first, string $second): bool =>
+        ($left = strpos($html,$first)) !== false && ($right = strpos($html,$second)) !== false && $left < $right;
+    claim($catalogStatus===200 && $before($catalogPage,'CI volgordekavel 950002','CI volgordekavel 950001')
+      && $lotDetailStatus===200 && str_contains($lotDetail,'detail-side-nav-next" href="/kavel.php?nr=950001"'),
+      'Catalog list and next-lot link use public positions');
+    claim($directoryStatus===200 && $before($directory,'CI volgordekunstenaar 950002','CI volgordekunstenaar 950001')
+      && $artistDetailStatus===200 && preg_match('~detail-side-nav-next" href="/kunstenaar\.php\?[^"]*id='.$orderArtists[0].'(?:&amp;|")~',$artistDetail)===1,
+      'Artist list and next-artist link use public positions');
+    db()->exec('UPDATE settings SET catalog_split_active=1 WHERE id=1');
+    [$splitStatus,$splitDetail] = request_page('/kavel.php?nr=950002', anonymous: true);
+    claim($splitStatus===200 && str_contains($splitDetail,'/index.php?deel=markt#catalogus')
+      && str_contains($splitDetail,'detail-side-nav-next" href="/kavel.php?nr=950001"'),
+      'Split catalog navigation keeps the matching section and sort order');
+    claim(array_intersect_key(db()->query('SELECT id,auction_number FROM lots ORDER BY id')->fetchAll(PDO::FETCH_KEY_PAIR),$auctionNumbers)===$auctionNumbers,
+      'Public reorder preserves existing auction numbers');
+    $firstOrderId = static function (string $html): int {
+      preg_match('~<tbody>\s*<tr[^>]+data-id="(\d+)"~',$html,$match);
+      return (int)($match[1]??0);
+    };
+    $insertOrderLot->execute([950003,'CI Verborgen conceptkavel']);
+    $hiddenLotId = (int)db()->lastInsertId();
+    $orderLots[] = $hiddenLotId;
+    db()->prepare("UPDATE lots SET status='draft' WHERE id=?")->execute([$hiddenLotId]);
+    $insertOrderArtist->execute(['CI Verborgen kunstenaar','CI Verborgen kunstenaar']);
+    $hiddenArtistId = (int)db()->lastInsertId();
+    $orderArtists[] = $hiddenArtistId;
+    db()->prepare('UPDATE lot_sellers SET artist_published=2 WHERE id=?')->execute([$hiddenArtistId]);
+    db()->prepare("UPDATE lots SET status='sold' WHERE id=?")->execute([$orderLots[0]]);
+    [, $lotEditorOrder] = request_page($lotOrderPage);
+    [, $artistEditorOrder] = request_page($artistOrderPage);
+    claim(!str_contains($lotEditorOrder,'data-id="'.$hiddenLotId.'"') && str_contains($lotEditorOrder,'Verkocht')
+      && !str_contains($artistEditorOrder,'data-id="'.$hiddenArtistId.'"'), 'Ordering editors list only publicly visible records');
+    [$forgedMove, $forgedMoveBody] = request_page($lotOrderPage,['csrf'=>token($lotEditorOrder),
+      'record_id'=>$hiddenLotId,'position'=>1,'order_version'=>$orderVersion($lotEditorOrder)]);
+    claim($forgedMove===200 && str_contains($forgedMoveBody,'Kies een bestaande rij'), 'Hidden lot cannot be reordered by POST');
+
+    [$status] = request_page('/admin/index.php',['csrf'=>token($lotEditorOrder),'action'=>'lot-status',
+      'lot_id'=>$hiddenLotId,'status'=>'published']);
+    [, $updatedLotOrder] = request_page($lotOrderPage);
+    claim($status===303 && $firstOrderId($updatedLotOrder)===$hiddenLotId
+      && strpos($updatedLotOrder,'data-id="'.$orderLots[1].'"') < strpos($updatedLotOrder,'data-id="'.$orderLots[0].'"'),
+      'Inline publication prepends lot and preserves the previous relative order');
+    [$status] = request_page('/admin/index.php',['csrf'=>token($updatedLotOrder),'action'=>'lot-status',
+      'lot_id'=>$orderLots[1],'status'=>'sold']);
+    [, $soldOrder] = request_page($lotOrderPage);
+    claim($status===303 && $firstOrderId($soldOrder)===$hiddenLotId, 'Published-to-sold transition keeps the existing order');
+
+    [, $newLotEditor] = request_page('/admin/kavel.php');
+    [$status] = request_page('/admin/kavel.php',['csrf'=>token($newLotEditor),'action'=>'save','id'=>'0',
+      'lot_number'=>'950004','title'=>'CI Rechtstreeks gepubliceerd kavel','status'=>'published','sale_location'=>'markt']);
+    $directLotId = (int)(by_number(950004)['id']??0);
+    if ($directLotId) $orderLots[] = $directLotId;
+    [, $directLotOrder] = request_page($lotOrderPage);
+    claim($status===303 && $directLotId>0 && $firstOrderId($directLotOrder)===$directLotId,
+      'Saving a new published lot immediately places it first');
+
+    db()->prepare("INSERT INTO seller_images (seller_id,image_kind,slot,path)
+      SELECT ?,'portrait',1,path FROM seller_images WHERE id=?")->execute([$hiddenArtistId,$ownPortraitId]);
+    $artistEditorUrl = '/admin/kunstenaar-bewerken.php?id='.$hiddenArtistId;
+    [$status] = request_page($artistEditorUrl,['csrf'=>token($artistEditorOrder),
+      'action'=>'artist-publication','seller_id'=>(string)$hiddenArtistId,'artist_status'=>'published']);
+    [, $updatedArtistOrder] = request_page($artistOrderPage);
+    claim($status===303 && $firstOrderId($updatedArtistOrder)===$hiddenArtistId
+      && strpos($updatedArtistOrder,'data-id="'.$orderArtists[1].'"') < strpos($updatedArtistOrder,'data-id="'.$orderArtists[0].'"'),
+      'Artist publication prepends the artist and preserves the previous relative order');
+
+    // Keep comparisons within the visible fixture cards and exercise both real publication paths.
+    db()->prepare('UPDATE lots SET published_at=UTC_TIMESTAMP() WHERE id=?')->execute([$orderLots[1]]);
+    db()->exec('UPDATE settings SET catalog_split_active=0 WHERE id=1');
+    $badges = static function (string $html): array {
+      preg_match_all('~<span class="(?:lot-sold-badge|lot-popular-tag|public-new-tag)(?: detail-[^"]+)?">(Verkocht|Populair|Nieuw)</span>~', $html, $matches);
+      return $matches[1];
+    };
+    $cardBadges = static function (string $html, string $title, string $tag) use ($badges): array {
+      preg_match_all('~<' . $tag . ' class="(?:lot-card|artists-overview-card)"[^>]*>.*?</' . $tag . '>~s', $html, $cards);
+      foreach ($cards[0] as $card) {
+        if (str_contains($card,$title)) return $badges($card);
+      }
+      throw new RuntimeException('Missing public fixture card: '.$title);
+    };
+    $recordPopularity = db()->prepare('INSERT INTO visitor_stats_lot_totals (visit_date,lot_id,visitor_days,views)
+      VALUES (UTC_DATE()-INTERVAL 1 DAY,?,1,100000)');
+    $recordPopularity->execute([$orderLots[1]]);
+    $recordPopularity->execute([$directLotId]);
+    [, $catalog] = request_page('/index.php', anonymous: true);
+    [, $directory] = request_page('/kunstenaars.php', anonymous: true);
+    claim($cardBadges($catalog,'CI volgordekavel 950002','article')===['Verkocht']
+      && $cardBadges($catalog,'CI Rechtstreeks gepubliceerd kavel','article')===['Populair']
+      && $cardBadges($catalog,'CI Verborgen conceptkavel','article')===['Nieuw'],
+      'Catalog shows one badge with precedence Verkocht, Populair, Nieuw');
+    [, $soldDetail] = request_page('/kavel.php?nr=950002', anonymous: true);
+    [, $popularDetail] = request_page('/kavel.php?nr=950004', anonymous: true);
+    claim($badges($soldDetail)===['Verkocht'] && $badges($popularDetail)===['Populair'],
+      'Lot details show Verkocht before Populair');
+    claim($cardBadges($directory,'CI Verborgen kunstenaar','a')===['Nieuw']
+      && $cardBadges($directory,'CI volgordekunstenaar 950001','a')===[],
+      'Directory uses the publication audit and leaves artists without an audit unmarked');
+
+    db()->prepare('UPDATE lots SET published_at=UTC_TIMESTAMP()-INTERVAL 7 DAY WHERE id=?')->execute([$hiddenLotId]);
+    db()->prepare('UPDATE artist_status_audit SET changed_at=UTC_TIMESTAMP()-INTERVAL 7 DAY WHERE seller_id=?')->execute([$hiddenArtistId]);
+    [, $catalog] = request_page('/index.php', anonymous: true);
+    [, $directory] = request_page('/kunstenaars.php', anonymous: true);
+    claim(!in_array('Nieuw',$cardBadges($catalog,'CI Verborgen conceptkavel','article'),true)
+      && $cardBadges($directory,'CI Verborgen kunstenaar','a')===[],
+      'New badges expire at seven days for lots and artists');
+  } finally {
+    db()->prepare("UPDATE admins SET role='administrator' WHERE id=?")->execute([$actor]);
+    db()->prepare('UPDATE settings SET is_published=?, catalog_split_active=? WHERE id=1')
+      ->execute([$orderSettings['is_published'],$orderSettings['catalog_split_active']]);
+    db()->exec('UPDATE lots SET public_position=NULL,updated_at=updated_at');
+    db()->exec('UPDATE lot_sellers SET public_position=NULL,updated_at=updated_at');
+    $removePopularity = db()->prepare('DELETE FROM visitor_stats_lot_totals WHERE lot_id=?');
+    foreach ($orderLots as $id) {
+      $removePopularity->execute([$id]);
+      db()->prepare('DELETE FROM lots WHERE id=?')->execute([$id]);
+    }
+    foreach ($orderArtists as $id) db()->prepare('DELETE FROM lot_sellers WHERE id=?')->execute([$id]);
+  }
+
   // Logout is a state-changing action and must require a valid POST + CSRF.
   [$status] = request_page('/admin/logout.php');
   claim($status === 405, 'Authenticated GET logout is rejected without destroying session');
