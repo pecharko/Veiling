@@ -66,7 +66,7 @@ $photoSizes = static function (float $ratio): string {
 <main class="detail-page shell"><a class="back-link" href="<?=e($catalogReturn)?>">← Terug naar de catalogus</a><div class="detail-page-grid"><div class="detail-gallery">
   <div class="main-photo"><img id="mainPhoto" src="<?=e($coverPhoto['src'])?>"
     <?php if ($coverPhoto['srcset'] !== ''): ?>srcset="<?=e($coverPhoto['srcset'])?>" sizes="<?=e($photoSizes($coverPhoto['ratio']))?>"<?php endif; ?>
-    alt="<?=e($lot['title'])?>"><?php if ($lot['status'] === 'sold'): ?><span class="lot-sold-badge detail-sold-badge">Verkocht</span><?php endif; ?><?php if ($isPopular): ?><span class="lot-popular-tag detail-popular-tag">Populair</span><?php endif; ?>
+    alt="<?=e($lot['title'])?>"><?php if ($lot['status'] === 'sold'): ?><span class="lot-sold-badge detail-sold-badge">Verkocht</span><?php elseif ($isPopular): ?><span class="lot-popular-tag detail-popular-tag">Populair</span><?php endif; ?>
   </div>
   <?php if (count($photos) > 1): ?>
     <div class="thumb-row">

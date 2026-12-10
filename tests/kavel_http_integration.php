@@ -1904,30 +1904,41 @@ try {
     // Keep comparisons within the visible fixture cards and exercise both real publication paths.
     db()->prepare('UPDATE lots SET published_at=UTC_TIMESTAMP() WHERE id=?')->execute([$orderLots[1]]);
     db()->exec('UPDATE settings SET catalog_split_active=0 WHERE id=1');
-    $newBadge = '<span class="public-new-tag">Nieuw</span>';
-    $cardHasNewBadge = static function (string $html, string $title, string $tag) use ($newBadge): bool {
+    $badges = static function (string $html): array {
+      preg_match_all('~<span class="(?:lot-sold-badge|lot-popular-tag|public-new-tag)(?: detail-[^"]+)?">(Verkocht|Populair|Nieuw)</span>~', $html, $matches);
+      return $matches[1];
+    };
+    $cardBadges = static function (string $html, string $title, string $tag) use ($badges): array {
       preg_match_all('~<' . $tag . ' class="(?:lot-card|artists-overview-card)"[^>]*>.*?</' . $tag . '>~s', $html, $cards);
       foreach ($cards[0] as $card) {
-        if (str_contains($card,$title)) return str_contains($card,$newBadge);
+        if (str_contains($card,$title)) return $badges($card);
       }
       throw new RuntimeException('Missing public fixture card: '.$title);
     };
+    $recordPopularity = db()->prepare('INSERT INTO visitor_stats_lot_totals (visit_date,lot_id,visitor_days,views)
+      VALUES (UTC_DATE()-INTERVAL 1 DAY,?,1,100000)');
+    $recordPopularity->execute([$orderLots[1]]);
+    $recordPopularity->execute([$directLotId]);
     [, $catalog] = request_page('/index.php', anonymous: true);
     [, $directory] = request_page('/kunstenaars.php', anonymous: true);
-    claim($cardHasNewBadge($catalog,'CI Rechtstreeks gepubliceerd kavel','article')
-      && $cardHasNewBadge($catalog,'CI Verborgen conceptkavel','article')
-      && !$cardHasNewBadge($catalog,'CI volgordekavel 950002','article'),
-      'Catalog marks freshly published lots but leaves sold lots unmarked');
-    claim($cardHasNewBadge($directory,'CI Verborgen kunstenaar','a')
-      && !$cardHasNewBadge($directory,'CI volgordekunstenaar 950001','a'),
+    claim($cardBadges($catalog,'CI volgordekavel 950002','article')===['Verkocht']
+      && $cardBadges($catalog,'CI Rechtstreeks gepubliceerd kavel','article')===['Populair']
+      && $cardBadges($catalog,'CI Verborgen conceptkavel','article')===['Nieuw'],
+      'Catalog shows one badge with precedence Verkocht, Populair, Nieuw');
+    [, $soldDetail] = request_page('/kavel.php?nr=950002', anonymous: true);
+    [, $popularDetail] = request_page('/kavel.php?nr=950004', anonymous: true);
+    claim($badges($soldDetail)===['Verkocht'] && $badges($popularDetail)===['Populair'],
+      'Lot details show Verkocht before Populair');
+    claim($cardBadges($directory,'CI Verborgen kunstenaar','a')===['Nieuw']
+      && $cardBadges($directory,'CI volgordekunstenaar 950001','a')===[],
       'Directory uses the publication audit and leaves artists without an audit unmarked');
 
     db()->prepare('UPDATE lots SET published_at=UTC_TIMESTAMP()-INTERVAL 7 DAY WHERE id=?')->execute([$hiddenLotId]);
     db()->prepare('UPDATE artist_status_audit SET changed_at=UTC_TIMESTAMP()-INTERVAL 7 DAY WHERE seller_id=?')->execute([$hiddenArtistId]);
     [, $catalog] = request_page('/index.php', anonymous: true);
     [, $directory] = request_page('/kunstenaars.php', anonymous: true);
-    claim(!$cardHasNewBadge($catalog,'CI Verborgen conceptkavel','article')
-      && !$cardHasNewBadge($directory,'CI Verborgen kunstenaar','a'),
+    claim(!in_array('Nieuw',$cardBadges($catalog,'CI Verborgen conceptkavel','article'),true)
+      && $cardBadges($directory,'CI Verborgen kunstenaar','a')===[],
       'New badges expire at seven days for lots and artists');
   } finally {
     db()->prepare("UPDATE admins SET role='administrator' WHERE id=?")->execute([$actor]);
@@ -1935,7 +1946,11 @@ try {
       ->execute([$orderSettings['is_published'],$orderSettings['catalog_split_active']]);
     db()->exec('UPDATE lots SET public_position=NULL,updated_at=updated_at');
     db()->exec('UPDATE lot_sellers SET public_position=NULL,updated_at=updated_at');
-    foreach ($orderLots as $id) db()->prepare('DELETE FROM lots WHERE id=?')->execute([$id]);
+    $removePopularity = db()->prepare('DELETE FROM visitor_stats_lot_totals WHERE lot_id=?');
+    foreach ($orderLots as $id) {
+      $removePopularity->execute([$id]);
+      db()->prepare('DELETE FROM lots WHERE id=?')->execute([$id]);
+    }
     foreach ($orderArtists as $id) db()->prepare('DELETE FROM lot_sellers WHERE id=?')->execute([$id]);
   }
 
