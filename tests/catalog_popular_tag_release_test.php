@@ -30,6 +30,6 @@ popular_assert(str_contains($css, '.lot-popular-tag{position:absolute;top:12px;r
 popular_assert(str_contains($catalog, 'catch (PDOException $exception)'), 'Statistics failure never blocks public catalog');
 popular_assert(str_contains($catalog, '>Populair</span>'), 'Public card has the visible tag');
 popular_assert(str_contains($admin, 'Populaire kavels — laatste 7 dagen') && str_contains($admin, 'Top 10 meest bekeken kavels'), 'Admin includes popular and historical top ten');
-popular_assert(str_contains($css, '.lot-popular-tag--below-status{top:88px}')
+popular_assert(str_contains($css, '.lot-popular-tag--below-status{top:96px}')
     && str_contains($catalog, "\$lotIsNew ? ' lot-popular-tag--below-status'"), 'Popular badge clears sold and new badges');
 echo "PASS: catalog and admin share seven-day top-five rankings.\\n";
