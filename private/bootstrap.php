@@ -155,7 +155,7 @@ function require_auth(bool $touchActivity = true): void {
     $allowed = ['index.php', 'kavel.php', 'verkopers.php', 'verkoper.php', 'kunstenaars.php', 'kunstenaar-bewerken.php', 'seller-search.php', 'veiling-organisatie.php', 'rollen.php', 'mail-ongelezen.php', 'sessie-verlengen.php', 'logout.php'];
     // The original administrator or veilingmeester can always restore their role.
     if (admin_role_switch_targets(stored_admin_role()) !== []) $allowed[] = 'rol-wissel.php';
-    if ($role === 'veilingmeester') array_push($allowed, 'categorieen.php', 'kunstenaarsmails.php');
+    if ($role === 'veilingmeester') array_push($allowed, 'categorieen.php', 'kunstenaarsmails.php', 'catalogus-volgorde.php');
     if (!in_array($page, $allowed, true)) {
       http_response_code(403);
       exit('Geen toegang tot dit beheeronderdeel.');
@@ -288,6 +288,10 @@ function admin_top(string $title): void {
   $roleSwitch = e(url('admin/rol-wissel.php'));
   $rolesHelp = e(url('admin/rollen.php'));
   $activeRole = effective_admin_role();
+  $publicOrderNav = can_edit_auction()
+    ? '<a href="' . e(url('admin/catalogus-volgorde.php')) . '">Catalogusvolgorde</a>'
+      . '<a href="' . e(url('admin/catalogus-volgorde.php', ['type' => 'kunstenaars'])) . '">Kunstenaarsvolgorde</a>'
+    : '';
   $roleLabels = ['administrator' => 'Administrator', 'assistant' => 'Assistent', 'veilingmeester' => 'Veilingmeester'];
   $activeRoleLabel = e($roleLabels[$activeRole] ?? $activeRole);
   $roleIndicator = '<span class="admin-active-role" aria-label="Actieve rol: ' . $activeRoleLabel . '">Rol: ' . $activeRoleLabel . '</span>';
@@ -298,7 +302,7 @@ function admin_top(string $title): void {
   $outlookNav = in_array($activeRole, ['administrator', 'veilingmeester'], true)
     ? '<a href="https://webmail.mail.ovh.ca/" target="_blank" rel="noopener noreferrer" aria-label="Mail openen via OVH (nieuw tabblad)" data-mail-unread-url="' . e(url('admin/mail-ongelezen.php')) . '">Mail ↗<span class="admin-mail-badge" aria-hidden="true" hidden></span></a>'
     : '';
-  echo '<!doctype html><html lang="nl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>' . e($title) . ' · Beheer veiling</title><link rel="icon" type="image/png" sizes="48x48" href="' . e(url('favicon.png', ['v' => 19])) . '"><link rel="stylesheet" href="' . e(url('admin/admin.css')) . '"></head><body><header class="admin-header"><div class="admin-brand-row"><a href="' . $home . '" class="admin-logo">Website Beheer</a>' . $roleIndicator . $reportIssue . '</div><nav><a href="' . $home . '">Kavels</a><a href="' . e(url('admin/kunstenaars.php')) . '">Kunstenaars</a><a href="' . e(url('admin/verkopers.php')) . '">Verkopers</a><a href="' . $auctionOrganise . '">Veiling organisatie</a>' . ($isAdministrator ? '<a href="' . $settings . '">Veilinginfo</a><a href="' . $check . '">Systeemcheck</a><a href="' . $backup . '">Back-up &amp; herstel</a><a href="' . $stats . '">Statistieken</a><a href="' . $users . '">Gebruikersbeheer</a>' : '') . $publicPreview . $outlookNav . '<a href="' . $rolesHelp . '">Rollen &amp; rechten</a>' . $roleSwitchNav . '<form class="admin-logout-form" method="post" action="' . $logout . '">' . csrf_field() . '<button class="admin-logout-button" type="submit">Uitloggen</button></form></nav></header><main class="admin-main"><div class="page-heading"><p class="eyebrow">VEILINGCATALOGUS · BEHEEROMGEVING</p><h1>' . e($title) . '</h1></div>';
+  echo '<!doctype html><html lang="nl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>' . e($title) . ' · Beheer veiling</title><link rel="icon" type="image/png" sizes="48x48" href="' . e(url('favicon.png', ['v' => 19])) . '"><link rel="stylesheet" href="' . e(url('admin/admin.css')) . '"></head><body><header class="admin-header"><div class="admin-brand-row"><a href="' . $home . '" class="admin-logo">Website Beheer</a>' . $roleIndicator . $reportIssue . '</div><nav><a href="' . $home . '">Kavels</a><a href="' . e(url('admin/kunstenaars.php')) . '">Kunstenaars</a><a href="' . e(url('admin/verkopers.php')) . '">Verkopers</a><a href="' . $auctionOrganise . '">Veiling organisatie</a>' . $publicOrderNav . ($isAdministrator ? '<a href="' . $settings . '">Veilinginfo</a><a href="' . $check . '">Systeemcheck</a><a href="' . $backup . '">Back-up &amp; herstel</a><a href="' . $stats . '">Statistieken</a><a href="' . $users . '">Gebruikersbeheer</a>' : '') . $publicPreview . $outlookNav . '<a href="' . $rolesHelp . '">Rollen &amp; rechten</a>' . $roleSwitchNav . '<form class="admin-logout-form" method="post" action="' . $logout . '">' . csrf_field() . '<button class="admin-logout-button" type="submit">Uitloggen</button></form></nav></header><main class="admin-main"><div class="page-heading"><p class="eyebrow">VEILINGCATALOGUS · BEHEEROMGEVING</p><h1>' . e($title) . '</h1></div>';
   if ($flash) echo '<div class="alert ' . e($flash['type']) . '" role="status">' . e($flash['message']) . '</div>';
 }
 function admin_bottom(bool $showFooter=true): void {

@@ -1,6 +1,7 @@
 <?php
 declare(strict_types=1);
 require dirname(__DIR__) . '/private/bootstrap.php';
+require_once dirname(__DIR__) . '/private/public_catalog_order.php';
 require_once dirname(__DIR__) . '/private/public_photo_cache.php';
 require_once dirname(__DIR__) . '/private/photo_overview.php';
 require_once dirname(__DIR__) . '/private/public_social_footer.php';
@@ -21,7 +22,7 @@ $stmt = db()->query("
   LEFT JOIN seller_images si
     ON si.seller_id=s.id AND si.image_kind='portrait' AND si.slot=1
   WHERE s.seller_type='kunstenaar' AND s.artist_name<>'' AND s.artist_published=1
-  ORDER BY s.artist_name, s.id
+  ORDER BY " . public_artist_order_sql() . "
 ");
 $artists = $stmt->fetchAll(PDO::FETCH_ASSOC);
 }

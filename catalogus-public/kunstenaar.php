@@ -1,6 +1,7 @@
 <?php
 declare(strict_types=1);
 require dirname(__DIR__) . '/private/bootstrap.php';
+require_once dirname(__DIR__) . '/private/public_catalog_order.php';
 require_once dirname(__DIR__) . '/private/public_photo_cache.php';
 require_once dirname(__DIR__) . '/private/public_social_footer.php';
 require_once dirname(__DIR__) . '/private/artist_photo_storage.php';
@@ -27,7 +28,7 @@ $stmt = db()->prepare("
     SELECT s.id, LAG(s.id) OVER artist_order AS previous_id, LEAD(s.id) OVER artist_order AS next_id
     FROM lot_sellers s
     WHERE s.seller_type='kunstenaar' AND s.artist_name<>'' AND s.artist_published=1
-    WINDOW artist_order AS (ORDER BY s.artist_name, s.id)
+    WINDOW artist_order AS (ORDER BY " . public_artist_order_sql() . ")
   ) neighbors INNER JOIN lot_sellers s ON s.id=neighbors.id
   WHERE neighbors.id=?");
 $stmt->execute([$artistId]);

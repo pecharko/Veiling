@@ -91,6 +91,8 @@ $pdo->prepare("INSERT INTO lots (lot_number,title,description,details,status,sal
     ->execute([101,'Kunstwerk voor snapshot','Beschrijving','Details','published','veiling',1]);
 $lotId = (int)$pdo->lastInsertId();
 $pdo->prepare('UPDATE lots SET seller_id=? WHERE id=?')->execute([$sellerId,$lotId]);
+$pdo->prepare('UPDATE lots SET public_position=4 WHERE id=?')->execute([$lotId]);
+$pdo->prepare('UPDATE lot_sellers SET public_position=7 WHERE id=?')->execute([$sellerId]);
 $pdo->exec("INSERT INTO lot_categories (name) VALUES ('CI Eenmalige categorie')");
 $categoryId=(int)$pdo->lastInsertId();
 $pdo->prepare('UPDATE lots SET category=? WHERE id=?')->execute(['CI Eenmalige categorie',$lotId]);
@@ -172,6 +174,8 @@ verify($snapshot['format']==='41lokeren-v12-catalog-only' && count(array_filter(
   && (int)$snapshot['tables']['lots'][0]['last_edited_by_admin_id']===1
   && $snapshot['tables']['lots'][0]['last_edited_at']==='2026-11-11 07:30:00',
   'Snapshot v12 stores linked sellers, the private comment and last lot editor');
+verify((int)$snapshot['tables']['lots'][0]['public_position']===4
+  && (int)$snapshot['tables']['lot_sellers'][0]['public_position']===7, 'Snapshot v12 stores both public positions');
 verify(!array_intersect(['street','house_number','postal_code','municipality'],
     array_keys($snapshot['tables']['lot_sellers'][0])),
     'Snapshot v12 omits removed artist and seller address columns');
@@ -277,7 +281,7 @@ assert_throws(fn() => snap_verified($badName), 'checksum', 'Modified database is
 // Verify that checksum-consistent snapshots are rejected before any writes.
 $legacyName='snapshot-20990103-000000-deadbeefdead.zip';
 $legacyPath=snap_path($legacyName);
-foreach (['v7', 'v9', 'v10', 'v11', 'missing private comment', 'legacy address in v12', 'missing seller percentage', 'invalid seller percentage', 'invalid artist status transition'] as $fixture) {
+foreach (['v7', 'v9', 'v10', 'v11', 'missing private comment', 'legacy address in v12', 'missing seller percentage', 'invalid seller percentage', 'invalid artist status transition', 'invalid public position', 'v12 without public positions'] as $fixture) {
     if (!copy(snap_path($name),$legacyPath)) throw new RuntimeException('Cannot create disposable legacy fixture');
     try {
         $legacyZip=new ZipArchive();
@@ -307,6 +311,14 @@ foreach (['v7', 'v9', 'v10', 'v11', 'missing private comment', 'legacy address i
         } elseif ($fixture === 'invalid artist status transition') {
             $legacyPayload['tables']['artist_status_audit'][0]['new_status']=4;
             $expectedError='Ongeldige statuswijziging van kunstenaar';
+        } elseif ($fixture === 'v12 without public positions') {
+            foreach (['lots','lot_sellers'] as $table) {
+                foreach ($legacyPayload['tables'][$table] as &$row) unset($row['public_position']);
+                unset($row);
+            }
+        } elseif ($fixture === 'invalid public position') {
+            $legacyPayload['tables']['lots'][0]['public_position']=0;
+            $expectedError='Ongeldige publiekspositie';
         } elseif ($fixture === 'missing seller percentage') {
             unset($legacyPayload['tables']['lots'][0]['seller_percentage']);
             $expectedError='Ongeldige kolommen bij lots';
@@ -319,10 +331,17 @@ foreach (['v7', 'v9', 'v10', 'v11', 'missing private comment', 'legacy address i
         $legacyZip->addFromString('database.json',$legacyDatabaseJson);
         $legacyZip->addFromString('manifest.json',json_encode($legacyManifest,JSON_THROW_ON_ERROR));
         if (!$legacyZip->close()) throw new RuntimeException('Cannot close disposable legacy fixture');
-        assert_throws(fn()=>snap_verified($legacyName),$expectedError,"Verification rejects $fixture");
-        assert_throws(fn()=>snap_restore($pdo,$legacyName),$expectedError,"Restore rejects $fixture before writes");
-        verify(!restore_journal_pending() && is_file($original) && is_file($sellerPhoto),
-            "Rejected $fixture restore preserves active photos and leaves no maintenance journal");
+        if ($fixture === 'v12 without public positions') {
+            [$older] = snap_verified($legacyName);
+            verify(!array_key_exists('public_position',$older['tables']['lots'][0])
+                && !array_key_exists('public_position',$older['tables']['lot_sellers'][0]),
+                'Earlier v12 archive without both public positions is still accepted');
+        } else {
+            assert_throws(fn()=>snap_verified($legacyName),$expectedError,"Verification rejects $fixture");
+            assert_throws(fn()=>snap_restore($pdo,$legacyName),$expectedError,"Restore rejects $fixture before writes");
+            verify(!restore_journal_pending() && is_file($original) && is_file($sellerPhoto),
+                "Rejected $fixture restore preserves active photos and leaves no maintenance journal");
+        }
     } finally {
         if(!unlink($legacyPath))throw new RuntimeException('Cannot delete disposable legacy fixture');
     }
@@ -390,6 +409,9 @@ verify(is_file($sellerPhoto)
   && (int)$pdo->query('SELECT artist_published FROM lot_sellers WHERE id='.$sellerId)->fetchColumn()===1
   && (int)$pdo->query('SELECT COUNT(*) FROM seller_images WHERE seller_id='.$sellerId)->fetchColumn()===2,
   'Snapshot restores published artist status, introduction and work photo');
+verify((int)$pdo->query('SELECT public_position FROM lots WHERE id='.$lotId)->fetchColumn()===4
+  && (int)$pdo->query('SELECT public_position FROM lot_sellers WHERE id='.$sellerId)->fetchColumn()===7,
+  'Snapshot restores both public positions');
 verify((int)$pdo->query('SELECT last_edited_by_admin_id FROM lots WHERE lot_number=101')->fetchColumn()===1
   && $pdo->query('SELECT last_edited_at FROM lots WHERE lot_number=101')->fetchColumn()==='2026-11-11 07:30:00',
   'Snapshot restores effective lot audit editor and timestamp');

@@ -1,6 +1,7 @@
 <?php
 declare(strict_types=1);
 require dirname(__DIR__) . '/private/bootstrap.php';
+require_once dirname(__DIR__) . '/private/public_catalog_order.php';
 require_once dirname(__DIR__) . '/private/public_photo_cache.php';
 require_once dirname(__DIR__) . '/private/photo_overview.php';
 require_once dirname(__DIR__) . '/private/public_social_footer.php';
@@ -51,7 +52,7 @@ if ($onlyFavorites) {
   if (!$favoriteNumbers) $where[] = '1=0';
   else { $where[] = 'l.lot_number IN (' . implode(',', array_fill(0,count($favoriteNumbers),'?')) . ')'; $params = array_merge($params, array_values($favoriteNumbers)); }
 }
-$order = $splitPreview && $splitSection === 'veiling' ? 'l.auction_number IS NULL, l.auction_number ASC, l.lot_number ASC' : 'l.lot_number ASC';
+$order = public_lot_order_sql($splitPreview && $splitSection === 'veiling');
 $rows = []; $total = 0; $totalPublic = 0; $splitCounts = ['veiling'=>0,'markt'=>0];
 $popularLotIds = [];
 if ($published) {

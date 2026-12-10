@@ -271,4 +271,9 @@ $pdo->exec("INSERT INTO settings (id,title,introduction,practical_info) VALUES (
 $ipMigration = file_get_contents($dir . '/database/migrations/20261102_visitor_stats_ip_exclusions.sql');
 $ipMigration = preg_replace('/^\s*--[^\n]*$/m', '', (string)$ipMigration);
 foreach (explode(';', (string)$ipMigration) as $sql) if (trim($sql) !== '') $pdo->exec($sql);
+$publicOrderSql = file_get_contents($dir . '/database/migrations/20261210_public_catalog_order.sql');
+if ($publicOrderSql === false) throw new RuntimeException('Missing public order migration fixture.');
+foreach (explode(';', $publicOrderSql) as $statement) {
+  if (trim($statement) !== '') $pdo->exec($statement);
+}
 echo "Isolated MySQL schema ready; production is not accessed.\n";

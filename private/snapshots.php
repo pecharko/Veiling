@@ -11,10 +11,16 @@ const SNAP_INSERT = [
  'artist_submission_refusals'=>['submission_hash'],
  'settings'=>['id','title','subtitle','introduction','event_date','event_time','location','address','contact_email','practical_info','show_artist_recruitment','show_artwork_recruitment','is_published','is_site_online','catalog_split_active','show_report_issue_link','show_artists_overview','updated_at'],
  'lot_categories'=>['id','name'],
- 'lot_sellers'=>['id','seller_type','name','email','mobile_number','internal_comment','bank_account_name','bank_account_iban','submission_hash','creator_role','artist_name','artist_url','artist_instagram_url','artist_intro','artist_slogan','artist_published','created_by_admin_id','created_by_name','created_at','updated_by_admin_id','updated_by_name','updated_at'],
- 'lots'=>['id','lot_number','title','subtitle','category','description','details','estimate_min','estimate_max','market_price','starting_bid','auction_only','created_by_admin_id','status','sale_location','auction_number','seller_id','seller_percentage','created_at','updated_at','last_edited_by_admin_id','last_edited_at'],
+ 'lot_sellers'=>['id','seller_type','name','email','mobile_number','internal_comment','bank_account_name','bank_account_iban','submission_hash','creator_role','artist_name','artist_url','artist_instagram_url','artist_intro','artist_slogan','artist_published','public_position','created_by_admin_id','created_by_name','created_at','updated_by_admin_id','updated_by_name','updated_at'],
+ 'lots'=>['id','lot_number','title','subtitle','category','description','details','estimate_min','estimate_max','market_price','starting_bid','auction_only','created_by_admin_id','status','sale_location','auction_number','seller_id','seller_percentage','public_position','created_at','updated_at','last_edited_by_admin_id','last_edited_at'],
  'lot_images'=>['id','lot_id','path','sort_order','source_name','created_at'],
  'seller_images'=>['id','seller_id','image_kind','slot','path','created_at'],
+];
+// These fields are optional in v12, including snapshots from before the public order existed.
+const SNAP_OPTIONAL_COLUMNS = [
+ 'settings'=>['is_site_online','catalog_split_active','show_report_issue_link','show_artists_overview','show_artist_recruitment','show_artwork_recruitment'],
+ 'lots'=>['public_position'],
+ 'lot_sellers'=>['public_position'],
 ];
 function snap_dir(): string {return __DIR__.'/backups';}
 function snap_uploads(): string {return dirname(__DIR__).'/catalogus-public/uploads';}
@@ -260,9 +266,11 @@ function snap_verified_file(string $path): array {
      if (!is_string($row['submission_hash']??null) || !preg_match('/^[a-f0-9]{64}$/D',$row['submission_hash'])) throw new RuntimeException('Ongeldige afdruk voor kunstenaarsformulier.');
     }
     $missing=array_diff(SNAP_INSERT[$table],array_keys($row));
-    $optional=$table==='settings'
-      ? ['is_site_online','catalog_split_active','show_report_issue_link','show_artists_overview','show_artist_recruitment','show_artwork_recruitment'] : [];
-    if(array_diff($missing,$optional))throw new RuntimeException('Ongeldige kolommen bij '.$table);
+    if(array_diff($missing,SNAP_OPTIONAL_COLUMNS[$table]??[]))throw new RuntimeException('Ongeldige kolommen bij '.$table);
+    if (isset($row['public_position']) && (!is_int($row['public_position']) && !is_string($row['public_position'])
+        || filter_var($row['public_position'],FILTER_VALIDATE_INT,['options'=>['min_range'=>1,'max_range'=>4294967295]])===false)) {
+     throw new RuntimeException('Ongeldige publiekspositie in snapshot.');
+    }
     if($table==='lot_sellers' && (!is_string($row['internal_comment']) || mb_strlen($row['internal_comment'],'UTF-8')>1000)) {
      throw new RuntimeException('Ongeldige privéopmerking in snapshot.');
     }
@@ -412,11 +420,13 @@ function snap_restore(PDO $pdo,string $name): void {
      $pdo->exec('DELETE FROM '.$table);
    foreach(SNAP_TABLES as $table){
     $columns=SNAP_INSERT[$table];
-    if($table==='settings') {
-     foreach(['is_site_online','catalog_split_active','show_report_issue_link','show_artists_overview','show_artist_recruitment','show_artwork_recruitment'] as $optional) {
-      if(!$pdo->query("SHOW COLUMNS FROM settings LIKE '".$optional."'")->fetch()) {
-       $columns=array_values(array_filter($columns,fn($column)=>$column!==$optional));
+    foreach(SNAP_OPTIONAL_COLUMNS[$table]??[] as $optional) {
+     if(!$pdo->query("SHOW COLUMNS FROM `".$table."` LIKE '".$optional."'")->fetch()) {
+      if (in_array($table,['lots','lot_sellers'],true)
+          && array_filter($database['tables'][$table],static fn(array $row): bool => isset($row[$optional]))) {
+       throw new RuntimeException('Databasemigratie voor publieksvolgorde ontbreekt. Dit snapshot kan niet worden hersteld.');
       }
+      $columns=array_values(array_filter($columns,fn($column)=>$column!==$optional));
      }
     }
     $cols=implode(',',$columns);$marks=implode(',',array_fill(0,count($columns),'?'));
