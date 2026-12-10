@@ -30,7 +30,7 @@ foreach ($names as $name) {
     };
     $hasHeaderNav = !in_array($name, ['kavel.php', 'kunstenaar.php'], true);
     $styles = $name === 'index.php'
-        ? "assets/homepage-bundle.css'))?>?v=1"
+        ? "assets/homepage-bundle.css'))?>?v=2"
         : "assets/public-buttons.css'))?>?v=" . $buttonsVersion;
     if (!is_string($page) || !str_contains($page, $styles) ||
         str_contains($page, 'class="header-nav') !== $hasHeaderNav ||

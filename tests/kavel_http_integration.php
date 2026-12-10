@@ -95,6 +95,15 @@ try {
       && money('100') === '€ 100'
       && money('1234.00') === '€ 1.234',
     'Public whole euro prices have no cents; legacy fractional prices remain visible');
+  $assetPhotoUrl = '/foto.php?pad=assets%2Fvoorbeeld-elise-van-acker-portret.webp';
+  [$photoStatus, $photoBody, , $photoHeaders] = request_page($assetPhotoUrl, anonymous: true);
+  claim($photoStatus === 200 && str_starts_with($photoBody, 'RIFF')
+    && ($photoHeaders['Cache-Control'] ?? '') === 'private, no-cache' && isset($photoHeaders['ETag']),
+    'Public site asset provides a browser cache validator');
+  [$photoStatus, $photoBody] = request_page($assetPhotoUrl, headers: ['If-None-Match: '.$photoHeaders['ETag']], anonymous: true);
+  claim($photoStatus === 304 && $photoBody === '', 'An unchanged static photo returns an empty 304');
+  [$photoStatus] = request_page('/foto.php?pad=assets%2F..%2Findex.php', headers: ['If-None-Match: *'], anonymous: true);
+  claim($photoStatus === 404, 'Photo requests cannot target files outside the allowed photo namespace');
   [$status] = request_page('/admin/fotos-bulk.php');
   claim($status === 404, 'Unauthenticated bulk import GET returns 404');
   [$status] = request_page('/admin/fotos-bulk.php', ['action' => 'process']);
@@ -1428,6 +1437,40 @@ try {
   } finally {
     file_put_contents($privateFile, $privateBytes);
   }
+  $workUrl = '/foto.php?'.http_build_query(['pad' => $workPath, 'kunstenaar' => $refusedArtistId]);
+  $workOverviewUrl = '/foto.php?'.http_build_query(['pad' => $variantPath, 'kunstenaar' => $refusedArtistId]);
+  [$workStatus, $workBody, , $workHeaders] = request_page($workUrl, anonymous: true);
+  [$overviewStatus, , , $overviewHeaders] = request_page($workOverviewUrl, anonymous: true);
+  claim($workStatus === 200 && $workBody === $privateBytes && ($workHeaders['Cache-Control'] ?? '') === 'private, no-cache'
+    && isset($workHeaders['ETag'], $overviewHeaders['ETag']) && $overviewStatus === 200
+    && $overviewHeaders['ETag'] !== $workHeaders['ETag'], 'Direct-upload artist photo and overview each have a validator');
+  $workCondition = ['If-None-Match: '.$workHeaders['ETag']];
+  [$workStatus, $workBody] = request_page($workUrl, headers: $workCondition, anonymous: true);
+  claim($workStatus === 304 && $workBody === '', 'An unchanged direct-upload artist photo returns an empty 304');
+
+  $lotWorkUrl = '/foto.php?'.http_build_query(['pad' => $workPath, 'kavel' => $existingLotId]);
+  $lotStatusBefore = by_number(20)['status'];
+  $catalogWasPublished = (int)db()->query('SELECT is_published FROM settings WHERE id=1')->fetchColumn();
+  $setLotStatus = db()->prepare('UPDATE lots SET status=? WHERE id=?');
+  db()->prepare('INSERT INTO lot_images (lot_id,path,sort_order) VALUES (?,?,99)')->execute([$existingLotId,$workPath]);
+  try {
+    db()->exec('UPDATE settings SET is_published=1 WHERE id=1');
+    $setLotStatus->execute(['published',$existingLotId]);
+    [$lotPhotoStatus, , , $lotPhotoHeaders] = request_page($lotWorkUrl, anonymous: true);
+    claim($lotPhotoStatus === 200 && ($lotPhotoHeaders['Cache-Control'] ?? '') === 'private, no-cache'
+      && isset($lotPhotoHeaders['ETag']), 'Published lot photo can be revalidated');
+    $lotCondition = ['If-None-Match: '.$lotPhotoHeaders['ETag']];
+    [$lotPhotoStatus, $lotPhotoBody] = request_page($lotWorkUrl, headers: $lotCondition, anonymous: true);
+    claim($lotPhotoStatus === 304 && $lotPhotoBody === '', 'An unchanged lot photo returns an empty 304');
+    $setLotStatus->execute(['draft',$existingLotId]);
+    [$lotPhotoStatus, , , $lotPhotoHeaders] = request_page($lotWorkUrl, headers: $lotCondition, anonymous: true);
+    claim($lotPhotoStatus === 404 && !isset($lotPhotoHeaders['ETag']), 'A withdrawn lot photo rejects an old validator');
+  } finally {
+    $setLotStatus->execute([$lotStatusBefore,$existingLotId]);
+    db()->prepare('UPDATE settings SET is_published=? WHERE id=1')->execute([$catalogWasPublished]);
+    db()->prepare('DELETE FROM lot_images WHERE lot_id=? AND path=?')->execute([$existingLotId,$workPath]);
+  }
+
   $publishedArtistList='/admin/kunstenaars.php?status=published';
   foreach ([$publishedArtistList,$refusedEditor] as $route) {
     [$viewStatus,$viewPage]=request_page($route);
@@ -1439,6 +1482,8 @@ try {
       'Direct refusal POST keeps the artist published on '.$route);
   }
   $changeArtistStatus->execute([0,$refusedArtistId]);
+  [$workStatus, , , $workHeaders] = request_page($workUrl, headers: $workCondition, anonymous: true);
+  claim($workStatus === 404 && !isset($workHeaders['ETag']), 'A withdrawn direct-upload artist photo rejects an old validator');
   [$photoStatus, $photoBody, , $photoHeaders] = request_page($photoUrl, headers: $condition, anonymous: true);
   claim($photoStatus === 404 && $photoBody === '' && ($photoHeaders['Cache-Control'] ?? '') === 'private, no-store'
     && !isset($photoHeaders['ETag']), 'An old ETag grants no anonymous access after unpublishing');

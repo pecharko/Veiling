@@ -1,6 +1,7 @@
 <?php
 declare(strict_types=1);
 require dirname(__DIR__) . '/private/bootstrap.php';
+require_once dirname(__DIR__) . '/private/public_photo_cache.php';
 require_once dirname(__DIR__) . '/private/photo_overview.php';
 require_once dirname(__DIR__) . '/private/public_social_footer.php';
 require_once dirname(__DIR__) . '/private/catalog_preview_modes.php';
@@ -95,7 +96,7 @@ $title = (string)($s['title'] ?? 'Veilingcatalogus');
 $subtitle = (string)($s['subtitle'] ?? 'Een bijzondere selectie');
 ?><!doctype html>
 <html lang="nl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#850015"><meta name="description" content="<?=e($published ? "Bekijk de kavels, foto's en beschrijvingen van " . $title . ". Bieden gebeurt uitsluitend op locatie." : $title . ". Een veiling voor het goede doel, georganiseerd door 41 Lokeren.")?>"><title><?=e($title)?> | 41 Lokeren</title><?php if (!admin_preview_active()): ?><link rel="canonical" href="https://41lokeren.be/<?= $page > 1 ? '?pagina=' . $page : '' ?>"><?php endif; ?><link rel="icon" type="image/png" sizes="48x48" href="<?=e(url('favicon.png', ['v' => 19]))?>"><link rel="stylesheet" href="<?=e(url('assets/catalogus.css'))?>?v=204">
-<link rel="stylesheet" href="<?=e(url('assets/homepage-bundle.css'))?>?v=1">
+<link rel="stylesheet" href="<?=e(url('assets/homepage-bundle.css'))?>?v=2">
 </head>
 <body data-favorites="<?=$onlyFavorites ? '1' : '0'?>">
   <?php admin_preview_banner(); ?>
@@ -124,18 +125,18 @@ $subtitle = (string)($s['subtitle'] ?? 'Een bijzondere selectie');
     <section class="front-hero" aria-labelledby="front-title">
       <div class="shell front-hero-inner">
         <div class="front-hero-heading">
-          <img class="front-hero-art" src="<?=e(url('assets/poster-41-transparent.webp'))?>"
-               srcset="<?=e(url('assets/poster-41-transparent-88.webp'))?> 88w,
-                 <?=e(url('assets/poster-41-transparent-176.webp'))?> 176w,
-                 <?=e(url('assets/poster-41-transparent.webp'))?> 390w"
+          <img class="front-hero-art" src="<?=e(public_photo_url('assets/poster-41-transparent.webp'))?>"
+               srcset="<?=e(public_photo_url('assets/poster-41-transparent-88.webp'))?> 88w,
+                 <?=e(public_photo_url('assets/poster-41-transparent-176.webp'))?> 176w,
+                 <?=e(public_photo_url('assets/poster-41-transparent.webp'))?> 390w"
                sizes="(max-width: 600px) 36px, clamp(46px, 7.5vw, 82px)" alt="" width="390" height="575">
           <p class="front-eyebrow">41 LOKEREN ORGANISEERT</p>
           <h1 id="front-title">Kunstveiling <span>voor het goede doel</span></h1>
           <p class="front-hero-intro">Bijzondere stukken, een warm verhaal en samen iets betekenen.</p>
-          <img class="front-hero-gallery" src="<?=e(url('assets/galerij-illustratie.webp'))?>"
-               srcset="<?=e(url('assets/galerij-illustratie-232.webp'))?> 232w,
-                 <?=e(url('assets/galerij-illustratie-352.webp'))?> 352w,
-                 <?=e(url('assets/galerij-illustratie.webp'))?> 435w"
+          <img class="front-hero-gallery" src="<?=e(public_photo_url('assets/galerij-illustratie.webp'))?>"
+               srcset="<?=e(public_photo_url('assets/galerij-illustratie-232.webp'))?> 232w,
+                 <?=e(public_photo_url('assets/galerij-illustratie-352.webp'))?> 352w,
+                 <?=e(public_photo_url('assets/galerij-illustratie.webp'))?> 435w"
                sizes="(max-width: 600px) 82px, clamp(98px, 16vw, 172px)" alt="" width="435" height="368">
         </div>
         <nav class="front-hero-actions" aria-label="Meer over de veiling">
@@ -171,7 +172,7 @@ $subtitle = (string)($s['subtitle'] ?? 'Een bijzondere selectie');
     <section class="front-recruit front-recruit-artist" aria-labelledby="front-recruit-artist-title">
       <div class="shell front-recruit-artist-grid">
         <div class="front-recruit-photo">
-          <img src="<?=e(url('assets/artist-brushes-from-mockup.webp'))?>" alt="Schilderspenselen in een atelier" width="345" height="218" loading="lazy">
+          <img src="<?=e(public_photo_url('assets/artist-brushes-from-mockup.webp'))?>" alt="Schilderspenselen in een atelier" width="345" height="218" loading="lazy">
         </div>
         <div class="front-recruit-copy">
           <p class="front-recruit-eyebrow">41 LOKEREN ZOEKT CREATIEF TALENT</p>
@@ -196,10 +197,10 @@ $subtitle = (string)($s['subtitle'] ?? 'Een bijzondere selectie');
     <section class="front-recruit front-recruit-lot" aria-labelledby="front-recruit-lot-title">
       <div class="shell front-recruit-artist-grid">
         <div class="front-recruit-photo">
-          <img src="<?=e(url('assets/artwork-industrial-abstract-800.webp'))?>"
-               srcset="<?=e(url('assets/artwork-industrial-abstract-800.webp'))?> 800w,
-                 <?=e(url('assets/artwork-industrial-abstract-1280.webp'))?> 1280w,
-                 <?=e(url('assets/artwork-industrial-abstract.webp'))?> 1536w"
+          <img src="<?=e(public_photo_url('assets/artwork-industrial-abstract-800.webp'))?>"
+               srcset="<?=e(public_photo_url('assets/artwork-industrial-abstract-800.webp'))?> 800w,
+                 <?=e(public_photo_url('assets/artwork-industrial-abstract-1280.webp'))?> 1280w,
+                 <?=e(public_photo_url('assets/artwork-industrial-abstract.webp'))?> 1536w"
                sizes="(max-width: 650px) max(240px, calc(100vw - 32px)), (max-width: 1050px) 520px, 360px" alt="Modern abstract schilderij zonder kader in een industrieel atelier" width="345" height="218" loading="lazy">
         </div>
         <div class="front-recruit-copy">
@@ -225,9 +226,9 @@ $subtitle = (string)($s['subtitle'] ?? 'Een bijzondere selectie');
     <div class="front-recruit front-recruit-artist catalog-preview-intro">
       <div class="shell front-recruit-artist-grid">
         <div class="front-recruit-photo">
-          <img src="<?=e(url('assets/catalogus-verkocht-veilinghamer.webp'))?>"
-               srcset="<?=e(url('assets/catalogus-verkocht-veilinghamer-520.webp'))?> 520w,
-                 <?=e(url('assets/catalogus-verkocht-veilinghamer.webp'))?> 820w"
+          <img src="<?=e(public_photo_url('assets/catalogus-verkocht-veilinghamer.webp'))?>"
+               srcset="<?=e(public_photo_url('assets/catalogus-verkocht-veilinghamer-520.webp'))?> 520w,
+                 <?=e(public_photo_url('assets/catalogus-verkocht-veilinghamer.webp'))?> 820w"
                sizes="(max-width: 650px) max(160px, calc(100vw - 32px)), (max-width: 1050px) 360px, 315px" alt="Een abstract schilderij met een veilinghamer en een kaartje Verkocht" width="820" height="820" loading="lazy">
         </div>
         <div class="catalog-preview-explain-copy front-recruit-copy">
@@ -267,7 +268,7 @@ $subtitle = (string)($s['subtitle'] ?? 'Een bijzondere selectie');
     <div class="catalog-status"><div><span class="result-count"><?=e((string)$total)?> kavels</span> <span class="status-separator">/</span><span class="status-caption">Pagina <?=e((string)$page)?> van <?=e((string)($pages ?? 1))?></span></div><div class="status-actions"><a class="chip <?=$onlyFavorites?'selected':''?>" id="favoritesOnly" href="<?=e(url('index.php',['favorieten'=>1]))?>">♡ Mijn favorieten</a></div></div>
     <?php if (!$rows): ?><div class="empty-state"><span class="empty-art">◌</span><h3>Geen kavels in dit overzicht</h3><p>Er zijn momenteel geen kavels beschikbaar in dit overzicht.</p></div>
     <?php else: ?><div class="catalog-grid"><?php foreach($rows as $lot): ?>
-    <article class="lot-card"><a class="lot-cover" href="<?=e(url('kavel.php',['nr'=>(int)$lot['lot_number']]))?>"><img loading="lazy" src="<?=e(url(catalog_overview_photo_path($lot['cover'] ?: 'assets/placeholder.svg', __DIR__)))?>" alt="<?=e($lot['title'])?>"><span class="lot-badge<?= $splitPreview && $splitSection === 'veiling' ? ' lot-badge--auction-bottom' : '' ?>">KAVEL <?=e(str_pad((string)$lot['lot_number'],3,'0',STR_PAD_LEFT))?></span><?php if (isset($popularLotIds[(int)$lot['id']])): ?><span class="lot-popular-tag<?= $lot['status'] === 'sold' ? ' lot-popular-tag--sold' : '' ?>">Populair</span><?php endif; ?><?php if ($splitPreview && $splitSection === "veiling" && !empty($lot["auction_number"])): ?><span class="lot-preview-number">VEILINGNR. <?= (int)$lot["auction_number"] ?></span><?php endif; ?><?php if ($lot['status'] === 'sold'): ?><span class="lot-sold-badge">Verkocht</span><?php endif; ?></a><div class="lot-card-text"><p class="lot-category"><?=e($lot['category'])?></p><h3><a href="<?=e(url('kavel.php',['nr'=>(int)$lot['lot_number']]))?>" title="<?=e($lot['title'])?>"><?=e($lot['title'])?></a></h3><p class="lot-subtitle"><?=e($lot['subtitle'])?></p><?php if (!empty($lot['artist_name'])): ?><p class="lot-artist"><span class="lot-artist-label">Kunstenaar:</span> <span class="lot-artist-name" title="<?=e($lot['artist_name'])?>"><?=lot_artist_markup($lot)?></span></p><?php endif; ?><div class="lot-footer"><?php if (($previewPrice = catalog_preview_price($lot, $splitPreview)) !== null): ?><div class="lot-estimate"><small><?=e($previewPrice["label"])?></small><strong><?=e($previewPrice["amount"])?></strong></div><?php endif; ?><button class="heart-btn" type="button" data-favorite="<?=(int)$lot['lot_number']?>" aria-label="Bewaar kavel <?=(int)$lot['lot_number']?>" aria-pressed="false">♡</button></div></div></article>
+    <article class="lot-card"><a class="lot-cover" href="<?=e(url('kavel.php',['nr'=>(int)$lot['lot_number']]))?>"><img loading="lazy" src="<?=e(public_photo_url(catalog_overview_photo_path($lot['cover'] ?: 'assets/placeholder.svg', __DIR__), ['kavel' => (int)$lot['id']]))?>" alt="<?=e($lot['title'])?>"><span class="lot-badge<?= $splitPreview && $splitSection === 'veiling' ? ' lot-badge--auction-bottom' : '' ?>">KAVEL <?=e(str_pad((string)$lot['lot_number'],3,'0',STR_PAD_LEFT))?></span><?php if (isset($popularLotIds[(int)$lot['id']])): ?><span class="lot-popular-tag<?= $lot['status'] === 'sold' ? ' lot-popular-tag--sold' : '' ?>">Populair</span><?php endif; ?><?php if ($splitPreview && $splitSection === "veiling" && !empty($lot["auction_number"])): ?><span class="lot-preview-number">VEILINGNR. <?= (int)$lot["auction_number"] ?></span><?php endif; ?><?php if ($lot['status'] === 'sold'): ?><span class="lot-sold-badge">Verkocht</span><?php endif; ?></a><div class="lot-card-text"><p class="lot-category"><?=e($lot['category'])?></p><h3><a href="<?=e(url('kavel.php',['nr'=>(int)$lot['lot_number']]))?>" title="<?=e($lot['title'])?>"><?=e($lot['title'])?></a></h3><p class="lot-subtitle"><?=e($lot['subtitle'])?></p><?php if (!empty($lot['artist_name'])): ?><p class="lot-artist"><span class="lot-artist-label">Kunstenaar:</span> <span class="lot-artist-name" title="<?=e($lot['artist_name'])?>"><?=lot_artist_markup($lot)?></span></p><?php endif; ?><div class="lot-footer"><?php if (($previewPrice = catalog_preview_price($lot, $splitPreview)) !== null): ?><div class="lot-estimate"><small><?=e($previewPrice["label"])?></small><strong><?=e($previewPrice["amount"])?></strong></div><?php endif; ?><button class="heart-btn" type="button" data-favorite="<?=(int)$lot['lot_number']?>" aria-label="Bewaar kavel <?=(int)$lot['lot_number']?>" aria-pressed="false">♡</button></div></div></article>
     <?php endforeach; ?></div>
     <?php if (($pages ?? 1)>1): ?><nav class="pagination" aria-label="Paginering"><?php if($page>1): ?><a class="page-arrow" href="<?=e(page_link($page-1))?>">Vorige</a><?php endif; ?><span>Pagina <?=e((string)$page)?> van <?=e((string)$pages)?></span><?php if($page<$pages): ?><a class="page-arrow" href="<?=e(page_link($page+1))?>">Volgende</a><?php endif; ?></nav><?php endif; ?>
     <?php endif; ?>

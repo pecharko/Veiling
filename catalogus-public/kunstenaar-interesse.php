@@ -1,6 +1,7 @@
 <?php
 declare(strict_types=1);
 require dirname(__DIR__) . '/private/bootstrap.php';
+require_once dirname(__DIR__) . '/private/public_photo_cache.php';
 require_once dirname(__DIR__) . '/private/public_social_footer.php';
 require_public_site_online();
 $published = (int)(settings()['is_published'] ?? 0) === 1 || admin_preview_active();
@@ -76,16 +77,16 @@ $published = (int)(settings()['is_published'] ?? 0) === 1 || admin_preview_activ
             <div class="artist-invite-sample-columns">
               <div class="artist-invite-sample-column">
                 <figure class="artist-invite-sample-portrait">
-                  <img src="<?=e(url('assets/voorbeeld-elise-van-acker-portret.webp'))?>" alt="Portret van de fictieve kunstenaar Elise Van Acker" width="214" height="280" loading="lazy" decoding="async">
+                  <img src="<?=e(public_photo_url('assets/voorbeeld-elise-van-acker-portret.webp'))?>" alt="Portret van de fictieve kunstenaar Elise Van Acker" width="214" height="280" loading="lazy" decoding="async">
                 </figure>
                 <figure class="artist-invite-sample-art artist-invite-sample-art--one">
-                  <img src="<?=e(url('assets/voorbeeld-elise-van-acker-werk-01.webp'))?>" alt="Abstract schilderij van Elise Van Acker in aardetinten en saliegroen" width="256" height="320" loading="lazy" decoding="async">
+                  <img src="<?=e(public_photo_url('assets/voorbeeld-elise-van-acker-werk-01.webp'))?>" alt="Abstract schilderij van Elise Van Acker in aardetinten en saliegroen" width="256" height="320" loading="lazy" decoding="async">
                 </figure>
               </div>
               <div class="artist-invite-sample-column">
                 <p class="artist-invite-sample-bio">Expressieve penseelstreken, gelaagde kleuren en abstracte composities geven haar werk een eigen karakter.</p>
                 <figure class="artist-invite-sample-art artist-invite-sample-art--two">
-                  <img src="<?=e(url('assets/voorbeeld-elise-van-acker-werk-02.webp'))?>" alt="Abstract schilderij van Elise Van Acker met rode, gele en witte penseelstreken" width="256" height="320" loading="lazy" decoding="async">
+                  <img src="<?=e(public_photo_url('assets/voorbeeld-elise-van-acker-werk-02.webp'))?>" alt="Abstract schilderij van Elise Van Acker met rode, gele en witte penseelstreken" width="256" height="320" loading="lazy" decoding="async">
                 </figure>
               </div>
             </div>

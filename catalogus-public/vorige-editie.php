@@ -1,6 +1,7 @@
 <?php
 declare(strict_types=1);
 require dirname(__DIR__) . '/private/bootstrap.php';
+require_once dirname(__DIR__) . '/private/public_photo_cache.php';
 require_once dirname(__DIR__) . '/private/public_social_footer.php';
 require_public_site_online();
 $published = (int)(settings()['is_published'] ?? 0) === 1 || admin_preview_active();
@@ -19,8 +20,8 @@ $photos = [
 ];
 function impression_photo(array $photo, int $index, string $class = ''): void {
   [$name, , $alt, $width, $height] = $photo;
-  $small = url('assets/vorige-editie-' . $name . '-800.webp');
-  $large = url('assets/vorige-editie-' . $name . '-1600.webp');
+  $small = public_photo_url('assets/vorige-editie-' . $name . '-800.webp');
+  $large = public_photo_url('assets/vorige-editie-' . $name . '-1600.webp');
   ?>
   <figure class="impression-photo <?=e($class)?>">
     <div class="impression-photo-image">
@@ -41,7 +42,7 @@ function impression_photo(array $photo, int $index, string $class = ''): void {
   <link rel="icon" type="image/png" sizes="48x48" href="<?=e(url('favicon.png', ['v' => 19]))?>">
   <link rel="stylesheet" href="<?=e(url('assets/catalogus.css'))?>?v=196"><link rel="stylesheet" href="<?=e(url('assets/public-buttons.css'))?>?v=5">
   <link rel="stylesheet" href="<?=e(url('assets/home-v18.css'))?>?v=184">
-  <link rel="stylesheet" href="<?=e(url('assets/vorige-editie.css'))?>?v=9">
+  <link rel="stylesheet" href="<?=e(url('assets/vorige-editie.css'))?>?v=10">
   <link rel="stylesheet" href="<?=e(url('assets/public-footer.css'))?>?v=1">
 </head>
 <body class="impression-page">

@@ -27,9 +27,10 @@ async function checkBrand(page, base) {
     const imageUrl = new URL(logoUrl.match(/url\(["']?(.*?)["']?\)/)[1]);
     assert.equal(imageUrl.origin, base);
     const usesFrontHeader = await brand.evaluate(el => el.closest('.front-header') !== null);
-    assert.equal(imageUrl.pathname, usesFrontHeader
-      ? '/assets/logo-41lokeren-128.webp'
-      : '/assets/logo-41lokeren.png', path);
+    assert.equal(imageUrl.pathname, "/foto.php", path);
+    assert.equal(imageUrl.searchParams.get("pad"), usesFrontHeader
+      ? 'assets/logo-41lokeren-128.webp'
+      : 'assets/logo-41lokeren.png', path);
     assert.equal((await page.request.get(imageUrl.href)).status(), 200);
     await brand.evaluate(el => {
       for (const styleSheet of el.ownerDocument.styleSheets) styleSheet.disabled = true;

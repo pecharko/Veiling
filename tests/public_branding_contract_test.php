@@ -34,7 +34,7 @@ $previous = file_get_contents($root . '/catalogus-public/vorige-editie.php');
 $css = file_get_contents($root . '/catalogus-public/assets/vorige-editie.css');
 if (!is_string($previous) || !is_string($css) ||
     !str_contains($previous, '<div class="impression-top-actions shell">') ||
-    !str_contains($previous, "assets/vorige-editie.css'))?>?v=9") ||
+    !str_contains($previous, "assets/vorige-editie.css'))?>?v=10") ||
     !str_contains($css, '.impression-top-actions{padding-top:32px}')) {
     throw new RuntimeException('Previous edition home button must stand clearly below the header.');
 }

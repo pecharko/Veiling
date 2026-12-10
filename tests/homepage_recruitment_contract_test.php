@@ -13,7 +13,7 @@ $required = [
     'class="front-recruit front-recruit-artist"',
     'class="front-recruit front-recruit-lot"',
     "url('assets/homepage-bundle.css')",
-    "url('assets/artist-brushes-from-mockup.webp')",
+    "public_photo_url('assets/artist-brushes-from-mockup.webp')",
     "url('kunstenaar-interesse.php')",
     "url('kunstwerk-interesse.php')",
     'Zichtbaarheid op onze website en sociale media',
@@ -52,7 +52,7 @@ $lotSection = explode(
 )[0];
 
 foreach ([
-    "url('assets/artwork-industrial-abstract.webp')",
+    "public_photo_url('assets/artwork-industrial-abstract.webp')",
     'Jij kiest welk deel van de verkoopprijs naar het goede doel gaat',
     'We geven jouw werk extra zichtbaarheid via onze website en sociale media',
     "url('kunstwerk-interesse.php')",

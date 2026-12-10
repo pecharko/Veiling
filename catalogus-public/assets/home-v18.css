@@ -4,7 +4,7 @@ html { scroll-padding-top: 100px; }
 .site-header.front-header { height:96px !important; background:#fffaf5 !important; border-bottom:1px solid #eee1d8 !important; box-shadow:0 4px 22px rgba(90,33,27,.025); }
 .front-header .header-inner { width:min(1500px,calc(100% - 76px)); gap:35px; }
 .front-header .front-brand { gap:14px; flex-shrink:0; }
-.site-header.front-header .front-brand .brand-mark { width:64px !important; height:64px !important; border-radius:50% !important; background:url('logo-41lokeren-128.webp') center/contain no-repeat transparent !important; border:0 !important; font-size:0 !important; }
+.site-header.front-header .front-brand .brand-mark { width:64px !important; height:64px !important; border-radius:50% !important; background:url('../foto.php?pad=assets%2Flogo-41lokeren-128.webp') center/contain no-repeat transparent !important; border:0 !important; font-size:0 !important; }
 .front-header .brand-name { font:750 18px/1.1 Georgia,'Times New Roman',serif; letter-spacing:.03em; color:var(--front-wine) !important; }
 .front-header .brand-name small { color:#5d7368 !important; margin-top:7px; letter-spacing:.2em; font:750 9px/1.4 Inter,Arial,sans-serif; }
 .front-header .front-nav { display:flex; flex:1; justify-content:flex-end; align-items:center; gap:clamp(13px,1.8vw,26px); min-width:0; font-size:12px; }
