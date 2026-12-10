@@ -36,7 +36,7 @@ $artists = $stmt->fetchAll(PDO::FETCH_ASSOC);
   <title>Onze kunstenaars · 41 Lokeren</title>
   <?php if (!admin_preview_active()): ?><link rel="canonical" href="https://41lokeren.be/kunstenaars.php"><?php endif; ?>
   <link rel="icon" type="image/png" sizes="48x48" href="<?=e(url('favicon.png', ['v' => 19]))?>">
-  <link rel="stylesheet" href="<?=e(url('assets/catalogus.css'))?>?v=210"><link rel="stylesheet" href="<?=e(url('assets/public-buttons.css'))?>?v=5">
+  <link rel="stylesheet" href="<?=e(url('assets/catalogus.css'))?>?v=211"><link rel="stylesheet" href="<?=e(url('assets/public-buttons.css'))?>?v=5">
   <link rel="stylesheet" href="<?=e(url('assets/public-footer.css'))?>?v=1">
 </head>
 <body>
@@ -81,8 +81,8 @@ $artists = $stmt->fetchAll(PDO::FETCH_ASSOC);
             <span class="artists-overview-placeholder" aria-hidden="true">41</span>
           <?php endif; ?>
         </span>
+        <?php if ($recentlyPublished): ?><span class="public-new-tag">Nieuw</span><?php endif; ?>
         <span class="artists-overview-card-body">
-          <?php if ($recentlyPublished): ?><span class="public-new-tag">Nieuw</span><?php endif; ?>
           <strong><?=e($name)?></strong>
           <?php if ($slogan !== ''): ?><span class="artists-overview-slogan"><?=e($slogan)?></span><?php endif; ?>
           <span class="artists-overview-more">Ontdek de kunstenaar</span>
