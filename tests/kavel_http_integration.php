@@ -35,24 +35,31 @@ function claim(bool $ok, string $message): void {
   if (!$ok) throw new RuntimeException("FAILED {$message}");
   echo "PASS {$message}\n";
 }
-function request_page(string $url, ?array $data = null, bool $multipart = false, array $headers = []): array {
+function request_page(string $url, ?array $data = null, bool $multipart = false, array $headers = [], bool $anonymous = false): array {
   global $base, $jar;
   $ch = curl_init($base . $url);
   $responseLocation = null;
+  $responseHeaders = [];
   curl_setopt_array($ch, [
     CURLOPT_RETURNTRANSFER => true,
     CURLOPT_FOLLOWLOCATION => false,
-    CURLOPT_COOKIEFILE => $jar,
-    CURLOPT_COOKIEJAR => $jar,
     CURLOPT_CONNECTTIMEOUT => 4,
     CURLOPT_TIMEOUT => 15,
     CURLOPT_HEADER => false,
-    CURLOPT_HEADERFUNCTION => static function($ch, string $header) use (&$responseLocation): int {
+    CURLOPT_HEADERFUNCTION => static function($ch, string $header) use (&$responseLocation, &$responseHeaders): int {
       if (stripos($header, 'Location:') === 0) $responseLocation = trim(substr($header, strlen('Location:')));
+      foreach (['Cache-Control', 'ETag'] as $name) {
+        if (stripos($header, $name.':') === 0) {
+          $responseHeaders[$name] = trim(substr($header, strlen($name) + 1));
+        }
+      }
       return strlen($header);
     },
     CURLOPT_HTTPHEADER => $headers,
   ]);
+  if (!$anonymous) {
+    curl_setopt_array($ch, [CURLOPT_COOKIEFILE => $jar, CURLOPT_COOKIEJAR => $jar]);
+  }
   if ($data !== null) {
     // Existing synthetic lot fixtures explicitly consent to donation-style saves.
     // Tests can send donation_confirmed=0 to exercise the refusal path.
@@ -67,7 +74,7 @@ function request_page(string $url, ?array $data = null, bool $multipart = false,
   if ($html === false) throw new RuntimeException('HTTP client failed: ' . curl_error($ch));
   $status = curl_getinfo($ch, CURLINFO_RESPONSE_CODE);
   curl_close($ch);
-  return [$status, (string)$html, $responseLocation];
+  return [$status, (string)$html, $responseLocation, $responseHeaders];
 }
 function token(string $html): string {
   if (!preg_match('/name="csrf" value="([a-f0-9]+)"/', $html, $m)) {
@@ -1391,6 +1398,36 @@ try {
   $refuseArtist=array_replace($deleteArtist,['action'=>'refuse']);
   $changeArtistStatus=db()->prepare('UPDATE lot_sellers SET artist_published=? WHERE id=?');
   $changeArtistStatus->execute([1,$refusedArtistId]);
+  $photoUrl = '/'.$privateRef;
+  [$photoStatus, $photoBody, , $photoHeaders] = request_page($photoUrl, anonymous: true);
+  claim($photoStatus === 200 && $photoBody === $privateBytes
+    && ($photoHeaders['Cache-Control'] ?? '') === 'private, no-cache' && isset($photoHeaders['ETag']),
+    'Public artist photo allows browser revalidation');
+  $fullTag = $photoHeaders['ETag'];
+  $condition = ['If-None-Match: "unrelated", W/'.$fullTag];
+  [$photoStatus, $photoBody, , $photoHeaders] = request_page($photoUrl, headers: $condition, anonymous: true);
+  claim($photoStatus === 304 && $photoBody === '' && ($photoHeaders['ETag'] ?? '') === $fullTag
+    && ($photoHeaders['Cache-Control'] ?? '') === 'private, no-cache',
+    'Matching weak ETag in a list returns an empty 304 for a public artist photo');
+  $overviewUrl = $photoUrl.'&size=overview';
+  [$photoStatus, $photoBody, , $photoHeaders] = request_page($overviewUrl, headers: $condition, anonymous: true);
+  claim($photoStatus === 200 && $photoBody === $privateBytes && isset($photoHeaders['ETag'])
+    && $photoHeaders['ETag'] !== $fullTag,
+    'Overview and full artist photos have distinct validators even for identical bytes');
+  [$photoStatus, $photoBody] = request_page($overviewUrl, headers: ['If-None-Match: '.$photoHeaders['ETag']], anonymous: true);
+  claim($photoStatus === 304 && $photoBody === '', 'Matching overview ETag returns an empty 304');
+  $privateFile = artist_private_photo_file($privateRef);
+  $replacementBytes = file_get_contents($publicRoot.'/assets/voorbeeld-elise-van-acker-werk-01.webp');
+  claim($privateFile !== null && is_string($replacementBytes) && $replacementBytes !== $privateBytes,
+    'Replacement photo fixture has different WebP bytes');
+  try {
+    file_put_contents($privateFile, $replacementBytes);
+    [$photoStatus, $photoBody, , $photoHeaders] = request_page($photoUrl, headers: $condition, anonymous: true);
+    claim($photoStatus === 200 && $photoBody === $replacementBytes && isset($photoHeaders['ETag'])
+      && $photoHeaders['ETag'] !== $fullTag, 'Replacement bytes invalidate the previous photo ETag');
+  } finally {
+    file_put_contents($privateFile, $privateBytes);
+  }
   $publishedArtistList='/admin/kunstenaars.php?status=published';
   foreach ([$publishedArtistList,$refusedEditor] as $route) {
     [$viewStatus,$viewPage]=request_page($route);
@@ -1402,6 +1439,12 @@ try {
       'Direct refusal POST keeps the artist published on '.$route);
   }
   $changeArtistStatus->execute([0,$refusedArtistId]);
+  [$photoStatus, $photoBody, , $photoHeaders] = request_page($photoUrl, headers: $condition, anonymous: true);
+  claim($photoStatus === 404 && $photoBody === '' && ($photoHeaders['Cache-Control'] ?? '') === 'private, no-store'
+    && !isset($photoHeaders['ETag']), 'An old ETag grants no anonymous access after unpublishing');
+  [$photoStatus, $photoBody, , $photoHeaders] = request_page($photoUrl, headers: $condition);
+  claim($photoStatus === 200 && $photoBody === $privateBytes && ($photoHeaders['Cache-Control'] ?? '') === 'private, no-store'
+    && !isset($photoHeaders['ETag']), 'Authenticated preview of an unpublished photo remains non-cacheable');
   [$refuseStatus]=request_page($artistList,$refuseArtist);
   $auditQuery->execute([$refusedArtistId]);
   $refusalAudit=$auditQuery->fetch(PDO::FETCH_ASSOC);
@@ -1429,7 +1472,7 @@ try {
   claim($invalidCsrf===403,'Refused artist deletion requires a valid CSRF token');
   [$deleteStatus,,$deleteLocation]=request_page($artistList,$deleteArtist);
   clearstatcache();
-  [$missingPrivatePhoto]=request_page('/'.$privateRef);
+  [$missingPrivatePhoto]=request_page($photoUrl, headers: $condition, anonymous: true);
   claim($deleteStatus===303 && $deleteLocation===$artistList
     && (int)db()->query('SELECT COUNT(*) FROM lot_sellers WHERE id='.$refusedArtistId)->fetchColumn()===0
     && (int)db()->query('SELECT COUNT(*) FROM seller_images WHERE seller_id='.$refusedArtistId)->fetchColumn()===0

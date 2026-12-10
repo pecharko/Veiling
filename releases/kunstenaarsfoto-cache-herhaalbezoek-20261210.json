@@ -1,0 +1,10 @@
+{
+  "schema": 1,
+  "files": [
+    {
+      "path": "catalogus-public/kunstenaarsfoto.php",
+      "source_sha256": "3a5f455f37fe01b2931589a4a0249c802f307ecc699d84a95fa9aea7dc05bd26",
+      "remote_sha256": "cc135e852b982b3de60d8258faf0b6555a53e7d7e84967a224074f13c83ccc50"
+    }
+  ]
+}
