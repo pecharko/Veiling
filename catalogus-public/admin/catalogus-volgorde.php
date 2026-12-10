@@ -23,9 +23,9 @@ $error = '';
 $select = $artists
     ? "SELECT s.id,s.artist_name AS title,s.name AS fallback_title,
            s.artist_published AS status,s.public_position FROM lot_sellers s
-       WHERE s.seller_type='kunstenaar' ORDER BY " . public_artist_order_sql()
+       WHERE " . PUBLIC_ORDER_ARTISTS . " ORDER BY " . public_artist_order_sql()
     : "SELECT l.id,l.lot_number AS number,l.title,l.status,l.public_position
-       FROM lots l ORDER BY " . public_lot_order_sql();
+       FROM lots l WHERE " . PUBLIC_ORDER_LOTS . " ORDER BY " . public_lot_order_sql();
 $version = static fn(array $rows): string => hash('sha256', implode(',', array_map(
     static fn(array $row): string => $row['id'] . ':' . ($row['public_position'] ?? 'null'), $rows
 )));
@@ -48,14 +48,7 @@ if (is_post()) {
                 $ids = array_map('intval', array_column($rows, 'id'));
                 $ordered = auction_move_ids($ids, $id, $position);
                 if ($ordered !== $ids) {
-                    $previous = array_column($rows, 'public_position', 'id');
-                    $save = $pdo->prepare($artists
-                        ? "UPDATE lot_sellers SET public_position=?, updated_at=updated_at WHERE id=? AND seller_type='kunstenaar'"
-                        : 'UPDATE lots SET public_position=?, updated_at=updated_at WHERE id=?');
-                    foreach ($ordered as $index => $recordId) {
-                        $newPosition = $index + 1;
-                        if ((int)$previous[$recordId] !== $newPosition) $save->execute([$newPosition, $recordId]);
-                    }
+                    public_catalog_save_positions($pdo, $artists, $ordered, array_column($rows, 'public_position', 'id'));
                 }
                 $pdo->commit();
                 flash($title . ' opgeslagen.');
@@ -73,16 +66,16 @@ if (is_post()) {
 
 $rows = $pdo->query($select)->fetchAll(PDO::FETCH_ASSOC);
 $orderVersion = $version($rows);
-$lotStatuses = ['draft' => 'Concept', 'published' => 'Gepubliceerd', 'sold' => 'Verkocht', 'canceled' => 'Geannuleerd'];
+$lotStatuses = ['published' => 'Gepubliceerd', 'sold' => 'Verkocht'];
 admin_top($title);
 ?>
 <section class="dashboard-panel">
   <p>Versleep een rij op desktop of kies een positie en klik op Verplaats. <?= $artists
-      ? 'Alleen gepubliceerde kunstenaars verschijnen op de website.'
-      : 'Alleen gepubliceerde en verkochte kavels verschijnen in de catalogus. Lot- en veilingsnummers blijven behouden.' ?></p>
+      ? 'Nieuw gepubliceerde kunstenaars komen automatisch op plaats 1.'
+      : 'Nieuw gepubliceerde kavels komen automatisch op plaats 1. Lot- en veilingsnummers blijven behouden.' ?></p>
   <?php if ($error !== ''): ?><div class="alert error" role="alert"><?=e($error)?></div><?php endif; ?>
   <?php if (!$rows): ?>
-    <p><?= $artists ? 'Er zijn nog geen kunstenaars.' : 'Er zijn nog geen kavels.' ?></p>
+    <p><?= $artists ? 'Er zijn nog geen gepubliceerde kunstenaars.' : 'Er zijn nog geen gepubliceerde of verkochte kavels.' ?></p>
   <?php else: ?>
     <div class="dashboard-table-scroll">
       <table class="dashboard-table" id="public-order-table">

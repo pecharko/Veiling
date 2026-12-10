@@ -6,6 +6,7 @@ require_once __DIR__ . '/seller_mobile.php';
 require_once __DIR__ . '/seller_audit.php';
 require_once __DIR__ . '/photo_delete_safety.php';
 require_once __DIR__ . '/artist_photo_storage.php';
+require_once __DIR__ . '/public_catalog_order.php';
 
 const ARTIST_REFUSED = 3;
 const ARTIST_UNPUBLISH_CONFIRMATION = 'Wil je de publicatie intrekken? Deze kunstenaar is dan niet meer zichtbaar in het publieke kunstenaarsoverzicht.';
@@ -72,6 +73,7 @@ function seller_set_artist_publication(PDO $pdo,int $sellerId,int $status,string
       $update->execute([$status,$actorId,$name,$sellerId]);
       seller_record_artist_status_change($pdo,$sellerId,(int)$seller['artist_published'],$status,$name);
       if ($status===1) {
+        public_catalog_prepend($pdo, true, $sellerId);
         $pdo->prepare('INSERT INTO artist_publication_mail_queue (seller_id) VALUES (?)')->execute([$sellerId]);
       } else {
         $pdo->prepare('DELETE FROM artist_publication_mail_queue WHERE seller_id=?')->execute([$sellerId]);

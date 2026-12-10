@@ -1850,6 +1850,56 @@ try {
       'Split catalog navigation keeps the matching section and sort order');
     claim(array_intersect_key(db()->query('SELECT id,auction_number FROM lots ORDER BY id')->fetchAll(PDO::FETCH_KEY_PAIR),$auctionNumbers)===$auctionNumbers,
       'Public reorder preserves existing auction numbers');
+    $firstOrderId = static function (string $html): int {
+      preg_match('~<tbody>\s*<tr[^>]+data-id="(\d+)"~',$html,$match);
+      return (int)($match[1]??0);
+    };
+    $insertOrderLot->execute([950003,'CI Verborgen conceptkavel']);
+    $hiddenLotId = (int)db()->lastInsertId();
+    $orderLots[] = $hiddenLotId;
+    db()->prepare("UPDATE lots SET status='draft' WHERE id=?")->execute([$hiddenLotId]);
+    $insertOrderArtist->execute(['CI Verborgen kunstenaar','CI Verborgen kunstenaar']);
+    $hiddenArtistId = (int)db()->lastInsertId();
+    $orderArtists[] = $hiddenArtistId;
+    db()->prepare('UPDATE lot_sellers SET artist_published=2 WHERE id=?')->execute([$hiddenArtistId]);
+    db()->prepare("UPDATE lots SET status='sold' WHERE id=?")->execute([$orderLots[0]]);
+    [, $lotEditorOrder] = request_page($lotOrderPage);
+    [, $artistEditorOrder] = request_page($artistOrderPage);
+    claim(!str_contains($lotEditorOrder,'data-id="'.$hiddenLotId.'"') && str_contains($lotEditorOrder,'Verkocht')
+      && !str_contains($artistEditorOrder,'data-id="'.$hiddenArtistId.'"'), 'Ordering editors list only publicly visible records');
+    [$forgedMove, $forgedMoveBody] = request_page($lotOrderPage,['csrf'=>token($lotEditorOrder),
+      'record_id'=>$hiddenLotId,'position'=>1,'order_version'=>$orderVersion($lotEditorOrder)]);
+    claim($forgedMove===200 && str_contains($forgedMoveBody,'Kies een bestaande rij'), 'Hidden lot cannot be reordered by POST');
+
+    [$status] = request_page('/admin/index.php',['csrf'=>token($lotEditorOrder),'action'=>'lot-status',
+      'lot_id'=>$hiddenLotId,'status'=>'published']);
+    [, $updatedLotOrder] = request_page($lotOrderPage);
+    claim($status===303 && $firstOrderId($updatedLotOrder)===$hiddenLotId
+      && strpos($updatedLotOrder,'data-id="'.$orderLots[1].'"') < strpos($updatedLotOrder,'data-id="'.$orderLots[0].'"'),
+      'Inline publication prepends lot and preserves the previous relative order');
+    [$status] = request_page('/admin/index.php',['csrf'=>token($updatedLotOrder),'action'=>'lot-status',
+      'lot_id'=>$orderLots[1],'status'=>'sold']);
+    [, $soldOrder] = request_page($lotOrderPage);
+    claim($status===303 && $firstOrderId($soldOrder)===$hiddenLotId, 'Published-to-sold transition keeps the existing order');
+
+    [, $newLotEditor] = request_page('/admin/kavel.php');
+    [$status] = request_page('/admin/kavel.php',['csrf'=>token($newLotEditor),'action'=>'save','id'=>'0',
+      'lot_number'=>'950004','title'=>'CI Rechtstreeks gepubliceerd kavel','status'=>'published','sale_location'=>'markt']);
+    $directLotId = (int)(by_number(950004)['id']??0);
+    if ($directLotId) $orderLots[] = $directLotId;
+    [, $directLotOrder] = request_page($lotOrderPage);
+    claim($status===303 && $directLotId>0 && $firstOrderId($directLotOrder)===$directLotId,
+      'Saving a new published lot immediately places it first');
+
+    db()->prepare("INSERT INTO seller_images (seller_id,image_kind,slot,path)
+      SELECT ?,'portrait',1,path FROM seller_images WHERE id=?")->execute([$hiddenArtistId,$ownPortraitId]);
+    $artistEditorUrl = '/admin/kunstenaar-bewerken.php?id='.$hiddenArtistId;
+    [$status] = request_page($artistEditorUrl,['csrf'=>token($artistEditorOrder),
+      'action'=>'artist-publication','artist_status'=>'published']);
+    [, $updatedArtistOrder] = request_page($artistOrderPage);
+    claim($status===303 && $firstOrderId($updatedArtistOrder)===$hiddenArtistId
+      && strpos($updatedArtistOrder,'data-id="'.$orderArtists[1].'"') < strpos($updatedArtistOrder,'data-id="'.$orderArtists[0].'"'),
+      'Artist publication prepends the artist and preserves the previous relative order');
   } finally {
     db()->prepare("UPDATE admins SET role='administrator' WHERE id=?")->execute([$actor]);
     db()->prepare('UPDATE settings SET is_published=?, catalog_split_active=? WHERE id=1')

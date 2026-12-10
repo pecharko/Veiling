@@ -1,6 +1,7 @@
 <?php
 declare(strict_types=1);
 require dirname(__DIR__, 2) . '/private/bootstrap.php';
+require_once dirname(__DIR__, 2) . '/private/public_catalog_order.php';
 require dirname(__DIR__, 2) . '/private/images.php';
 require_once dirname(__DIR__, 2) . '/private/photo_delete_safety.php';
 require_once dirname(__DIR__, 2) . '/private/catalog_mutex.php';
@@ -238,6 +239,9 @@ if(is_post()){
             $st=$pdo->prepare('INSERT INTO lots (lot_number,title,subtitle,category,description,details,market_price,starting_bid,auction_only,status,sale_location,auction_number,seller_id,seller_percentage,created_by_admin_id) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)');
             $st->execute([...$values,(int)$_SESSION['admin_id']]);
             $id=(int)$pdo->lastInsertId();
+          }
+          if (public_order_lot_is_visible($status) && !public_order_lot_is_visible($lot['status'] ?? null)) {
+            public_catalog_prepend($pdo, false, $id);
           }
           if ($saleLocation === 'markt' && $wasAuction) compact_auction_numbers($pdo,(int)$_SESSION['admin_id']);
           $pdo->commit();
