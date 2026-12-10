@@ -21,7 +21,21 @@ $bytes=artist_private_photo_bytes($path);
 if ($bytes===null) { http_response_code(404); exit; }
 header('X-Content-Type-Options: nosniff');
 header('Content-Type: image/webp');
-if (($_GET['size'] ?? null) === 'overview') {
+$overview = ($_GET['size'] ?? null) === 'overview';
+if ($overview) {
     $bytes=catalog_private_overview_webp($bytes) ?? $bytes;
+}
+if ($public && in_array($_SERVER['REQUEST_METHOD'] ?? '', ['GET', 'HEAD'], true)) {
+    $variant = $overview ? 'overview' : 'full';
+    $etag = '"' . $variant . '-' . hash('sha256', $bytes) . '"';
+    header('Cache-Control: private, no-cache');
+    header('ETag: ' . $etag);
+
+    $ifNoneMatch = trim($_SERVER['HTTP_IF_NONE_MATCH'] ?? '');
+    $validators = array_map('trim', explode(',', $ifNoneMatch));
+    if ($ifNoneMatch === '*' || in_array($etag, $validators, true) || in_array('W/' . $etag, $validators, true)) {
+        http_response_code(304);
+        exit;
+    }
 }
 echo $bytes;
