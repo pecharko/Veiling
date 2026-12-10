@@ -1,6 +1,7 @@
 <?php
 declare(strict_types=1);
 require dirname(__DIR__) . '/private/bootstrap.php';
+require_once dirname(__DIR__) . '/private/public_photo_cache.php';
 require_once dirname(__DIR__) . '/private/public_social_footer.php';
 require_public_site_online();
 $published = (int)(settings()['is_published'] ?? 0) === 1 || admin_preview_active();
@@ -60,13 +61,13 @@ $published = (int)(settings()['is_published'] ?? 0) === 1 || admin_preview_activ
         <div class="lot-invite-demo" aria-label="Fictief voorbeeldkavel 037 met abstract schilderij en startbod">
           <div class="lot-invite-media">
             <div class="lot-invite-image">
-              <img src="<?=e(url('assets/voorbeeld-elise-van-acker-werk-01.webp'))?>" alt="Fictief abstract schilderij van Elise Van Acker als voorbeeld van een veilingkavel" width="256" height="320" loading="lazy" decoding="async">
+              <img src="<?=e(public_photo_url('assets/voorbeeld-elise-van-acker-werk-01.webp'))?>" alt="Fictief abstract schilderij van Elise Van Acker als voorbeeld van een veilingkavel" width="256" height="320" loading="lazy" decoding="async">
               <span class="lot-invite-badge">Veilingnr. 12</span>
               <span class="lot-invite-number">Kavel 037</span>
             </div>
             <div class="lot-invite-thumbs" aria-label="Voorbeeld van aanvullende detailfoto's">
-              <img src="<?=e(url('assets/voorbeeld-elise-van-acker-werk-01.webp'))?>" alt="Voorbeeldminiatuur van hetzelfde schilderij" width="256" height="320" loading="lazy" decoding="async">
-              <img src="<?=e(url('assets/voorbeeld-elise-van-acker-werk-02.webp'))?>" alt="Illustratieve detailfoto bij het fictieve kavel" width="256" height="320" loading="lazy" decoding="async">
+              <img src="<?=e(public_photo_url('assets/voorbeeld-elise-van-acker-werk-01.webp'))?>" alt="Voorbeeldminiatuur van hetzelfde schilderij" width="256" height="320" loading="lazy" decoding="async">
+              <img src="<?=e(public_photo_url('assets/voorbeeld-elise-van-acker-werk-02.webp'))?>" alt="Illustratieve detailfoto bij het fictieve kavel" width="256" height="320" loading="lazy" decoding="async">
             </div>
           </div>
           <div class="lot-invite-details">

@@ -1,6 +1,7 @@
 <?php
 declare(strict_types=1);
 require dirname(__DIR__) . '/private/bootstrap.php';
+require_once dirname(__DIR__) . '/private/public_photo_cache.php';
 require_once dirname(__DIR__) . '/private/public_social_footer.php';
 require_once dirname(__DIR__) . '/private/artist_photo_storage.php';
 require_public_site_online();
@@ -133,7 +134,7 @@ try {
       <div class="artist-brochure-columns">
         <?php if ($portrait): ?>
           <figure class="artist-profile-portrait">
-            <img src="<?=e(url($portrait['path']))?>" alt="Portret van <?=e($name)?>" decoding="async"
+            <img src="<?=e(public_photo_url($portrait['path'], ['kunstenaar' => $artistId]))?>" alt="Portret van <?=e($name)?>" decoding="async"
               <?php if ($portrait['width'] !== null): ?>
                 width="<?=$portrait['width']?>" height="<?=$portrait['height']?>"
                 style="--portrait-width: <?=$portrait['width']?>px; --portrait-ratio: <?=$portrait['width']?> / <?=$portrait['height']?>"
@@ -155,7 +156,7 @@ try {
           <div class="artist-brochure-gallery-row"
             style="--artwork-columns: <?=e($columns)?>; --artwork-row-width: calc(<?=$rowWidth?>px + <?=count($row) - 1?> * var(--artwork-gap))">
             <?php foreach ($row as $work): ?>
-              <img src="<?=e(url($work['path']))?>" alt="Kunstwerk <?=++$workNumber?> van <?=e($name)?>" loading="lazy" decoding="async"
+              <img src="<?=e(public_photo_url($work['path'], ['kunstenaar' => $artistId]))?>" alt="Kunstwerk <?=++$workNumber?> van <?=e($name)?>" loading="lazy" decoding="async"
                 <?php if ($work['width'] !== null): ?>width="<?=$work['width']?>" height="<?=$work['height']?>"<?php endif; ?>>
             <?php endforeach; ?>
           </div>

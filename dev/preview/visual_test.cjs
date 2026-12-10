@@ -96,7 +96,8 @@ const output = path.join(__dirname, '.screenshots');
         return [x, y + window.scrollY, width, height].map(Math.round);
       }));
       try {
-        await probe.route('**/uploads/preview-fixtures/artist-1-*.webp', async route => {
+        await probe.route(url => url.pathname === '/foto.php'
+          && /^uploads\/preview-fixtures\/artist-1-.*\.webp$/.test(url.searchParams.get('pad') ?? ''), async route => {
           await imageGate;
           await route.continue();
         });

@@ -50,7 +50,7 @@ body{background:#fffaf6;color:var(--ink)}
 /* Alleen het bestaande cijfericoon vervangen, zonder de headerlayout te wijzigen. */
 .site-header .brand .brand-mark {
   background-color: transparent !important;
-  background-image: url("logo-41lokeren.png") !important;
+  background-image: url("../foto.php?pad=assets%2Flogo-41lokeren.png") !important;
   background-position: center !important;
   background-repeat: no-repeat !important;
   background-size: contain !important;

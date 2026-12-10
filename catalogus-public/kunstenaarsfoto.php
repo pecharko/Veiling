@@ -2,6 +2,7 @@
 declare(strict_types=1);
 require dirname(__DIR__).'/private/bootstrap.php';
 require_once dirname(__DIR__).'/private/artist_photo_storage.php';
+require_once dirname(__DIR__).'/private/public_photo_cache.php';
 require_no_index();
 header('Cache-Control: private, no-store');
 $ref=$_GET['ref']??'';
@@ -27,17 +28,5 @@ $overview = ($_GET['size'] ?? null) === 'overview';
 if ($overview) {
     $bytes=catalog_private_overview_webp($bytes) ?? $bytes;
 }
-if ($public && in_array($_SERVER['REQUEST_METHOD'] ?? '', ['GET', 'HEAD'], true)) {
-    $variant = $overview ? 'overview' : 'full';
-    $etag = '"' . $variant . '-' . hash('sha256', $bytes) . '"';
-    header('Cache-Control: private, no-cache');
-    header('ETag: ' . $etag);
-
-    $ifNoneMatch = trim($_SERVER['HTTP_IF_NONE_MATCH'] ?? '');
-    $validators = array_map('trim', explode(',', $ifNoneMatch));
-    if ($ifNoneMatch === '*' || in_array($etag, $validators, true) || in_array('W/' . $etag, $validators, true)) {
-        http_response_code(304);
-        exit;
-    }
-}
+if ($public) public_photo_revalidate($bytes, $overview ? 'overview' : 'full');
 echo $bytes;
