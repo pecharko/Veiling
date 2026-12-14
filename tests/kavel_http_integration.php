@@ -119,6 +119,91 @@ try {
   ]);
   claim($status === 303, 'Valid login redirects');
 
+  $filterUsers = [
+    ['ci-filter-active@example.invalid', 'assistant', 1],
+    ['ci-filter-inactive@example.invalid', 'assistant', 0],
+    ['ci-filter-auctioneer@example.invalid', 'veilingmeester', 1],
+  ];
+  $insertFilterUser = db()->prepare("INSERT INTO admins (name,email,password_hash,role,is_active)
+    VALUES ('CI filteraccount',?,'unused-test-hash',?,?)");
+  $deleteFilterUser = db()->prepare('DELETE FROM admins WHERE email = ?');
+  $fixtureEmails = [];
+  try {
+    foreach ($filterUsers as $fixture) {
+      $insertFilterUser->execute($fixture);
+      $fixtureEmails[] = $fixture[0];
+    }
+    $fixtureEmailsWithAdmin = [...$fixtureEmails, 'ci-admin@example.invalid'];
+    foreach ([
+      'all' => [0, 1, 2, 3],
+      'active' => [0, 2, 3],
+      'off' => [1],
+      'administrator' => [3],
+      'veilingmeester' => [2],
+      'assistant' => [0, 1],
+    ] as $filter => $expectedUsers) {
+      [$status, $html] = request_page('/admin/gebruikers.php?filter='.$filter);
+      preg_match('~<table class="ua-user-list">.*?</table>~s', $html, $table);
+      $visibleUsers = array_keys(array_filter($fixtureEmailsWithAdmin,
+        static fn(string $email): bool => str_contains($table[0] ?? '', $email)));
+      $filterHref = $filter === 'all' ? 'gebruikers.php' : 'gebruikers.php?filter='.$filter;
+      claim($status === 200 && $visibleUsers === $expectedUsers
+        && str_contains($html, $filterHref.'#ua-filters" aria-current="true"'),
+        'User management filters accounts and highlights the selected tile: '.$filter);
+      if ($filter === 'all') {
+        claim(substr_count($html, 'class="ua-stat"') === 6
+          && !str_contains($html, 'id="ua-search"') && !str_contains($html, 'id="ua-filter"')
+          && str_contains($table[0], '<th scope="col">Rol</th>')
+          && str_contains($table[0], '<td class="ua-user-role">Veilingmeester</td>')
+          && str_contains($table[0], '<td class="ua-user-role">Assistent</td>')
+          && str_contains($table[0], '<td class="ua-user-role">Administrator</td>'),
+          'User management has six tiles and a dedicated role column');
+      }
+    }
+  } finally {
+    foreach ($fixtureEmails as $email) $deleteFilterUser->execute([$email]);
+  }
+
+  $invitationFixtures = [
+    ['expired-cleanup@example.invalid', -1, null, null],
+    ['pending-cleanup@example.invalid', 1, null, null],
+    ['accepted-cleanup@example.invalid', -1, '2026-01-01 00:00:00', null],
+    ['revoked-cleanup@example.invalid', -1, null, '2026-01-01 00:00:00'],
+  ];
+  [$usersStatus, $usersPage] = request_page('/admin/gebruikers.php');
+  $cleanupAction = 'delete-expired-invitations';
+  $existingExpired = (int)db()->query('SELECT COUNT(*) FROM admin_invitations
+    WHERE accepted_at IS NULL AND revoked_at IS NULL AND expires_at <= UTC_TIMESTAMP()')->fetchColumn();
+  claim($usersStatus===200 && str_contains($usersPage,$cleanupAction)===($existingExpired>0),
+    'Invitation cleanup visibility follows the presence of expired invitations');
+
+  $insertInvite = db()->prepare("INSERT INTO admin_invitations
+    (name,email,role,created_at,expires_at,accepted_at,revoked_at)
+    VALUES ('CI uitnodiging',?,'assistant',UTC_TIMESTAMP()-INTERVAL 2 DAY,
+      TIMESTAMPADD(HOUR,?,UTC_TIMESTAMP()),?,?)");
+  foreach ($invitationFixtures as $invitation) $insertInvite->execute($invitation);
+  $savedInvites = static fn(): array => db()->query(
+    "SELECT email FROM admin_invitations WHERE email LIKE '%-cleanup@example.invalid' ORDER BY email"
+  )->fetchAll(PDO::FETCH_COLUMN);
+  [, $usersPage] = request_page('/admin/gebruikers.php');
+  claim(str_contains($usersPage,$cleanupAction), 'Expired invitations make the cleanup action available');
+  $cleanupRequest = ['action'=>$cleanupAction, 'current_password'=>'ci-password-not-a-real-secret'];
+  [$deniedCsrf] = request_page('/admin/gebruikers.php', ['csrf'=>'invalid']+$cleanupRequest);
+  [$deniedPassword] = request_page('/admin/gebruikers.php', [
+    'csrf'=>token($usersPage), 'current_password'=>'wrong-password',
+  ]+$cleanupRequest);
+  claim($deniedCsrf===403 && $deniedPassword===200 && count($savedInvites())===4,
+    'Invitation cleanup requires CSRF and the current password');
+  [$cleaned] = request_page('/admin/gebruikers.php', ['csrf'=>token($usersPage)]+$cleanupRequest);
+  [, $usersPage] = request_page('/admin/gebruikers.php');
+  $expectedFlash = $existingExpired===0 ? '1 vervallen uitnodiging verwijderd.'
+    : ($existingExpired+1).' vervallen uitnodigingen verwijderd.';
+  claim($cleaned===303 && $savedInvites()===['accepted-cleanup@example.invalid',
+      'pending-cleanup@example.invalid', 'revoked-cleanup@example.invalid']
+    && str_contains($usersPage,$expectedFlash)
+    && !str_contains($usersPage,$cleanupAction),
+    'Cleanup deletes only expired, unaccepted and unrevoked invitations');
+
   // Private seller CRUD with fake contacts and IBAN, before any lots are created.
   [$sellerStatus, $sellerPage] = request_page('/admin/verkopers.php');
   claim($sellerStatus === 200 && str_contains($sellerPage, 'Verkopers beheren')

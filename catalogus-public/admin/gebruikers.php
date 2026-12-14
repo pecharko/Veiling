@@ -9,6 +9,17 @@ require_once dirname(__DIR__, 2) . '/private/admin_invitations.php';
 $pdo = db();
 $error = '';
 $currentId = (int)$_SESSION['admin_id'];
+$userFilters = [
+    'all' => ['Totaal gebruikers', '♙'],
+    'active' => ['Actieve accounts', '✓'],
+    'off' => ['Gedeactiveerd', '◷'],
+    'administrator' => ['Administrators', '✦'],
+    'veilingmeester' => ['Veilingmeesters', '⚑'],
+    'assistant' => ['Assistenten', '♟'],
+];
+$filter = $_GET['filter'] ?? 'all';
+if (!is_string($filter) || !isset($userFilters[$filter])) $filter = 'all';
+$filterQuery = $filter === 'all' ? [] : ['filter' => $filter];
 
 if (is_post()) {
     check_csrf();
@@ -36,6 +47,14 @@ if (is_post()) {
                     throw new InvalidArgumentException('Uitnodiging is niet meer openstaand.');
                 }
                 flash('Uitnodiging ingetrokken.');
+            } elseif ($action === 'delete-expired-invitations') {
+                $removed = $pdo->exec('DELETE FROM admin_invitations
+                    WHERE accepted_at IS NULL AND revoked_at IS NULL AND expires_at <= UTC_TIMESTAMP()');
+                flash(match ($removed) {
+                    0 => 'Er zijn geen vervallen uitnodigingen om te verwijderen.',
+                    1 => '1 vervallen uitnodiging verwijderd.',
+                    default => $removed . ' vervallen uitnodigingen verwijderd.',
+                });
             } elseif ($action === 'update') {
                 $name = admin_validated_name((string)($_POST['name'] ?? ''));
                 $target = filter_var($_POST['user_id'] ?? null, FILTER_VALIDATE_INT);
@@ -117,7 +136,7 @@ if (is_post()) {
             } else {
                 throw new InvalidArgumentException('Onbekende actie.');
             }
-            redirect('admin/gebruikers.php');
+            redirect('admin/gebruikers.php', $filterQuery);
         } catch (InvalidArgumentException $exception) {
             if ($pdo->inTransaction()) $pdo->rollBack();
             $error = 'Ongeldige invoer of de bewerking is niet toegestaan.';
@@ -129,17 +148,27 @@ if (is_post()) {
     }
 }
 $users = $pdo->query('SELECT id,name,email,role,is_active,last_login_at FROM admins ORDER BY name,email')->fetchAll();
-$invitations = $pdo->query('SELECT id,name,email,role,created_at,expires_at,accepted_at,revoked_at FROM admin_invitations ORDER BY created_at DESC')->fetchAll();
-$pendingCount = count(array_filter($invitations, static fn($i) => !$i['accepted_at'] && !$i['revoked_at'] && strtotime($i['expires_at'] . ' UTC') > time()));
+$invitations = $pdo->query('SELECT id,name,email,role,created_at,expires_at,accepted_at,revoked_at,
+    expires_at <= UTC_TIMESTAMP() AS expired FROM admin_invitations ORDER BY created_at DESC')->fetchAll();
+$unresolved = array_filter($invitations, static fn($i) => !$i['accepted_at'] && !$i['revoked_at']);
+$expiredCount = count(array_filter($unresolved, static fn($i) => (bool)$i['expired']));
+$pendingCount = count($unresolved) - $expiredCount;
 $selectedId = filter_input(INPUT_GET, 'id', FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
 $selectedUser = null;
 foreach ($users as $candidate) {
     if ((int)$candidate['id'] === $selectedId) { $selectedUser = $candidate; break; }
 }
 
+$filteredUsers = array_fill_keys(array_keys($userFilters), []);
+$filteredUsers['all'] = $users;
+foreach ($users as $user) {
+    $filteredUsers[(int)$user['is_active'] === 1 ? 'active' : 'off'][] = $user;
+    if (in_array($user['role'], ['administrator', 'veilingmeester', 'assistant'], true)) {
+        $filteredUsers[$user['role']][] = $user;
+    }
+}
+
 admin_top('Gebruikersbeheer');
-$activeCount = count(array_filter($users, static fn($u) => (int)$u['is_active'] === 1));
-$adminCount = count(array_filter($users, static fn($u) => $u['role'] === 'administrator'));
 $roleName = static fn(string $role): string => $role === 'administrator' ? 'Administrator' : ($role === 'veilingmeester' ? 'Veilingmeester' : 'Assistent');
 ?>
 <style>
@@ -153,8 +182,10 @@ $roleName = static fn(string $role): string => $role === 'administrator' ? 'Admi
 .user-admin .ua-button:hover{background:#650010;color:#fff}
 .user-admin .ua-button.light{background:#fff;color:var(--ua-wine);border-color:var(--ua-border)}
 .user-admin .ua-button.danger{background:#fff;color:#a32031;border-color:#e7bfc5}
-.user-admin .ua-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin:22px 0}
-.user-admin .ua-stat{display:flex;align-items:center;gap:13px;background:#fff;border:1px solid var(--ua-border);border-radius:13px;padding:18px;min-width:0}
+.user-admin .ua-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin:22px 0}
+.user-admin .ua-stat{display:flex;align-items:center;gap:13px;background:#fff;border:1px solid var(--ua-border);border-radius:13px;padding:18px;min-width:0;color:var(--ua-ink);text-decoration:none}
+.user-admin .ua-stat:hover,.user-admin .ua-stat[aria-current]{background:#fcf5f1;border-color:var(--ua-wine)}
+.user-admin .ua-stat:focus-visible,.user-admin .ua-user-link:focus-visible{outline:2px solid var(--ua-wine);outline-offset:2px}
 .user-admin .ua-stat-icon{display:grid;place-items:center;border-radius:11px;background:#f9ebeb;color:var(--ua-wine);width:44px;height:44px;font-size:19px;flex-shrink:0}
 .user-admin .ua-stat:nth-child(2) .ua-stat-icon{background:#e9f5ec;color:#286846}
 .user-admin .ua-stat:nth-child(3) .ua-stat-icon{background:#f4f1ed;color:#73736c}
@@ -165,22 +196,24 @@ $roleName = static fn(string $role): string => $role === 'administrator' ? 'Admi
 .user-admin .ua-panel-head{padding:22px 23px 17px;border-bottom:1px solid var(--ua-border)}
 .user-admin .ua-panel-head h2{margin:0 0 5px;font-size:21px;color:var(--ua-ink)}
 .user-admin .ua-panel-head p{font-size:13px;color:var(--ua-muted);margin:0}
-.user-admin .ua-filter{display:flex;gap:10px;margin-top:17px}
-.user-admin .ua-filter input,.user-admin .ua-filter select{width:100%;min-width:0;border-radius:9px}
-.user-admin .ua-filter select{max-width:165px}
-.user-admin .ua-user-list{display:block}
-.user-admin .ua-user{display:flex;align-items:center;gap:12px;padding:16px 20px;border-bottom:1px solid #f0e9e5;color:inherit;text-decoration:none}
-.user-admin .ua-user[hidden]{display:none}
-.user-admin .ua-user:hover,.user-admin .ua-user.selected{background:#fcf5f1;text-decoration:none}
-.user-admin .ua-user.selected{box-shadow:inset 4px 0 var(--ua-wine)}
+.user-admin .ua-user-list{width:100%;border-collapse:collapse;table-layout:fixed}
+.user-admin .ua-user-list th,.user-admin .ua-user-list td{padding:12px 10px;text-align:left;border-bottom:1px solid #f0e9e5}
+.user-admin .ua-user-list th{font-size:12px;color:var(--ua-muted)}
+.user-admin .ua-user-list th:first-child,.user-admin .ua-user-list td:first-child{width:50%;padding-left:20px}
+.user-admin .ua-user-list th:nth-child(2){width:25%}
+.user-admin .ua-user{position:relative}
+.user-admin .ua-user:hover,.user-admin .ua-user.selected{background:#fcf5f1}
+.user-admin .ua-user.selected td:first-child{box-shadow:inset 4px 0 var(--ua-wine)}
+.user-admin .ua-user-link{display:flex;align-items:center;gap:10px;color:inherit;text-decoration:none}
+.user-admin .ua-user-link::after{content:"";position:absolute;inset:0}
+.user-admin .ua-user-role{font-size:12px;overflow-wrap:anywhere}
 .user-admin .ua-avatar{display:grid;place-items:center;background:#f5e6e1;border-radius:11px;width:43px;height:43px;flex-shrink:0;color:var(--ua-wine);font-weight:850}
 .user-admin .ua-user-info{min-width:0;flex:1}
 .user-admin .ua-user-info strong{display:block;overflow-wrap:anywhere;font-size:13px}
-.user-admin .ua-user-info small{font-size:12px;color:var(--ua-muted)}
+.user-admin .ua-user-info small{display:block;font-size:12px;color:var(--ua-muted);overflow-wrap:anywhere}
 .user-admin .ua-status{display:inline-flex;align-items:center;gap:5px;border-radius:999px;background:#eaf6ee;color:#286846;padding:5px 10px;font-size:11px;font-weight:800;white-space:nowrap}
 .user-admin .ua-status.off{background:#f3ecec;color:#a32031}
 .user-admin .ua-status.admin{background:#f9edf1;color:#850015}
-.user-admin .ua-chev{color:#9c8d87}
 .user-admin .ua-list-note{padding:14px 20px;color:var(--ua-muted);font-size:12px}
 .user-admin .ua-detail-top{display:flex;align-items:center;gap:13px;padding:23px;border-bottom:1px solid var(--ua-border)}
 .user-admin .ua-detail-top h2{font-size:19px;overflow-wrap:anywhere;color:var(--ua-ink);margin:0 0 5px}
@@ -207,34 +240,40 @@ $roleName = static fn(string $role): string => $role === 'administrator' ? 'Admi
 .user-admin dialog h2{margin:0 0 8px}
 .user-admin dialog .ua-form{margin:18px 0}
 .user-admin .ua-placeholder{text-align:center;padding:60px 24px;color:var(--ua-muted)}
-.user-admin .ua-empty{display:none;padding:22px;color:var(--ua-muted);font-size:13px}
+.user-admin .ua-empty{padding:22px;color:var(--ua-muted);font-size:13px}
 @media(max-width:1040px){.user-admin .ua-grid{grid-template-columns:1fr}.user-admin .ua-stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media(max-width:580px){.user-admin .ua-stats{gap:9px}.user-admin .ua-stat{padding:12px;gap:8px}.user-admin .ua-stat-icon{width:35px;height:35px}.user-admin .ua-stat small{white-space:normal}.user-admin .ua-filter,.user-admin .ua-form{grid-template-columns:1fr;display:grid}.user-admin .ua-filter select{max-width:none}.user-admin .ua-wide{grid-column:auto}.user-admin .ua-user{padding:13px}.user-admin .ua-user-info strong{font-size:12px}.user-admin .ua-status{padding:4px 7px}}
+@media(max-width:580px){.user-admin .ua-stats{gap:9px}.user-admin .ua-stat{padding:12px;gap:8px}.user-admin .ua-stat-icon{width:35px;height:35px}.user-admin .ua-stat small{white-space:normal}.user-admin .ua-form{grid-template-columns:1fr}.user-admin .ua-wide{grid-column:auto}.user-admin .ua-user-list th,.user-admin .ua-user-list td{padding:9px 5px}.user-admin .ua-user-list th:first-child,.user-admin .ua-user-list td:first-child{padding-left:10px}.user-admin .ua-user-link .ua-avatar{display:none}.user-admin .ua-user-info strong{font-size:12px}.user-admin .ua-status{padding:4px 6px;white-space:normal}}
 </style>
 <div class="dashboard-modern user-admin">
   <div class="ua-toolbar"><div><p class="ua-eyebrow">Administratie / Toegangsbeheer</p><p class="ua-intro">Beheer toegang, rollen en accountstatus. Elke wijziging vereist je huidige wachtwoord.</p></div><button class="ua-button" type="button" id="ua-open-new">+ Nieuwe gebruiker</button></div>
   <?php if ($error !== ''): ?><div class="alert error" role="alert"><?= e($error) ?></div><?php endif; ?>
-  <div class="ua-stats">
-    <div class="ua-stat"><span class="ua-stat-icon">♙</span><span><b><?= count($users) ?></b><small>Totaal gebruikers</small></span></div>
-    <div class="ua-stat"><span class="ua-stat-icon">✓</span><span><b><?= $activeCount ?></b><small>Actieve accounts</small></span></div>
-    <div class="ua-stat"><span class="ua-stat-icon">◷</span><span><b><?= count($users)-$activeCount ?></b><small>Gedeactiveerd</small></span></div>
-    <div class="ua-stat"><span class="ua-stat-icon">✦</span><span><b><?= $adminCount ?></b><small>Administrators</small></span></div>
-  </div>
+  <nav class="ua-stats" id="ua-filters" aria-label="Gebruikers filteren">
+    <?php foreach ($userFilters as $key => [$label, $icon]): ?>
+      <a class="ua-stat" href="<?= e(url('admin/gebruikers.php', $key === 'all' ? [] : ['filter'=>$key])) ?>#ua-filters"<?= $key === $filter ? ' aria-current="true"' : '' ?>>
+        <span class="ua-stat-icon" aria-hidden="true"><?= e($icon) ?></span>
+        <span><b><?= count($filteredUsers[$key]) ?></b><small><?= e($label) ?></small></span>
+      </a>
+    <?php endforeach; ?>
+  </nav>
   <div class="ua-grid">
     <section class="ua-panel" aria-label="Gebruikersoverzicht">
-      <div class="ua-panel-head"><h2>Alle gebruikers</h2><p>Zoek of filter gebruikers en selecteer een account om te beheren.</p>
-        <div class="ua-filter"><input id="ua-search" type="search" placeholder="Zoek op naam of e-mailadres…" aria-label="Zoek gebruikers"><select id="ua-filter" aria-label="Filter op status"><option value="all">Alle accounts</option><option value="active">Actief</option><option value="off">Gedeactiveerd</option><option value="administrator">Administrators</option></select></div>
-      </div>
-      <div class="ua-user-list" id="ua-list">
-        <?php foreach ($users as $user): $id = (int)$user['id']; $isAdmin = $user['role'] === 'administrator'; $active = (int)$user['is_active'] === 1; ?>
-          <a class="ua-user<?= $selectedId === $id ? ' selected' : '' ?>" data-search="<?= e(mb_strtolower(admin_name_label($user['name']) . ' ' . $user['email'])) ?>" data-status="<?= $isAdmin ? 'administrator' : ($active ? 'active' : 'off') ?>" href="<?= e(url('admin/gebruikers.php', ['id'=>$id])) ?>#ua-selected" <?= $selectedId === $id ? 'aria-current="true"' : '' ?>>
-            <span class="ua-avatar" aria-hidden="true"><?= e(mb_strtoupper(mb_substr(admin_name_label($user['name']),0,2))) ?></span>
-            <span class="ua-user-info"><strong><?= e(admin_name_label($user['name'])) ?></strong><small><?= e($user['email']) ?> · <?= e($roleName($user['role'])) ?><?= $id === $currentId ? ' · Jij' : '' ?></small><small style="display:block">Laatste login: <?= e(invitation_brussels($user['last_login_at'])) ?> (Brussel)</small></span>
-            <span class="ua-status<?= !$active ? ' off' : ($isAdmin ? ' admin' : '') ?>"><?= $isAdmin ? 'Altijd actief' : ($active ? 'Actief' : 'Inactief') ?></span><span class="ua-chev">›</span>
-          </a>
+      <div class="ua-panel-head"><h2>Alle gebruikers</h2></div>
+      <table class="ua-user-list">
+        <thead><tr><th scope="col">Gebruiker</th><th scope="col">Rol</th><th scope="col">Status</th></tr></thead>
+        <tbody>
+        <?php foreach ($filteredUsers[$filter] as $user): $id = (int)$user['id']; $isAdmin = $user['role'] === 'administrator'; $active = (int)$user['is_active'] === 1; ?>
+          <tr class="ua-user<?= $selectedId === $id ? ' selected' : '' ?>">
+            <td><a class="ua-user-link" href="<?= e(url('admin/gebruikers.php', $filterQuery + ['id'=>$id])) ?>#ua-selected"<?= $selectedId === $id ? ' aria-current="true"' : '' ?>>
+              <span class="ua-avatar" aria-hidden="true"><?= e(mb_strtoupper(mb_substr(admin_name_label($user['name']),0,2))) ?></span>
+              <span class="ua-user-info"><strong><?= e(admin_name_label($user['name'])) ?><?= $id === $currentId ? ' · Jij' : '' ?></strong><small><?= e($user['email']) ?></small><small>Laatste login: <?= e(invitation_brussels($user['last_login_at'])) ?> (Brussel)</small></span>
+            </a></td>
+            <td class="ua-user-role"><?= e($roleName($user['role'])) ?></td>
+            <td><span class="ua-status<?= !$active ? ' off' : ($isAdmin ? ' admin' : '') ?>"><?= $isAdmin ? 'Altijd actief' : ($active ? 'Actief' : 'Inactief') ?></span></td>
+          </tr>
         <?php endforeach; ?>
-      </div>
-      <p class="ua-empty" id="ua-empty">Geen gebruikers gevonden.</p>
+        </tbody>
+      </table>
+      <?php if (!$filteredUsers[$filter]): ?><p class="ua-empty">Geen gebruikers gevonden.</p><?php endif; ?>
       <div class="ua-list-note">Administratoraccounts kunnen niet gedeactiveerd worden.</div>
     </section>
     <section class="ua-panel" id="ua-selected" aria-label="Accountgegevens">
@@ -243,8 +282,8 @@ $roleName = static fn(string $role): string => $role === 'administrator' ? 'Admi
       <?php else: $selectedAdmin = $selectedUser['role'] === 'administrator'; $selectedActive = (int)$selectedUser['is_active'] === 1; $accessTab = ($_GET['tab'] ?? '') === 'access'; ?>
         <div class="ua-detail-top"><span class="ua-avatar" aria-hidden="true"><?= e(mb_strtoupper(mb_substr(admin_name_label($selectedUser['name']),0,2))) ?></span><div><h2><?= e(admin_name_label($selectedUser['name'])) ?></h2><small><?= e($selectedUser['email']) ?></small> <span class="ua-status<?= !$selectedActive ? ' off' : ($selectedAdmin ? ' admin' : '') ?>"><?= $selectedAdmin ? 'Altijd actief' : ($selectedActive ? 'Actief' : 'Inactief') ?></span> <small><?= e($roleName($selectedUser['role'])) ?><?= (int)$selectedUser['id'] === $currentId ? ' · Jij' : '' ?></small></div></div>
         <nav class="ua-tabs" aria-label="Accountinstellingen">
-          <a class="<?= !$accessTab ? 'current' : '' ?>" href="<?= e(url('admin/gebruikers.php',['id'=>(int)$selectedUser['id']])) ?>#ua-selected">Gegevens &amp; rol</a>
-          <a class="<?= $accessTab ? 'current' : '' ?>" href="<?= e(url('admin/gebruikers.php',['id'=>(int)$selectedUser['id'],'tab'=>'access'])) ?>#ua-selected">Toegang &amp; beveiliging</a>
+          <a class="<?= !$accessTab ? 'current' : '' ?>" href="<?= e(url('admin/gebruikers.php', $filterQuery + ['id'=>(int)$selectedUser['id']])) ?>#ua-selected">Gegevens &amp; rol</a>
+          <a class="<?= $accessTab ? 'current' : '' ?>" href="<?= e(url('admin/gebruikers.php', $filterQuery + ['id'=>(int)$selectedUser['id'],'tab'=>'access'])) ?>#ua-selected">Toegang &amp; beveiliging</a>
         </nav>
         <div class="ua-detail-body">
         <?php if (!$accessTab): ?>
@@ -257,7 +296,7 @@ $roleName = static fn(string $role): string => $role === 'administrator' ? 'Admi
             <label>Nieuw wachtwoord<input type="password" name="new_password" minlength="12" autocomplete="new-password" placeholder="Leeg = ongewijzigd"></label>
             <div class="ua-wide ua-security"><span>⌑</span><div><strong>Beveiligde wijziging</strong><p>Bevestig de aanpassing met jouw huidige wachtwoord.</p></div></div>
             <label class="ua-wide">Jouw huidige wachtwoord<input type="password" name="current_password" required autocomplete="current-password"></label>
-            <div class="ua-wide ua-actions"><button class="ua-button" type="submit">Wijzigingen opslaan</button><a class="ua-button light" href="<?= e(url('admin/gebruikers.php')) ?>">Annuleren</a></div>
+            <div class="ua-wide ua-actions"><button class="ua-button" type="submit">Wijzigingen opslaan</button><a class="ua-button light" href="<?= e(url('admin/gebruikers.php', $filterQuery)) ?>#ua-filters">Annuleren</a></div>
           </form>
         <?php else: ?>
           <h3>Accounttoegang</h3><p class="ua-hint">Bepaal of deze gebruiker toegang heeft tot de adminomgeving.</p>
@@ -283,9 +322,16 @@ $roleName = static fn(string $role): string => $role === 'administrator' ? 'Admi
   <section class="ua-panel" style="margin-top:20px" aria-label="Uitnodigingen">
     <div class="ua-panel-head"><h2>Uitnodigingen</h2><p><?= $pendingCount ?> openstaand · Europe/Brussels</p></div>
     <div class="ua-detail-body">
+    <?php if ($expiredCount > 0): ?>
+      <form method="post" class="ua-security-form" onsubmit="return confirm('Alle vervallen uitnodigingen definitief verwijderen?')">
+        <?= csrf_field() ?><input type="hidden" name="action" value="delete-expired-invitations">
+        <label>Jouw wachtwoord<input type="password" name="current_password" required autocomplete="current-password"></label>
+        <button class="ua-button danger" type="submit">Vervallen uitnodigingen verwijderen</button>
+      </form>
+    <?php endif; ?>
     <?php if (!$invitations): ?><p class="ua-hint">Nog geen uitnodigingen.</p><?php endif; ?>
     <?php foreach ($invitations as $invitation):
-      $pending = !$invitation['accepted_at'] && !$invitation['revoked_at'] && strtotime($invitation['expires_at'] . ' UTC') > time();
+      $pending = !$invitation['accepted_at'] && !$invitation['revoked_at'] && !$invitation['expired'];
       $status = $invitation['accepted_at'] ? 'Geaccepteerd' : ($invitation['revoked_at'] ? 'Ingetrokken' : ($pending ? 'Openstaand' : 'Verlopen'));
     ?>
       <div class="ua-access-card"><div><strong><?= e($invitation['name']) ?> · <?= e($invitation['email']) ?></strong>
@@ -318,9 +364,6 @@ $roleName = static fn(string $role): string => $role === 'administrator' ? 'Admi
   const modal=root.querySelector('#ua-new-dialog');
   root.querySelector('#ua-open-new').addEventListener('click',()=>modal.showModal());
   root.querySelector('#ua-close-new').addEventListener('click',()=>modal.close());
-  const search=root.querySelector('#ua-search'),filter=root.querySelector('#ua-filter'),rows=[...root.querySelectorAll('.ua-user')],empty=root.querySelector('#ua-empty');
-  function apply(){let count=0;for(const row of rows){const status=row.dataset.status;const f=filter.value;const visible=row.dataset.search.includes(search.value.trim().toLowerCase())&&(f==='all'||(f==='administrator'?status==='administrator':f==='active'?status==='active'||status==='administrator':status==='off'));row.hidden=!visible;if(visible)count++}empty.style.display=count?'none':'block'}
-  search.addEventListener('input',apply);filter.addEventListener('change',apply);
 })();
 </script>
 <?php admin_bottom(); ?>

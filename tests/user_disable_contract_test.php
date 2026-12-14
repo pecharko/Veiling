@@ -42,7 +42,7 @@ foreach ([
   [$users, 'admin_validated_name(', 'Create/update check account name server-side'],
   [$users, 'name="name"', 'Create/update form has name input'],
   [$users, 'SET name=?, email=?, role=?', 'Names persist in administrator updates'],
-  [$users, 'data-search=', 'User list can be searched by name'],
+  [$users, 'e(admin_name_label($user[\'name\']))', 'User list renders the account name safely'],
   [$lot, 'SELECT name FROM admins WHERE id=?', 'Creator is resolved by name rather than email'],
   [$lot, 'admin_name_label((string)$creatorName)', 'Creator missing name is labelled safely'],
   [$snapshot, "const SNAP_TABLES = ['settings','lot_categories'", 'Catalog-only snapshots include categories, not account records'],
