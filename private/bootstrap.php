@@ -285,42 +285,43 @@ function admin_top(string $title): void {
     'verkoper.php' => 'verkopers.php',
     default => $page,
   };
-  $navLink = static function (string $page, string $label, array $params = []) use ($activePage): string {
+  $navLink = static function (string $route, string $label, array $params = []) use ($activePage): string {
+    $page = basename($route);
     $isCurrent = $page === $activePage
       && ($page !== 'catalogus-volgorde.php'
         || (($params['type'] ?? '') === 'kunstenaars') === (($_GET['type'] ?? '') === 'kunstenaars'));
-    return '<a href="' . e(url('admin/' . $page, $params)) . '"'
+    return '<a href="' . e(url($route, $params)) . '"'
       . ($isCurrent ? ' aria-current="page"' : '') . '>' . e($label) . '</a>';
   };
-  $nav = $navLink('index.php', 'Kavels')
-    . $navLink('kunstenaars.php', 'Kunstenaars')
-    . $navLink('verkopers.php', 'Verkopers')
-    . $navLink('veiling-organisatie.php', 'Veiling organisatie');
+  $nav = $navLink('admin/index.php', 'Kavels')
+    . $navLink('admin/kunstenaars.php', 'Kunstenaars')
+    . $navLink('admin/verkopers.php', 'Verkopers')
+    . $navLink('admin/veiling-organisatie.php', 'Veiling organisatie');
   if (can_edit_auction()) {
-    $nav .= $navLink('catalogus-volgorde.php', 'Catalogusvolgorde')
-      . $navLink('catalogus-volgorde.php', 'Kunstenaarsvolgorde', ['type' => 'kunstenaars']);
+    $nav .= $navLink('admin/catalogus-volgorde.php', 'Catalogusvolgorde')
+      . $navLink('admin/catalogus-volgorde.php', 'Kunstenaarsvolgorde', ['type' => 'kunstenaars']);
   }
   if ($isAdministrator) {
-    $nav .= $navLink('instellingen.php', 'Veilinginfo')
-      . $navLink('systeemcheck.php', 'Systeemcheck')
-      . $navLink('backup.php', 'Back-up & herstel')
-      . $navLink('statistieken.php', 'Statistieken config');
+    $nav .= $navLink('admin/instellingen.php', 'Veilinginfo')
+      . $navLink('admin/systeemcheck.php', 'Systeemcheck')
+      . $navLink('admin/backup.php', 'Back-up & herstel')
+      . $navLink('admin/statistieken.php', 'Statistieken config');
   }
-  $nav .= $navLink('statistieken-overzicht.php', 'Statistieken');
+  $nav .= $navLink('admin/statistieken-overzicht.php', 'Statistieken');
   if ($isAdministrator) {
-    $nav .= $navLink('gebruikers.php', 'Gebruikersbeheer');
+    $nav .= $navLink('admin/gebruikers.php', 'Gebruikersbeheer');
   }
   $roleLabels = ['administrator' => 'Administrator', 'assistant' => 'Assistent', 'veilingmeester' => 'Veilingmeester'];
   $activeRoleLabel = e($roleLabels[$activeRole] ?? $activeRole);
   $roleIndicator = '<span class="admin-active-role" aria-label="Actieve rol: ' . $activeRoleLabel . '">Rol: ' . $activeRoleLabel . '</span>';
   $reportIssue = '<a class="admin-report-issue" href="https://github.com/pecharko/Veiling/issues/new/choose" target="_blank" rel="noopener noreferrer" aria-label="Probleem of verbetering melden op GitHub (opent in nieuw tabblad)">⚠ Probleem melden</a>';
-  $roleSwitchNav = $canSwitchRole ? $navLink('rol-wissel.php', 'Rol wisselen (' . $activeRole . ')') : '';
+  $roleSwitchNav = $canSwitchRole ? $navLink('admin/rol-wissel.php', 'Rol wisselen (' . $activeRole . ')') : '';
   // OVH OWA authenticates separately; this is only an outbound menu shortcut.
   // Use the effective session role so temporary Assistant view hides the link.
   $outlookNav = in_array($activeRole, ['administrator', 'veilingmeester'], true)
     ? '<a href="https://webmail.mail.ovh.ca/" target="_blank" rel="noopener noreferrer" aria-label="Mail openen via OVH (nieuw tabblad)" data-mail-unread-url="' . e(url('admin/mail-ongelezen.php')) . '">Mail ↗<span class="admin-mail-badge" aria-hidden="true" hidden></span></a>'
     : '';
-  echo '<!doctype html><html lang="nl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>' . e($title) . ' · Beheer veiling</title><link rel="icon" type="image/png" sizes="48x48" href="' . e(url('favicon.png', ['v' => 19])) . '"><link rel="stylesheet" href="' . e(url('admin/admin.css', ['v' => 1])) . '"></head><body><header class="admin-header"><div class="admin-brand-row"><a href="' . $home . '" class="admin-logo">Website Beheer</a>' . $roleIndicator . $reportIssue . '</div><nav>' . $nav . $publicPreview . $outlookNav . $navLink('rollen.php', 'Rollen & rechten') . $roleSwitchNav . '<form class="admin-logout-form" method="post" action="' . $logout . '">' . csrf_field() . '<button class="admin-logout-button" type="submit">Uitloggen</button></form></nav></header><main class="admin-main"><div class="page-heading"><p class="eyebrow">VEILINGCATALOGUS · BEHEEROMGEVING</p><h1>' . e($title) . '</h1></div>';
+  echo '<!doctype html><html lang="nl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>' . e($title) . ' · Beheer veiling</title><link rel="icon" type="image/png" sizes="48x48" href="' . e(url('favicon.png', ['v' => 19])) . '"><link rel="stylesheet" href="' . e(url('admin/admin.css', ['v' => 1])) . '"></head><body><header class="admin-header"><div class="admin-brand-row"><a href="' . $home . '" class="admin-logo">Website Beheer</a>' . $roleIndicator . $reportIssue . '</div><nav>' . $nav . $publicPreview . $outlookNav . $navLink('admin/rollen.php', 'Rollen & rechten') . $roleSwitchNav . '<form class="admin-logout-form" method="post" action="' . $logout . '">' . csrf_field() . '<button class="admin-logout-button" type="submit">Uitloggen</button></form></nav></header><main class="admin-main"><div class="page-heading"><p class="eyebrow">VEILINGCATALOGUS · BEHEEROMGEVING</p><h1>' . e($title) . '</h1></div>';
   if ($flash) echo '<div class="alert ' . e($flash['type']) . '" role="status">' . e($flash['message']) . '</div>';
 }
 function admin_bottom(bool $showFooter=true): void {
