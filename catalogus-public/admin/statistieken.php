@@ -32,7 +32,7 @@ if (is_post()) {
             try {
                 catalog_set_popularity_days(db(), (int)$days);
                 flash('Periode voor populaire kavels opgeslagen.');
-                redirect('admin/statistieken.php');
+                redirect('admin/statistieken.php#popular-lots-title');
             } catch (PDOException $error) {
                 $popularPeriodError = 'De periode kon niet worden opgeslagen. Probeer later opnieuw.';
             }
@@ -519,33 +519,35 @@ admin_top('Bezoekersstatistieken');
     <?php endforeach; ?>
     <section class="dashboard-panel" aria-labelledby="popular-lots-title">
       <h2 id="popular-lots-title">Populaire kavels</h2>
-      <?php if ($popularPeriodError !== ''): ?><div class="alert error" role="alert"><?=e($popularPeriodError)?></div><?php endif; ?>
-      <form class="popular-period" method="post" action="<?=e(url('admin/statistieken.php'))?>" aria-label="Periode populaire kavels">
+      <p id="popular-lots-feedback" role="status"<?= $popularPeriodError === '' ? ' hidden' : ' class="alert error"' ?>><?=e($popularPeriodError)?></p>
+      <form class="popular-period" method="post" action="<?=e(url('admin/statistieken.php#popular-lots-title'))?>" aria-label="Periode populaire kavels">
         <?=csrf_field()?>
         <input type="hidden" name="action" value="set_popularity_period">
         <?php foreach ([7, 14] as $days): ?>
           <button type="submit" name="days" value="<?= $days ?>" aria-pressed="<?= $days === $popularDays ? 'true' : 'false' ?>">Laatste <?= $days ?> dagen</button>
         <?php endforeach; ?>
       </form>
-      <p>Deze kavels krijgen het label <strong>Populair</strong> op de website. De rangschikking telt kavelweergaven over <?= $popularDays ?> UTC-dagen, inclusief vandaag.</p>
-      <?php foreach ($popularGroups as $group => $popularLots): ?>
-        <?php if ($popularSplitActive): ?><h3><?=e($group === 'veiling' ? 'Veiling — top 5' : 'Marktplaats — top 5')?></h3><?php endif; ?>
-        <div class="dashboard-table-scroll"><table class="dashboard-table">
-          <thead><tr><th>Positie</th><th>Kavelnr.</th><th>Kavel</th><th>Weergaven</th><th>Label</th></tr></thead>
-          <tbody>
-          <?php foreach ($popularLots as $rank => $popularLot): ?>
-            <tr>
-              <td><?= (int)$rank + 1 ?></td>
-              <td><?=e((string)$popularLot['lot_number'])?></td>
-              <td><a href="<?=e(url('kavel.php', ['nr'=>(int)$popularLot['lot_number']]))?>" target="_blank" rel="noopener noreferrer"><?=e((string)$popularLot['title'])?></a></td>
-              <td><?=e((string)$popularLot['total_views'])?></td>
-              <td><strong>Populair</strong></td>
-            </tr>
-          <?php endforeach; ?>
-          <?php if (!$popularLots): ?><tr><td colspan="5">Nog geen bekeken kavels in deze groep voor de gekozen periode.</td></tr><?php endif; ?>
-          </tbody>
-        </table></div>
-      <?php endforeach; ?>
+      <div id="popular-lots-results">
+        <p>Deze kavels krijgen het label <strong>Populair</strong> op de website. De rangschikking telt kavelweergaven over <?= $popularDays ?> UTC-dagen, inclusief vandaag.</p>
+        <?php foreach ($popularGroups as $group => $popularLots): ?>
+          <?php if ($popularSplitActive): ?><h3><?=e($group === 'veiling' ? 'Veiling — top 5' : 'Marktplaats — top 5')?></h3><?php endif; ?>
+          <div class="dashboard-table-scroll"><table class="dashboard-table">
+            <thead><tr><th>Positie</th><th>Kavelnr.</th><th>Kavel</th><th>Weergaven</th><th>Label</th></tr></thead>
+            <tbody>
+            <?php foreach ($popularLots as $rank => $popularLot): ?>
+              <tr>
+                <td><?= (int)$rank + 1 ?></td>
+                <td><?=e((string)$popularLot['lot_number'])?></td>
+                <td><a href="<?=e(url('kavel.php', ['nr'=>(int)$popularLot['lot_number']]))?>" target="_blank" rel="noopener noreferrer"><?=e((string)$popularLot['title'])?></a></td>
+                <td><?=e((string)$popularLot['total_views'])?></td>
+                <td><strong>Populair</strong></td>
+              </tr>
+            <?php endforeach; ?>
+            <?php if (!$popularLots): ?><tr><td colspan="5">Nog geen bekeken kavels in deze groep voor de gekozen periode.</td></tr><?php endif; ?>
+            </tbody>
+          </table></div>
+        <?php endforeach; ?>
+      </div>
     </section>
     <section class="dashboard-panel"><h2>Top 10 meest bekeken kavels</h2>
       <p>Deze week en de vorige vier weken (UTC).</p>
@@ -677,4 +679,46 @@ admin_top('Bezoekersstatistieken');
     <?php endif; ?>
   </section>
 </div>
+<script>
+  (() => {
+    const form = document.querySelector('.popular-period');
+    if (!form) return;
+    const results = document.getElementById('popular-lots-results');
+    const feedback = document.getElementById('popular-lots-feedback');
+
+    form.addEventListener('submit', async (event) => {
+      if (!event.submitter) return;
+      event.preventDefault();
+      if (form.getAttribute('aria-busy') === 'true') return;
+      form.setAttribute('aria-busy', 'true');
+      feedback.hidden = true;
+
+      try {
+        const response = await fetch(form.action, {
+          method: 'POST',
+          body: new URLSearchParams(new FormData(form, event.submitter))
+        });
+        if (!response.ok) throw new Error('Popularity response was unavailable');
+
+        const page = new DOMParser().parseFromString(await response.text(), 'text/html');
+        const errorMessage = page.getElementById('popular-lots-feedback')?.textContent.trim();
+        const selected = page.querySelector('.popular-period button[aria-pressed="true"]');
+        const updatedResults = page.getElementById('popular-lots-results');
+        if (errorMessage || !selected || !updatedResults) {
+          throw new Error(errorMessage || 'De periode kon niet worden bevestigd.');
+        }
+
+        for (const button of form.querySelectorAll('button[name="days"]')) {
+          button.setAttribute('aria-pressed', String(button.value === selected.value));
+        }
+        results.replaceChildren(...updatedResults.childNodes);
+      } catch {
+        feedback.textContent = 'De wijziging kon niet worden bevestigd. Vernieuw de pagina om de opgeslagen periode te zien.';
+        feedback.hidden = false;
+      } finally {
+        form.removeAttribute('aria-busy');
+      }
+    });
+  })();
+</script>
 <?php admin_bottom(); ?>
