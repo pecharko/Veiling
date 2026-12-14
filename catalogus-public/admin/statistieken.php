@@ -255,6 +255,7 @@ for ($day = $todayUtc; $day >= $dailyStart; $day = $day->modify('-1 day')) {
 $weeklyChart = [];
 $top = [];
 $popularGroups = [];
+$lotCovers = [];
 $popularDays = 7;
 $popularSplitActive = (int)(settings()['catalog_split_active'] ?? 0) === 1;
 $available = true;
@@ -276,8 +277,7 @@ try {
       ) recent_days");
     $recent->execute([$reportStart, $reportStart, $reportStart]);
     $summary = $recent->fetch();
-    $topLots = $pdo->prepare("SELECT l.lot_number, l.title, SUM(v.views) views,
-        (SELECT li.path FROM lot_images li WHERE li.lot_id=l.id ORDER BY li.sort_order, li.id LIMIT 1) AS cover
+    $topLots = $pdo->prepare("SELECT l.id AS lot_id, l.lot_number, l.title, SUM(v.views) views
       FROM (
         SELECT lot_id, views FROM visitor_stats_week_lot_totals WHERE week_start >= ?
         UNION ALL
@@ -290,6 +290,16 @@ try {
     $top = $topLots->fetchAll();
     $popularDays = catalog_popularity_days($pdo);
     $popularGroups = catalog_popular_lots($pdo, $popularSplitActive, $popularDays);
+    $rankedLots = array_merge($top, ...array_values($popularGroups));
+    $lotIds = array_values(array_unique(array_column($rankedLots, 'lot_id')));
+    if ($lotIds) {
+        $placeholders = implode(',', array_fill(0, count($lotIds), '?'));
+        $covers = $pdo->prepare("SELECT l.id,
+            (SELECT li.path FROM lot_images li WHERE li.lot_id=l.id ORDER BY li.sort_order, li.id LIMIT 1)
+            FROM lots l WHERE l.id IN ($placeholders)");
+        $covers->execute($lotIds);
+        $lotCovers = $covers->fetchAll(PDO::FETCH_KEY_PAIR);
+    }
     // A single statement reads all tiers consistently while the cron compacts days.
     $periods = $pdo->query("SELECT week_start period_start, 1 weekly, visitor_days visitors, views, lot_views
         FROM visitor_stats_week_totals
@@ -363,6 +373,14 @@ $visitorCharts = [
     'daily' => ['Bezoekers per dag — laatste 7 dagen', 'Inclusief vandaag (UTC).', $dailyChart],
     'weekly' => ['Bezoekers per week', 'Maandag tot en met zondag (UTC). De huidige week verschijnt zodra die is afgelopen. Bezoekersdagen zijn de optelsom van de dagelijkse unieke bezoekers.', $weeklyChart],
 ];
+
+$renderCover = static function (?string $cover): void {
+    if ($cover !== null && $cover !== ''): ?>
+      <img class="dashboard-cover" src="<?=e(url(catalog_overview_photo_path($cover, dirname(__DIR__))))?>" alt="" loading="lazy" width="52" height="52">
+    <?php else: ?>
+      <span class="dashboard-cover-empty" role="img" aria-label="Geen foto">▧</span>
+    <?php endif;
+};
 
 admin_top('Bezoekersstatistieken');
 ?>
@@ -586,18 +604,19 @@ admin_top('Bezoekersstatistieken');
         <?php foreach ($popularGroups as $group => $popularLots): ?>
           <?php if ($popularSplitActive): ?><h3><?=e($group === 'veiling' ? 'Veiling — top 5' : 'Marktplaats — top 5')?></h3><?php endif; ?>
           <div class="dashboard-table-scroll"><table class="dashboard-table">
-            <thead><tr><th>Positie</th><th>Kavelnr.</th><th>Kavel</th><th>Weergaven</th><th>Label</th></tr></thead>
+            <thead><tr><th>Positie</th><th>Kavelnr.</th><th>Foto</th><th>Kavel</th><th>Weergaven</th><th>Label</th></tr></thead>
             <tbody>
             <?php foreach ($popularLots as $rank => $popularLot): ?>
               <tr>
                 <td><?= (int)$rank + 1 ?></td>
                 <td><?=e((string)$popularLot['lot_number'])?></td>
+                <td class="dashboard-cover-cell"><?php $renderCover($lotCovers[$popularLot['lot_id']] ?? null); ?></td>
                 <td><a href="<?=e(url('kavel.php', ['nr'=>(int)$popularLot['lot_number']]))?>" target="_blank" rel="noopener noreferrer"><?=e((string)$popularLot['title'])?></a></td>
                 <td><?=e((string)$popularLot['total_views'])?></td>
                 <td><strong>Populair</strong></td>
               </tr>
             <?php endforeach; ?>
-            <?php if (!$popularLots): ?><tr><td colspan="5">Nog geen bekeken kavels in deze groep voor de gekozen periode.</td></tr><?php endif; ?>
+            <?php if (!$popularLots): ?><tr><td colspan="6">Nog geen bekeken kavels in deze groep voor de gekozen periode.</td></tr><?php endif; ?>
             </tbody>
           </table></div>
         <?php endforeach; ?>
@@ -609,13 +628,7 @@ admin_top('Bezoekersstatistieken');
       <?php foreach ($top as $lot): ?>
         <tr>
           <td><?=e((string)$lot['lot_number'])?></td>
-          <td class="dashboard-cover-cell">
-            <?php if (!empty($lot['cover'])): ?>
-              <img class="dashboard-cover" src="<?=e(url(catalog_overview_photo_path($lot['cover'], dirname(__DIR__))))?>" alt="" loading="lazy" width="52" height="52">
-            <?php else: ?>
-              <span class="dashboard-cover-empty" role="img" aria-label="Geen foto">▧</span>
-            <?php endif; ?>
-          </td>
+          <td class="dashboard-cover-cell"><?php $renderCover($lotCovers[$lot['lot_id']] ?? null); ?></td>
           <td><?=e($lot['title'])?></td>
           <td><?=e((string)$lot['views'])?></td>
         </tr>
