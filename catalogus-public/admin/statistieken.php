@@ -1,6 +1,7 @@
 <?php
 declare(strict_types=1);
 require dirname(__DIR__, 2) . '/private/bootstrap.php';
+require_auth();
 require_administrator();
 require_no_index();
 require_once dirname(__DIR__, 2) . '/private/analytics_control.php';
