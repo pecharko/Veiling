@@ -93,15 +93,31 @@ try {
     $previousSunday = $statsMonday->modify('-1 day')->format('Y-m-d');
     $pdo->prepare('INSERT INTO visitor_stats_week_totals VALUES (?,1,5,50,0)')->execute([$previousMonday]);
     $pdo->prepare('INSERT INTO visitor_stats_day_totals VALUES (?,3,27,0)')->execute([$previousSunday]);
+    $pdo->prepare("INSERT INTO lot_images (lot_id,path,sort_order)
+        SELECT id,'assets/voorbeeld-elise-van-acker-werk-01.webp',2 FROM lots WHERE lot_number=990101")->execute();
+    $pdo->prepare("INSERT INTO lot_images (lot_id,path,sort_order)
+        SELECT id,'assets/voorbeeld-elise-van-acker-werk-02.webp',1 FROM lots WHERE lot_number=990101")->execute();
+    $pdo->prepare('INSERT INTO visitor_stats_week_lot_totals (week_start,lot_id,visitor_days,views)
+        SELECT ?,id,1,7 FROM lots WHERE lot_number IN (990101,990102)')->execute([$previousMonday]);
     try {
         [$statsStatus, $stats] = preview_request('/admin/statistieken.php');
         preg_match('~aria-labelledby="visitor-chart-daily">(.*?)</section>~s', $stats, $dayGraph);
         preg_match('~aria-labelledby="visitor-chart-weekly">(.*?)</section>~s', $stats, $weekGraph);
-        preview_check($statsStatus === 200 && substr_count($dayGraph[1] ?? '', '<time ') === 7
+        preg_match_all('~<time datetime="([^"]+)">~', $dayGraph[1] ?? '', $dates);
+        $orderedDates = $dates[1];
+        sort($orderedDates);
+        preview_check($statsStatus === 200 && count($dates[1]) === 7 && $dates[1] === $orderedDates
+            && substr_count($dayGraph[1] ?? '', '<polyline ') === 2
+            && substr_count($weekGraph[1] ?? '', '<polyline ') === 2
             && str_contains($weekGraph[1] ?? '', '<time datetime="'.$previousMonday.'">')
             && !str_contains($weekGraph[1] ?? '', '<time datetime="'.$statsMonday->format('Y-m-d').'">')
-            && str_contains($weekGraph[1] ?? '', 'aria-label="Paginaweergaven: 77"'),
-            'Statistics show seven UTC dates and combine stored and recent days in the completed week');
+            && str_contains($weekGraph[1] ?? '', '<td>8</td><td>77</td>'),
+            'Chronological line charts show seven UTC dates and combine both sources for completed weeks');
+        preg_match('~Top 10 meest bekeken kavels</h2>(.*?)</section>~s', $stats, $topTable);
+        preview_check(str_contains($topTable[1] ?? '', 'src="/assets/voorbeeld-elise-van-acker-werk-02.webp"')
+            && !str_contains($topTable[1] ?? '', 'voorbeeld-elise-van-acker-werk-01.webp')
+            && str_contains($topTable[1] ?? '', 'aria-label="Geen foto"'),
+            'Top ten uses the first sorted lot photo and shows a placeholder for a lot without photos');
         $periodAction = ['action'=>'set_popularity_period', 'days'=>'14'];
         [$denied] = preview_request('/admin/statistieken.php', ['csrf'=>'invalid']+$periodAction);
         [$stored] = preview_request('/admin/statistieken.php', ['csrf'=>preview_csrf($stats)]+$periodAction);
@@ -113,6 +129,8 @@ try {
     } finally {
         $pdo->exec('UPDATE visitor_stats_popularity_state SET days=7 WHERE id=1');
         $pdo->prepare('DELETE FROM visitor_stats_week_totals WHERE week_start=?')->execute([$previousMonday]);
+        $pdo->prepare('DELETE FROM visitor_stats_week_lot_totals WHERE week_start=? AND lot_id IN
+            (SELECT id FROM lots WHERE lot_number IN (990101,990102))')->execute([$previousMonday]);
         $pdo->prepare('DELETE FROM visitor_stats_day_totals WHERE visit_date=?')->execute([$previousSunday]);
     }
     [$status,$body] = preview_request('/index.php?admin_preview_action=start');

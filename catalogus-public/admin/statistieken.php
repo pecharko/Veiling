@@ -10,6 +10,7 @@ require_once dirname(__DIR__, 2) . '/private/visitor_stats_cron_log.php';
 require_once dirname(__DIR__, 2) . '/private/visitor_stats_weekly.php';
 require_once dirname(__DIR__, 2) . '/private/catalog_mutex.php';
 require_once dirname(__DIR__, 2) . '/private/catalog_popular_lots.php';
+require_once dirname(__DIR__, 2) . '/private/photo_overview.php';
 
 // All deletion requires a current authenticated session, a valid CSRF token,
 // a server-generated preview token and explicit confirmation in a second POST.
@@ -268,7 +269,8 @@ try {
       ) recent_days");
     $recent->execute([$reportStart, $reportStart, $reportStart]);
     $summary = $recent->fetch();
-    $topLots = $pdo->prepare("SELECT l.lot_number, l.title, SUM(v.views) views
+    $topLots = $pdo->prepare("SELECT l.lot_number, l.title, SUM(v.views) views,
+        (SELECT li.path FROM lot_images li WHERE li.lot_id=l.id ORDER BY li.sort_order, li.id LIMIT 1) AS cover
       FROM (
         SELECT lot_id, views FROM visitor_stats_week_lot_totals WHERE week_start >= ?
         UNION ALL
@@ -363,17 +365,21 @@ admin_top('Bezoekersstatistieken');
   .popular-period{display:flex;gap:.5rem;flex-wrap:wrap;margin:0 0 1rem}
   .popular-period button{padding:.45rem .8rem;border:1px solid #e8dfd8;border-radius:6px}
   .popular-period button[aria-pressed="true"]{background:#820017;color:#fff;border-color:#820017}
-  .visitor-chart{margin:0;padding:0;list-style:none}
-  .visitor-chart-row{display:grid;grid-template-columns:minmax(10rem, 14rem) minmax(0, 1fr);align-items:center;gap:.45rem 1rem;padding:.65rem 0;border-top:1px solid #e8dfd8}
-  .visitor-chart-pair{display:grid;gap:.25rem}
-  .visitor-chart-measure{display:grid;grid-template-columns:minmax(0, 1fr) 5ch;align-items:center;gap:.5rem;font-variant-numeric:tabular-nums}
-  .visitor-chart-track{background:#f1ebe6;border-radius:4px;overflow:hidden}
-  .visitor-chart-bar{display:block;height:.65rem;border-radius:4px}
-  .visitor-chart-visitors{background:#276356}
-  .visitor-chart-views{background:#98243d}
+  .visitor-chart{display:block;width:100%;height:auto}
+  .visitor-chart-grid{stroke:#d9cec6;stroke-width:1;vector-effect:non-scaling-stroke}
+  .visitor-chart-label{fill:#4c5853;font:16px system-ui,sans-serif}
+  .visitor-chart-visitors{color:#276356}
+  .visitor-chart-views .visitor-chart-point{fill:none}
+  .visitor-chart-views{color:#98243d}
+  .visitor-chart-line{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;vector-effect:non-scaling-stroke}
+  .visitor-chart-views .visitor-chart-line{stroke-dasharray:6 4}
+  .visitor-chart-point{fill:#fff;stroke:currentColor;stroke-width:2;vector-effect:non-scaling-stroke}
   .visitor-chart-legend{display:flex;flex-wrap:wrap;gap:.4rem 1.25rem}
-  .visitor-chart-key{display:inline-block;width:.8rem;height:.8rem;border-radius:3px;margin-right:.35rem}
-  @media(max-width:600px){.visitor-chart-row{grid-template-columns:1fr}}
+  .visitor-chart-key{display:inline-block;width:1.4rem;margin-right:.35rem;vertical-align:middle;border-top:3px solid currentColor}
+  .visitor-chart-key.visitor-chart-views{border-top-style:dashed}
+  .visitor-chart-values{margin-top:.7rem}
+  .visitor-chart-values summary{cursor:pointer}
+  @media(max-width:600px){.visitor-chart-label{font-size:20px}}
 </style>
 <div class="dashboard-modern">
   <section class="dashboard-panel" aria-labelledby="analytics-switch-title">
@@ -441,30 +447,71 @@ admin_top('Bezoekersstatistieken');
           <?php
             $visitorLabel = $chart === 'daily' ? 'Unieke bezoekers' : 'Bezoekersdagen';
             $series = ['visitors' => $visitorLabel, 'views' => 'Paginaweergaven'];
+            $rows = array_reverse($rows, true);
             $maximum = max(1, max(array_column($rows, 'visitors')), max(array_column($rows, 'views')));
+            $tickStep = (int)ceil($maximum / 4);
+            $xLabels = [];
+            $points = ['visitors' => [], 'views' => []];
+            $lastIndex = count($rows) - 1;
+            $tickIntervals = min($lastIndex, $chart === 'daily' ? 6 : 3);
+            $labelIndices = [0];
+            for ($tick = 1; $tick <= $tickIntervals; ++$tick) {
+                $labelIndices[] = (int)round($tick * $lastIndex / $tickIntervals);
+            }
+            $index = 0;
+            foreach ($rows as $start => $values) {
+                $x = $lastIndex === 0 ? 352 : (int)round(64 + 576 * $index / $lastIndex);
+                if (in_array($index, $labelIndices, true)) {
+                    $date = new DateTimeImmutable($start, $todayUtc->getTimezone());
+                    $xLabels[$x] = $date->format($chart === 'daily' ? 'd/m' : 'd/m/y');
+                }
+                foreach ($series as $metric => $label) {
+                    $y = (int)round(214 - 192 * $values[$metric] / (4 * $tickStep));
+                    $points[$metric][] = [$x, $y, $values['label'] . ' · ' . $label . ': ' . $values[$metric]];
+                }
+                ++$index;
+            }
           ?>
           <p class="visitor-chart-legend">
             <?php foreach ($series as $metric => $label): ?>
               <span><span class="visitor-chart-key visitor-chart-<?=e($metric)?>" aria-hidden="true"></span><?=e($label)?></span>
             <?php endforeach; ?>
           </p>
-          <ol class="visitor-chart" role="list">
-            <?php foreach ($rows as $start => $values): ?>
-              <li class="visitor-chart-row">
-                <time datetime="<?=e($start)?>"><?=e($values['label'])?></time>
-                <div class="visitor-chart-pair">
-                  <?php foreach ($series as $metric => $label): ?>
-                    <div class="visitor-chart-measure" role="img" aria-label="<?=e($label . ': ' . $values[$metric])?>">
-                      <span class="visitor-chart-track" aria-hidden="true">
-                        <span class="visitor-chart-bar visitor-chart-<?=e($metric)?>" style="width:<?= (int)round(100 * $values[$metric] / $maximum) ?>%"></span>
-                      </span>
-                      <span aria-hidden="true"><?= (int)$values[$metric] ?></span>
-                    </div>
-                  <?php endforeach; ?>
-                </div>
-              </li>
+          <svg class="visitor-chart" viewBox="0 0 684 256" role="img" aria-labelledby="visitor-chart-<?=e($chart)?> visitor-chart-description-<?=e($chart)?>">
+            <desc id="visitor-chart-description-<?=e($chart)?>">Lijngrafiek van oud naar nieuw. De exacte waarden staan onder de grafiek.</desc>
+            <?php for ($tick = 0; $tick <= 4; ++$tick): $y = 214 - 48 * $tick; ?>
+              <line class="visitor-chart-grid" x1="64" x2="640" y1="<?= $y ?>" y2="<?= $y ?>"/>
+              <text class="visitor-chart-label" x="55" y="<?= $y ?>" dy=".35em" text-anchor="end"><?= $tick * $tickStep ?></text>
+            <?php endfor; ?>
+            <?php foreach ($xLabels as $x => $label): ?>
+              <text class="visitor-chart-label" x="<?= $x ?>" y="242" text-anchor="middle"><?=e($label)?></text>
             <?php endforeach; ?>
-          </ol>
+            <?php foreach ($points as $metric => $seriesPoints): ?>
+              <g class="visitor-chart-<?=e($metric)?>">
+                <polyline class="visitor-chart-line" points="<?=e(implode(' ', array_map(
+                    static fn(array $point): string => $point[0] . ',' . $point[1], $seriesPoints
+                )))?>"/>
+                <?php foreach ($seriesPoints as [$x, $y, $pointLabel]): ?>
+                  <circle class="visitor-chart-point" cx="<?= $x ?>" cy="<?= $y ?>" r="<?= $metric === 'visitors' ? 3 : 5 ?>">
+                    <title><?=e($pointLabel)?></title>
+                  </circle>
+                <?php endforeach; ?>
+              </g>
+            <?php endforeach; ?>
+          </svg>
+          <details class="visitor-chart-values">
+            <summary>Exacte waarden</summary>
+            <div class="dashboard-table-scroll"><table class="dashboard-table">
+              <thead><tr><th scope="col"><?= $chart === 'daily' ? 'Dag' : 'Week' ?></th>
+              <th scope="col"><?=e($visitorLabel)?></th><th scope="col">Paginaweergaven</th></tr></thead>
+              <tbody>
+              <?php foreach ($rows as $start => $values): ?>
+                <tr><th scope="row"><time datetime="<?=e($start)?>"><?=e($values['label'])?></time></th>
+                  <td><?= (int)$values['visitors'] ?></td><td><?= (int)$values['views'] ?></td></tr>
+              <?php endforeach; ?>
+              </tbody>
+            </table></div>
+          </details>
         <?php else: ?>
           <p>Nog geen gegevens voor een afgeronde week.</p>
         <?php endif; ?>
@@ -502,9 +549,22 @@ admin_top('Bezoekersstatistieken');
     </section>
     <section class="dashboard-panel"><h2>Top 10 meest bekeken kavels</h2>
       <p>Deze week en de vorige vier weken (UTC).</p>
-      <div class="dashboard-table-scroll"><table class="dashboard-table"><thead><tr><th>Nr.</th><th>Titel</th><th>Weergaven</th></tr></thead><tbody>
-      <?php foreach ($top as $lot): ?><tr><td><?=e((string)$lot['lot_number'])?></td><td><?=e($lot['title'])?></td><td><?=e((string)$lot['views'])?></td></tr><?php endforeach; ?>
-      <?php if (!$top): ?><tr><td colspan="3">Nog geen kavelweergaven.</td></tr><?php endif; ?>
+      <div class="dashboard-table-scroll"><table class="dashboard-table"><thead><tr><th>Nr.</th><th>Foto</th><th>Titel</th><th>Weergaven</th></tr></thead><tbody>
+      <?php foreach ($top as $lot): ?>
+        <tr>
+          <td><?=e((string)$lot['lot_number'])?></td>
+          <td class="dashboard-cover-cell">
+            <?php if (!empty($lot['cover'])): ?>
+              <img class="dashboard-cover" src="<?=e(url(catalog_overview_photo_path($lot['cover'], dirname(__DIR__))))?>" alt="" loading="lazy" width="52" height="52">
+            <?php else: ?>
+              <span class="dashboard-cover-empty" role="img" aria-label="Geen foto">▧</span>
+            <?php endif; ?>
+          </td>
+          <td><?=e($lot['title'])?></td>
+          <td><?=e((string)$lot['views'])?></td>
+        </tr>
+      <?php endforeach; ?>
+      <?php if (!$top): ?><tr><td colspan="4">Nog geen kavelweergaven.</td></tr><?php endif; ?>
       </tbody></table></div>
     </section>
   <?php endif; ?>
