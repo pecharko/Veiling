@@ -8,7 +8,6 @@ require_once dirname(__DIR__, 2) . '/private/analytics_control.php';
 require_once dirname(__DIR__, 2) . '/private/admin_names.php';
 require_once dirname(__DIR__, 2) . '/private/visitor_stats_archive_one_day_experimental.php';
 require_once dirname(__DIR__, 2) . '/private/visitor_stats_cron_log.php';
-require_once dirname(__DIR__, 2) . '/private/visitor_stats_weekly.php';
 require_once dirname(__DIR__, 2) . '/private/catalog_mutex.php';
 require_once dirname(__DIR__, 2) . '/private/catalog_popular_lots.php';
 
@@ -238,38 +237,15 @@ if (is_post()) {
     }
 }
 
-$summary = ['visitors' => 0, 'views' => 0, 'lot_views' => 0];
-$reportStart = visitor_stats_today_utc()->modify('monday this week')->modify('-4 weeks')->format('Y-m-d');
 $popularDays = 7;
 $available = true;
-$campaign = ['visitors' => 0, 'views' => 0, 'lot_views' => 0];
 try {
     $pdo = db();
-    // Archived days are stored in totals; live days remain in visitor_stats_daily.
-    // These date sets are disjoint because the archive transaction inserts totals
-    // and removes the matching raw rows atomically.
-    $recent = $pdo->prepare("SELECT COALESCE(SUM(visitors),0) visitors,
-      COALESCE(SUM(views),0) views, COALESCE(SUM(lot_views),0) lot_views FROM (
-        SELECT visitor_days visitors, views, lot_views FROM visitor_stats_week_totals WHERE week_start >= ?
-        UNION ALL
-        SELECT visitor_days visitors, views, lot_views FROM visitor_stats_day_totals WHERE visit_date >= ?
-        UNION ALL
-        SELECT COUNT(DISTINCT visitor_id) visitors, SUM(views) views,
-          SUM(CASE WHEN page_kind='lot' THEN views ELSE 0 END) lot_views
-        FROM visitor_stats_daily WHERE visit_date >= ? GROUP BY visit_date
-      ) recent_days");
-    $recent->execute([$reportStart, $reportStart, $reportStart]);
-    $summary = $recent->fetch();
+    // Check the tables used by the archive and deletion forms without reading any statistics.
+    $pdo->query('SELECT 1 FROM visitor_stats_daily
+        CROSS JOIN visitor_stats_day_totals CROSS JOIN visitor_stats_week_totals
+        CROSS JOIN visitor_stats_lot_totals CROSS JOIN visitor_stats_week_lot_totals WHERE 1=0')->closeCursor();
     $popularDays = catalog_popularity_days($pdo);
-    $campaign = $pdo->query("SELECT COALESCE(SUM(visitors),0) visitors,
-      COALESCE(SUM(views),0) views, COALESCE(SUM(lot_views),0) lot_views FROM (
-        SELECT visitor_days visitors, views, lot_views FROM visitor_stats_week_totals
-        UNION ALL
-        SELECT visitor_days visitors, views, lot_views FROM visitor_stats_day_totals
-        UNION ALL
-        SELECT COUNT(DISTINCT visitor_id), SUM(views), SUM(CASE WHEN page_kind='lot' THEN views ELSE 0 END)
-        FROM visitor_stats_daily GROUP BY visit_date
-      ) campaign_days")->fetch();
 } catch (PDOException $exception) {
     $available = false;
 }
@@ -354,19 +330,9 @@ admin_top('Statistieken config');
       </div>
     <?php endif; ?>
   </section>
-  <p class="dashboard-subtitle">Overzicht van deze week en de vorige vier weken (UTC). Unieke bezoekers zijn daggebonden schattingen: wie op meerdere dagen terugkomt telt opnieuw mee.</p>
   <?php if (!$available): ?>
     <div class="alert error">Statistieken zijn nog niet beschikbaar. Controleer de database-installatie.</div>
   <?php else: ?>
-    <div class="dashboard-stats">
-      <div class="dashboard-stat"><div><small>UNIEKE BEZOEKERSDAGEN</small><div><strong><?=e((string)$summary['visitors'])?></strong></div></div></div>
-      <div class="dashboard-stat"><div><small>PAGINAWEERGAVEN</small><div><strong><?=e((string)$summary['views'])?></strong></div></div></div>
-      <div class="dashboard-stat"><div><small>KAVELWEERGAVEN</small><div><strong><?=e((string)$summary['lot_views'])?></strong></div></div></div>
-    </div>
-    <section class="dashboard-panel"><h2>Volledige veilingcampagne (tot vandaag)</h2>
-      <p>Bezoekersdagen: <strong><?=e((string)$campaign['visitors'])?></strong> · Paginaweergaven: <strong><?=e((string)$campaign['views'])?></strong> · Kavelweergaven: <strong><?=e((string)$campaign['lot_views'])?></strong>.</p>
-      <p>Dit zijn dagelijkse bezoekersschattingen, niet het aantal unieke personen over alle dagen.</p>
-    </section>
     <section class="dashboard-panel" aria-labelledby="popular-lots-title">
       <h2 id="popular-lots-title">Periode populaire kavels</h2>
       <p id="popular-lots-feedback" role="status"<?= $popularPeriodError === '' ? ' hidden' : ' class="alert error"' ?>><?=e($popularPeriodError)?></p>

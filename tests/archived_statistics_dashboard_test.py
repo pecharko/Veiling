@@ -3,15 +3,12 @@ import unittest
 from pathlib import Path
 
 ADMIN = Path(__file__).resolve().parents[1] / "catalogus-public/admin"
-CONFIG = (ADMIN / "statistieken.php").read_text()
 PAGE = (ADMIN / "statistieken-overzicht.php").read_text()
 
 class ArchivedStatisticsDashboardTest(unittest.TestCase):
-    def test_recent_totals_and_top_ten_use_all_storage_tiers(self):
+    def test_charts_and_top_ten_use_all_storage_tiers(self):
         for suffix in ("week_totals", "day_totals", "daily", "week_lot_totals", "lot_totals"):
             self.assertIn(f"FROM visitor_stats_{suffix}", PAGE)
-        for suffix in ("week_totals", "day_totals", "daily"):
-            self.assertIn(f"FROM visitor_stats_{suffix}", CONFIG)
         self.assertIn("modify('monday this week')", PAGE)
         self.assertIn("modify('-4 weeks')", PAGE)
         self.assertIn("GROUP BY l.id, l.lot_number, l.title ORDER BY views DESC", PAGE)

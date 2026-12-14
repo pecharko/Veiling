@@ -144,7 +144,9 @@ try {
         preview_check($configStatus === 200
             && str_contains($config, 'Statistieken config</a><a href="/admin/statistieken-overzicht.php">Statistieken</a>')
             && !str_contains($config, 'id="visitor-chart-weekly"')
-            && !str_contains($config, 'id="popular-lots-results"'),
+            && !str_contains($config, 'id="popular-lots-results"')
+            && !str_contains($config, 'class="dashboard-stats"')
+            && !str_contains($config, 'Volledige veilingcampagne'),
             'Configuration stays separate and administrator navigation shows configuration followed by reports');
         $periodAction = ['action'=>'set_popularity_period', 'days'=>'14'];
         [$denied] = preview_request('/admin/statistieken.php', ['csrf'=>'invalid']+$periodAction);
