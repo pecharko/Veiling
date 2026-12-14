@@ -24,7 +24,7 @@ popular_assert(str_contains($catalog, 'isset($popularLotIds[(int)$lot[\'id\']])'
 popular_assert(str_contains($admin, 'catalog_popular_lots($pdo, $popularSplitActive, $popularDays)'), 'Admin uses identical shared ranking');
 popular_assert(str_contains($admin, '$popularSplitActive = (int)(settings()[\'catalog_split_active\'] ?? 0) === 1;'), 'Admin follows real split activation');
 popular_assert(str_contains($admin, 'Veiling — top 5') && str_contains($admin, 'Marktplaats — top 5'), 'Admin displays both groups');
-popular_assert(str_contains($admin, "title'])?></a>") && str_contains($admin, "total_views"), 'Admin links to lot and shows view counts');
+popular_assert(str_contains($admin, 'title\'])?></td>') && str_contains($admin, "total_views"), 'Admin displays lot names and view counts');
 popular_assert(str_contains($admin, "Nog geen bekeken kavels"), 'Empty groups clearly explained');
 popular_assert(str_contains($css, '.lot-popular-tag{position:absolute;top:12px;right:12px;'), 'Visible tag styling');
 popular_assert(str_contains($catalog, 'catch (PDOException $exception)'), 'Statistics failure never blocks public catalog');

@@ -134,6 +134,10 @@ try {
             && !str_contains($topTable[1] ?? '', 'voorbeeld-elise-van-acker-werk-01.webp')
             && str_contains($topTable[1] ?? '', 'aria-label="Geen foto"'),
             'Top ten uses the first sorted lot photo and shows a placeholder for a lot without photos');
+        preg_match_all('~<tr>\s*<td>(\d+)</td>\s*<td>\d+</td>~', $topTable[1] ?? '', $positions);
+        preview_check(str_contains($topTable[1] ?? '', '<th>Positie</th>') && count($positions[1]) >= 2
+            && array_map('intval', $positions[1]) === range(1, count($positions[1])),
+            'Top ten positions run consecutively in ranking order');
         $periodAction = ['action'=>'set_popularity_period', 'days'=>'14'];
         [$denied] = preview_request('/admin/statistieken.php', ['csrf'=>'invalid']+$periodAction);
         [$stored, , $redirectHeaders] = preview_request('/admin/statistieken.php?weken=30', ['csrf'=>preview_csrf($stats)]+$periodAction);

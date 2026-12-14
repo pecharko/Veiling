@@ -611,7 +611,7 @@ admin_top('Bezoekersstatistieken');
                 <td><?= (int)$rank + 1 ?></td>
                 <td><?=e((string)$popularLot['lot_number'])?></td>
                 <td class="dashboard-cover-cell"><?php $renderCover($lotCovers[$popularLot['lot_id']] ?? null); ?></td>
-                <td><a href="<?=e(url('kavel.php', ['nr'=>(int)$popularLot['lot_number']]))?>" target="_blank" rel="noopener noreferrer"><?=e((string)$popularLot['title'])?></a></td>
+                <td><?=e((string)$popularLot['title'])?></td>
                 <td><?=e((string)$popularLot['total_views'])?></td>
               </tr>
             <?php endforeach; ?>
@@ -623,16 +623,17 @@ admin_top('Bezoekersstatistieken');
     </section>
     <section class="dashboard-panel"><h2>Top 10 meest bekeken kavels</h2>
       <p>Deze week en de vorige vier weken (UTC).</p>
-      <div class="dashboard-table-scroll"><table class="dashboard-table"><thead><tr><th>Nr.</th><th>Foto</th><th>Titel</th><th>Weergaven</th></tr></thead><tbody>
-      <?php foreach ($top as $lot): ?>
+      <div class="dashboard-table-scroll"><table class="dashboard-table"><thead><tr><th>Positie</th><th>Nr.</th><th>Foto</th><th>Titel</th><th>Weergaven</th></tr></thead><tbody>
+      <?php foreach ($top as $rank => $lot): ?>
         <tr>
+          <td><?= $rank + 1 ?></td>
           <td><?=e((string)$lot['lot_number'])?></td>
           <td class="dashboard-cover-cell"><?php $renderCover($lotCovers[$lot['lot_id']] ?? null); ?></td>
           <td><?=e($lot['title'])?></td>
           <td><?=e((string)$lot['views'])?></td>
         </tr>
       <?php endforeach; ?>
-      <?php if (!$top): ?><tr><td colspan="4">Nog geen kavelweergaven.</td></tr><?php endif; ?>
+      <?php if (!$top): ?><tr><td colspan="5">Nog geen kavelweergaven.</td></tr><?php endif; ?>
       </tbody></table></div>
     </section>
   <?php endif; ?>
