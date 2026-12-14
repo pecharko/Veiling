@@ -611,7 +611,7 @@ admin_top('Bezoekersstatistieken');
                 <td><?= (int)$rank + 1 ?></td>
                 <td><?=e((string)$popularLot['lot_number'])?></td>
                 <td class="dashboard-cover-cell"><?php $renderCover($lotCovers[$popularLot['lot_id']] ?? null); ?></td>
-                <td><a href="<?=e(url('kavel.php', ['nr'=>(int)$popularLot['lot_number']]))?>" target="_blank" rel="noopener noreferrer"><?=e((string)$popularLot['title'])?></a></td>
+                <td><?=e((string)$popularLot['title'])?></td>
                 <td><?=e((string)$popularLot['total_views'])?></td>
               </tr>
             <?php endforeach; ?>

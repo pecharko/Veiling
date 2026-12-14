@@ -114,7 +114,9 @@ try {
     [$statsStatus, $statsPage] = ip_http('/admin/statistieken.php');
     preg_match('~id="popular-lots-results">(.*?)</section>~s', $statsPage, $ranking);
     ip_check($status === 200 && ip_views() === $before + 1 && $statsStatus === 200
-        && str_contains($ranking[1] ?? '', 'kavel.php?nr=999111')
+        && str_contains($ranking[1] ?? '', '<td>IP fixture</td>')
+        && !str_contains($ranking[1] ?? '', 'kavel.php?nr=999111')
+        && !str_contains($ranking[1] ?? '', '<th>Label</th>')
         && str_contains($ranking[1] ?? '', 'aria-label="Geen foto"')
         && str_contains($statsPage, 'Bezoeken vanuit een aangemelde beheerderssessie tellen nooit mee.'),
         'With IP exclusion off, a signed-out visit from the same IP enters the seven-day ranking');
