@@ -59,6 +59,7 @@ body:not(.login-body) > header,header.admin-header,.admin-header {background:var
 body:not(.login-body) > header a,header.admin-header a,.admin-header a {color:#fff}
 nav {display:flex;flex-wrap:wrap;align-items:center;gap:9px 20px}
 nav a {font-weight:700}
+.admin-header nav > a[aria-current="page"] {background:var(--white);color:var(--wine);padding:3px 8px;margin:-3px -8px;border-radius:4px}
 /* Match navigation links while keeping logout a CSRF-protected POST button. */
 .admin-header .admin-logout-form {display:inline-flex;align-items:center;margin:0}
 .admin-header .admin-logout-button {appearance:none;border:0;background:transparent;color:#fff;padding:0;margin:0;font:inherit;font-weight:700;line-height:inherit;cursor:pointer}

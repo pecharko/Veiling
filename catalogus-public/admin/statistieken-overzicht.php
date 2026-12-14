@@ -110,13 +110,14 @@ admin_top('Statistieken');
   .visitor-week-filter input{width:7ch}
   .visitor-chart{display:block;width:100%;height:auto}
   .visitor-chart-grid{stroke:#d9cec6;stroke-width:1;vector-effect:non-scaling-stroke}
-  .visitor-chart-label{fill:#4c5853;font:16px system-ui,sans-serif}
+  .visitor-chart-label{fill:#4c5853;font:13px system-ui,sans-serif}
   .visitor-chart-visitors{color:#276356}
   .visitor-chart-axis-views{fill:#98243d}
   .visitor-chart-axis-visitors{fill:#276356}
   .visitor-chart-views .visitor-chart-point{fill:none}
   .visitor-chart-views{color:#98243d}
   .visitor-chart-line{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;vector-effect:non-scaling-stroke}
+  .visitor-chart-visitors .visitor-chart-line{stroke-width:3}
   .visitor-chart-views .visitor-chart-line{stroke-dasharray:6 4}
   .visitor-chart-point{fill:#fff;stroke:currentColor;stroke-width:2;vector-effect:non-scaling-stroke}
   .visitor-chart-legend{display:flex;flex-wrap:wrap;gap:.4rem 1.25rem}
@@ -126,9 +127,9 @@ admin_top('Statistieken');
   .visitor-chart-tooltip{visibility:hidden;pointer-events:none}
   .visitor-chart-period:hover .visitor-chart-tooltip,.visitor-chart-period:focus .visitor-chart-tooltip{visibility:visible}
   .visitor-chart-tooltip rect{fill:#fff;stroke:#d9cec6}
-  .visitor-chart-tooltip text{fill:#23322c;font:16px system-ui,sans-serif}
+  .visitor-chart-tooltip text{fill:#23322c;font:13px system-ui,sans-serif}
   .visitor-chart-tooltip-date{font-weight:700}
-  @media(max-width:600px){.visitor-chart-label{font-size:20px}}
+  @media(max-width:600px){.visitor-chart-label{font-size:16px}}
 </style>
 <div class="dashboard-modern">
   <?php if (!$available): ?>
@@ -217,20 +218,29 @@ admin_top('Statistieken');
             <?php foreach ($points as $metric => $seriesPoints): ?>
               <?php
                 $commands = [];
-                $pen = 'M';
+                $previous = null;
                 foreach ($seriesPoints as $point) {
                     if ($point === null) {
-                        $pen = 'M';
+                        $previous = null;
                         continue;
                     }
-                    $commands[] = $pen . $point[0] . ',' . $point[1];
-                    $pen = 'L';
+                    [$x, $y] = $point;
+                    if ($previous === null) {
+                        $commands[] = 'M' . $x . ',' . $y;
+                    } else {
+                        [$previousX, $previousY] = $previous;
+                        $handle = ($x - $previousX) / 3;
+                        // Horizontal handles keep the curve within the two measured values.
+                        $commands[] = 'C' . round($previousX + $handle, 2) . ',' . $previousY
+                            . ' ' . round($x - $handle, 2) . ',' . $y . ' ' . $x . ',' . $y;
+                    }
+                    $previous = $point;
                 }
               ?>
               <g class="visitor-chart-<?=e($metric)?>">
                 <?php if ($commands): ?><path class="visitor-chart-line" d="<?=e(implode(' ', $commands))?>"/><?php endif; ?>
                 <?php foreach (array_filter($seriesPoints) as [$x, $y]): ?>
-                  <circle class="visitor-chart-point" cx="<?= $x ?>" cy="<?= $y ?>" r="<?= $metric === 'visitors' ? 3 : 5 ?>"/>
+                  <circle class="visitor-chart-point" cx="<?= $x ?>" cy="<?= $y ?>" r="3"/>
                 <?php endforeach; ?>
               </g>
             <?php endforeach; ?>
