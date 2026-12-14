@@ -84,6 +84,8 @@ try {
     preview_check(!str_contains(implode(' ', $headers['set-cookie'] ?? []), 'catalog_admin='), 'Ordinary visitor receives no admin session cookie');
     [$status] = preview_request('/kavel.php?nr=990101', null, true);
     preview_check($status === 404, 'Anonymous direct lot remains hidden');
+    [$reportGuest] = preview_request('/admin/statistieken-overzicht.php', null, true);
+    preview_check($reportGuest === 303, 'Anonymous users must sign in to see statistics');
     [$status] = preview_request('/index.php', ['admin_preview_action'=>'start','csrf'=>'invalid'], true);
     preview_check($status === 303, 'Anonymous preview POST requires login');
 
@@ -100,7 +102,7 @@ try {
     $pdo->prepare('INSERT INTO visitor_stats_week_lot_totals (week_start,lot_id,visitor_days,views)
         SELECT ?,id,1,7 FROM lots WHERE lot_number IN (990101,990102)')->execute([$previousMonday]);
     try {
-        [$statsStatus, $stats] = preview_request('/admin/statistieken.php');
+        [$statsStatus, $stats] = preview_request('/admin/statistieken-overzicht.php');
         preg_match('~aria-labelledby="visitor-chart-daily">(.*?)</section>~s', $stats, $dayGraph);
         preg_match('~aria-labelledby="visitor-chart-weekly">(.*?)</section>~s', $stats, $weekGraph);
         preg_match_all('~aria-label="(\d{2}/\d{2}/\d{4}) · Unieke bezoekers:~', $dayGraph[1] ?? '', $dates);
@@ -123,7 +125,7 @@ try {
             && !str_contains($weekGraph[1] ?? '', $statsMonday->format('d/m/Y') . ' – '),
             'Weekly tooltip combines both sources and excludes the current week');
         foreach ([4 => 4, 30 => 30, 3 => 8, 31 => 8] as $requestedWeeks => $shownWeeks) {
-            [$filteredStatus, $filteredStats] = preview_request('/admin/statistieken.php?weken='.$requestedWeeks);
+            [$filteredStatus, $filteredStats] = preview_request('/admin/statistieken-overzicht.php?weken='.$requestedWeeks);
             preg_match('~aria-labelledby="visitor-chart-weekly">(.*?)</section>~s', $filteredStats, $filteredWeek);
             preview_check($filteredStatus === 200
                 && substr_count($filteredWeek[1] ?? '', 'class="visitor-chart-period"') === $shownWeeks,
@@ -138,15 +140,46 @@ try {
         preview_check(str_contains($topTable[1] ?? '', '<th>Positie</th>') && count($positions[1]) >= 2
             && array_map('intval', $positions[1]) === range(1, count($positions[1])),
             'Top ten positions run consecutively in ranking order');
+        [$configStatus, $config] = preview_request('/admin/statistieken.php');
+        preview_check($configStatus === 200
+            && str_contains($config, 'Statistieken config</a><a href="/admin/statistieken-overzicht.php">Statistieken</a>')
+            && !str_contains($config, 'id="visitor-chart-weekly"')
+            && !str_contains($config, 'id="popular-lots-results"'),
+            'Configuration stays separate and administrator navigation shows configuration followed by reports');
         $periodAction = ['action'=>'set_popularity_period', 'days'=>'14'];
         [$denied] = preview_request('/admin/statistieken.php', ['csrf'=>'invalid']+$periodAction);
-        [$stored, , $redirectHeaders] = preview_request('/admin/statistieken.php?weken=30', ['csrf'=>preview_csrf($stats)]+$periodAction);
-        [, $stats] = preview_request('/admin/statistieken.php');
+        [$stored, , $redirectHeaders] = preview_request('/admin/statistieken.php', ['csrf'=>preview_csrf($config)]+$periodAction);
+        [, $config] = preview_request('/admin/statistieken.php');
         preview_check($denied === 403 && $stored === 303
-            && str_ends_with($redirectHeaders['location'][0] ?? '', '?weken=30#popular-lots-title')
-            && str_contains($stats, 'value="14" aria-pressed="true"')
+            && str_ends_with($redirectHeaders['location'][0] ?? '', 'statistieken.php#popular-lots-title')
+            && str_contains($config, 'value="14" aria-pressed="true"')
             && (int)$pdo->query('SELECT days FROM visitor_stats_popularity_state WHERE id=1')->fetchColumn() === 14,
-            'Popularity period requires CSRF and persists for the public catalogue');
+            'Popularity configuration requires CSRF and persists for the public catalogue');
+
+        foreach (['administrator', 'veilingmeester', 'assistant'] as $role) {
+            [, $switchForm] = preview_request('/admin/rol-wissel.php');
+            [$switched] = preview_request('/admin/rol-wissel.php', ['csrf'=>preview_csrf($switchForm), 'role'=>$role]);
+            [$readStatus, $report] = preview_request('/admin/statistieken-overzicht.php');
+            [$writeStatus] = preview_request('/admin/statistieken-overzicht.php', [
+                'csrf'=>preview_csrf($report), 'action'=>'set_popularity_period', 'days'=>'7',
+            ]);
+            [$configStatus] = preview_request('/admin/statistieken.php');
+            preview_check($switched === 303 && $readStatus === 200 && $writeStatus === 405
+                && $configStatus === ($role === 'administrator' ? 200 : 403)
+                && str_contains($report, '>Statistieken</a>')
+                && str_contains($report, 'id="visitor-chart-daily"') && str_contains($report, 'id="visitor-chart-weekly"')
+                && str_contains($report, 'id="popular-lots-results"') && str_contains($report, '14 UTC-dagen')
+                && str_contains($report, 'Top 10 meest bekeken kavels')
+                && !str_contains($report, 'name="days"') && !str_contains($report, 'id="ip-exclusion-title"')
+                && str_contains($report, '>Statistieken config</a>') === ($role === 'administrator')
+                && (int)$pdo->query('SELECT days FROM visitor_stats_popularity_state WHERE id=1')->fetchColumn() === 14,
+                'Statistics are read-only and settings remain administrator-only for role: '.$role);
+        }
+        [, $switchForm] = preview_request('/admin/rol-wissel.php');
+        [$restored] = preview_request('/admin/rol-wissel.php', ['csrf'=>preview_csrf($switchForm), 'role'=>'administrator']);
+        preview_check($restored === 303, 'Administrator role restored');
+        [, $dashboard] = preview_request('/admin/index.php');
+        $csrf = preview_csrf($dashboard);
     } finally {
         $pdo->exec('UPDATE visitor_stats_popularity_state SET days=7 WHERE id=1');
         $pdo->prepare('DELETE FROM visitor_stats_week_totals WHERE week_start=?')->execute([$previousMonday]);
