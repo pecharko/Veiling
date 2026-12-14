@@ -103,17 +103,24 @@ try {
         [$statsStatus, $stats] = preview_request('/admin/statistieken.php');
         preg_match('~aria-labelledby="visitor-chart-daily">(.*?)</section>~s', $stats, $dayGraph);
         preg_match('~aria-labelledby="visitor-chart-weekly">(.*?)</section>~s', $stats, $weekGraph);
-        preg_match_all('~<time datetime="([^"]+)">~', $dayGraph[1] ?? '', $dates);
-        $orderedDates = $dates[1];
-        sort($orderedDates);
-        preview_check($statsStatus === 200 && count($dates[1]) === 7 && $dates[1] === $orderedDates
-            && str_contains($dayGraph[1] ?? '', 'class="visitor-chart-axis-views"')
-            && str_contains($dayGraph[1] ?? '', 'class="visitor-chart-axis-visitors"')
-            && substr_count($weekGraph[1] ?? '', '<path class="visitor-chart-line"') === 2
-            && str_contains($weekGraph[1] ?? '', '<time datetime="'.$previousMonday.'">')
-            && !str_contains($weekGraph[1] ?? '', '<time datetime="'.$statsMonday->format('Y-m-d').'">')
-            && str_contains($weekGraph[1] ?? '', '<td>8</td><td>9,63</td>'),
-            'Chronological line charts show seven UTC dates and combine both sources for completed weeks');
+        preg_match_all('~aria-label="(\d{2}/\d{2}/\d{4}) · Unieke bezoekers:~', $dayGraph[1] ?? '', $dates);
+        $utcToday = new DateTimeImmutable('today', new DateTimeZone('UTC'));
+        $expectedDates = [];
+        for ($offset = 6; $offset >= 0; --$offset) {
+            $expectedDates[] = $utcToday->modify("-$offset days")->format('d/m/Y');
+        }
+        preview_check($statsStatus === 200 && $dates[1] === $expectedDates,
+            'Daily line chart places the seven UTC dates in chronological order');
+        preview_check(str_contains($dayGraph[1] ?? '', 'visitor-chart-axis-visitors" x="55"')
+            && str_contains($dayGraph[1] ?? '', 'visitor-chart-axis-views" x="629"')
+            && !str_contains($dayGraph[1] ?? '', '<details'),
+            'Visitor counts are on the left and views per visitor are on the right, with values on the chart');
+        preview_check(substr_count($weekGraph[1] ?? '', '<path class="visitor-chart-line"') === 2
+            && str_contains($weekGraph[1] ?? '', $statsMonday->modify('-1 week')->format('d/m/Y')
+                . ' – ' . $statsMonday->modify('-1 day')->format('d/m/Y')
+                . ' · Bezoekersdagen: 8 · Paginaweergaven per bezoeker: 9,63')
+            && !str_contains($weekGraph[1] ?? '', $statsMonday->format('d/m/Y') . ' – '),
+            'Weekly tooltip combines both sources and excludes the current week');
         preg_match('~Top 10 meest bekeken kavels</h2>(.*?)</section>~s', $stats, $topTable);
         preview_check(str_contains($topTable[1] ?? '', 'src="/assets/voorbeeld-elise-van-acker-werk-02.webp"')
             && !str_contains($topTable[1] ?? '', 'voorbeeld-elise-van-acker-werk-01.webp')
