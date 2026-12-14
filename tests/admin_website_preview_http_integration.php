@@ -107,11 +107,12 @@ try {
         $orderedDates = $dates[1];
         sort($orderedDates);
         preview_check($statsStatus === 200 && count($dates[1]) === 7 && $dates[1] === $orderedDates
-            && substr_count($dayGraph[1] ?? '', '<polyline ') === 2
-            && substr_count($weekGraph[1] ?? '', '<polyline ') === 2
+            && str_contains($dayGraph[1] ?? '', 'class="visitor-chart-axis-views"')
+            && str_contains($dayGraph[1] ?? '', 'class="visitor-chart-axis-visitors"')
+            && substr_count($weekGraph[1] ?? '', '<path class="visitor-chart-line"') === 2
             && str_contains($weekGraph[1] ?? '', '<time datetime="'.$previousMonday.'">')
             && !str_contains($weekGraph[1] ?? '', '<time datetime="'.$statsMonday->format('Y-m-d').'">')
-            && str_contains($weekGraph[1] ?? '', '<td>8</td><td>77</td>'),
+            && str_contains($weekGraph[1] ?? '', '<td>8</td><td>9,63</td>'),
             'Chronological line charts show seven UTC dates and combine both sources for completed weeks');
         preg_match('~Top 10 meest bekeken kavels</h2>(.*?)</section>~s', $stats, $topTable);
         preview_check(str_contains($topTable[1] ?? '', 'src="/assets/voorbeeld-elise-van-acker-werk-02.webp"')
