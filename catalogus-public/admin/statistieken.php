@@ -20,6 +20,11 @@ $ipToggleError = '';
 $popularPeriodError = '';
 $deletePreview = null;
 $archivePreview = null;
+$weeklyChartWeeks = filter_input(INPUT_GET, 'weken', FILTER_VALIDATE_INT, [
+    'options' => ['min_range' => 4, 'max_range' => 30, 'default' => 8],
+]) ?: 8;
+$statisticsQuery = $weeklyChartWeeks === 8 ? [] : ['weken' => $weeklyChartWeeks];
+$popularPeriodUrl = url('admin/statistieken.php', $statisticsQuery) . '#popular-lots-title';
 if (is_post()) {
     check_csrf();
     $action = (string)($_POST['action'] ?? '');
@@ -32,7 +37,8 @@ if (is_post()) {
             try {
                 catalog_set_popularity_days(db(), (int)$days);
                 flash('Periode voor populaire kavels opgeslagen.');
-                redirect('admin/statistieken.php#popular-lots-title');
+                header('Location: ' . $popularPeriodUrl, true, 303);
+                exit;
             } catch (PDOException $error) {
                 $popularPeriodError = 'De periode kon niet worden opgeslagen. Probeer later opnieuw.';
             }
@@ -239,6 +245,7 @@ if (is_post()) {
 $summary = ['visitors' => 0, 'views' => 0, 'lot_views' => 0];
 $todayUtc = visitor_stats_today_utc();
 $currentMonday = $todayUtc->modify('monday this week');
+$weeklyChartStart = $currentMonday->modify('-' . $weeklyChartWeeks . ' weeks');
 $reportStart = $currentMonday->modify('-4 weeks')->format('Y-m-d');
 $dailyStart = $todayUtc->modify('-6 days');
 $dailyChart = [];
@@ -295,6 +302,7 @@ try {
         FROM visitor_stats_daily GROUP BY visit_date");
     $visitorsByWeek = [];
     $currentMondayKey = $currentMonday->format('Y-m-d');
+    $weeklyChartStartKey = $weeklyChartStart->format('Y-m-d');
     foreach ($periods as $row) {
         $date = $row['period_start'];
         $isWeek = (bool)$row['weekly'];
@@ -305,7 +313,7 @@ try {
             $dailyChart[$date]['visitors'] = (int)$row['visitors'];
             $dailyChart[$date]['views'] = (int)$row['views'];
         }
-        if ($date < $currentMondayKey) {
+        if ($date >= $weeklyChartStartKey && $date < $currentMondayKey) {
             $monday = $isWeek ? $date : (new DateTimeImmutable($date, $todayUtc->getTimezone()))
                 ->modify('monday this week')->format('Y-m-d');
             $visitorsByWeek[$monday] ??= ['visitors' => 0, 'views' => 0];
@@ -313,14 +321,11 @@ try {
             $visitorsByWeek[$monday]['views'] += (int)$row['views'];
         }
     }
-    if ($visitorsByWeek) {
-        $oldestWeek = min(array_keys($visitorsByWeek));
-        for ($monday = $currentMonday->modify('-1 week'); $monday->format('Y-m-d') >= $oldestWeek; $monday = $monday->modify('-1 week')) {
-            $week = $monday->format('Y-m-d');
-            $weeklyChart[$week] = [
-                'label' => $monday->format('d/m/Y') . ' – ' . $monday->modify('+6 days')->format('d/m/Y'),
-            ] + ($visitorsByWeek[$week] ?? ['visitors' => 0, 'views' => 0]);
-        }
+    for ($monday = $currentMonday->modify('-1 week'); $monday >= $weeklyChartStart; $monday = $monday->modify('-1 week')) {
+        $week = $monday->format('Y-m-d');
+        $weeklyChart[$week] = [
+            'label' => $monday->format('d/m/Y') . ' – ' . $monday->modify('+6 days')->format('d/m/Y'),
+        ] + ($visitorsByWeek[$week] ?? ['visitors' => 0, 'views' => 0]);
     }
 
 } catch (PDOException $exception) {
@@ -362,6 +367,8 @@ $visitorCharts = [
 admin_top('Bezoekersstatistieken');
 ?>
 <style>
+  .visitor-week-filter{display:flex;align-items:center;flex-wrap:wrap;gap:.6rem;margin-bottom:1rem}
+  .visitor-week-filter input{width:7ch}
   .popular-period{display:flex;gap:.5rem;flex-wrap:wrap;margin:0 0 1rem}
   .popular-period button{padding:.45rem .8rem;border:1px solid #e8dfd8;border-radius:6px}
   .popular-period button[aria-pressed="true"]{background:#820017;color:#fff;border-color:#820017}
@@ -449,6 +456,13 @@ admin_top('Bezoekersstatistieken');
       <section class="dashboard-panel" aria-labelledby="visitor-chart-<?=e($chart)?>">
         <h2 id="visitor-chart-<?=e($chart)?>"><?=e($title)?></h2>
         <p><?=e($description)?></p>
+        <?php if ($chart === 'weekly'): ?>
+          <form class="visitor-week-filter" method="get" action="<?=e(url('admin/statistieken.php#visitor-chart-weekly'))?>">
+            <label for="visitor-chart-weeks">Aantal weken</label>
+            <input id="visitor-chart-weeks" name="weken" type="number" min="4" max="30" step="1" value="<?= $weeklyChartWeeks ?>" required>
+            <button type="submit">Toon weken</button>
+          </form>
+        <?php endif; ?>
         <?php if ($rows): ?>
           <?php
             $visitorLabel = $chart === 'daily' ? 'Unieke bezoekers' : 'Bezoekersdagen';
@@ -559,7 +573,7 @@ admin_top('Bezoekersstatistieken');
     <section class="dashboard-panel" aria-labelledby="popular-lots-title">
       <h2 id="popular-lots-title">Populaire kavels</h2>
       <p id="popular-lots-feedback" role="status"<?= $popularPeriodError === '' ? ' hidden' : ' class="alert error"' ?>><?=e($popularPeriodError)?></p>
-      <form class="popular-period" method="post" action="<?=e(url('admin/statistieken.php#popular-lots-title'))?>" aria-label="Periode populaire kavels">
+      <form class="popular-period" method="post" action="<?=e($popularPeriodUrl)?>" aria-label="Periode populaire kavels">
         <?=csrf_field()?>
         <input type="hidden" name="action" value="set_popularity_period">
         <?php foreach ([7, 14] as $days): ?>

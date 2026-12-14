@@ -15,7 +15,7 @@ class ArchivedStatisticsDashboardTest(unittest.TestCase):
     def test_daily_and_weekly_charts_use_the_archived_totals(self):
         self.assertIn("modify('-6 days')", PAGE)
         self.assertIn("if (!$isWeek && isset($dailyChart[$date]))", PAGE)
-        self.assertIn("if ($date < $currentMondayKey)", PAGE)
+        self.assertIn("$date >= $weeklyChartStartKey && $date < $currentMondayKey", PAGE)
         self.assertIn("SELECT week_start period_start, 1 weekly", PAGE)
 
     def test_dashboard_queries_do_not_write(self):
