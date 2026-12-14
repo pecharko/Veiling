@@ -127,8 +127,10 @@ try {
   ];
   [$usersStatus, $usersPage] = request_page('/admin/gebruikers.php');
   $cleanupAction = 'delete-expired-invitations';
-  claim($usersStatus===200 && !str_contains($usersPage,$cleanupAction),
-    'Invitation cleanup is hidden when there are no expired invitations');
+  $existingExpired = (int)db()->query('SELECT COUNT(*) FROM admin_invitations
+    WHERE accepted_at IS NULL AND revoked_at IS NULL AND expires_at <= UTC_TIMESTAMP()')->fetchColumn();
+  claim($usersStatus===200 && str_contains($usersPage,$cleanupAction)===($existingExpired>0),
+    'Invitation cleanup visibility follows the presence of expired invitations');
 
   $insertInvite = db()->prepare("INSERT INTO admin_invitations
     (name,email,role,created_at,expires_at,accepted_at,revoked_at)
@@ -149,9 +151,11 @@ try {
     'Invitation cleanup requires CSRF and the current password');
   [$cleaned] = request_page('/admin/gebruikers.php', ['csrf'=>token($usersPage)]+$cleanupRequest);
   [, $usersPage] = request_page('/admin/gebruikers.php');
+  $expectedFlash = $existingExpired===0 ? '1 vervallen uitnodiging verwijderd.'
+    : ($existingExpired+1).' vervallen uitnodigingen verwijderd.';
   claim($cleaned===303 && $savedInvites()===['accepted-cleanup@example.invalid',
       'pending-cleanup@example.invalid', 'revoked-cleanup@example.invalid']
-    && str_contains($usersPage,'1 vervallen uitnodiging verwijderd.')
+    && str_contains($usersPage,$expectedFlash)
     && !str_contains($usersPage,$cleanupAction),
     'Cleanup deletes only expired, unaccepted and unrevoked invitations');
 
