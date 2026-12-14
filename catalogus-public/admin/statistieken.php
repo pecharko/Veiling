@@ -7,6 +7,7 @@ require_once dirname(__DIR__, 2) . '/private/analytics_control.php';
 require_once dirname(__DIR__, 2) . '/private/admin_names.php';
 require_once dirname(__DIR__, 2) . '/private/visitor_stats_archive_one_day_experimental.php';
 require_once dirname(__DIR__, 2) . '/private/visitor_stats_cron_log.php';
+require_once dirname(__DIR__, 2) . '/private/visitor_stats_weekly.php';
 require_once dirname(__DIR__, 2) . '/private/catalog_mutex.php';
 require_once dirname(__DIR__, 2) . '/private/catalog_popular_lots.php';
 
@@ -15,11 +16,27 @@ require_once dirname(__DIR__, 2) . '/private/catalog_popular_lots.php';
 $deleteError = '';
 $toggleError = '';
 $ipToggleError = '';
+$popularPeriodError = '';
 $deletePreview = null;
 $archivePreview = null;
 if (is_post()) {
     check_csrf();
     $action = (string)($_POST['action'] ?? '');
+    if ($action === 'set_popularity_period') {
+        require_administrator();
+        $days = $_POST['days'] ?? null;
+        if (!in_array($days, ['7', '14'], true)) {
+            $popularPeriodError = 'Kies 7 of 14 dagen.';
+        } else {
+            try {
+                catalog_set_popularity_days(db(), (int)$days);
+                flash('Periode voor populaire kavels opgeslagen.');
+                redirect('admin/statistieken.php');
+            } catch (PDOException $error) {
+                $popularPeriodError = 'De periode kon niet worden opgeslagen. Probeer later opnieuw.';
+            }
+        }
+    }
     if ($action === 'toggle_ip_exclusion') {
         require_administrator();
         $enabled = $_POST['enabled'] ?? null;
@@ -130,9 +147,13 @@ if (is_post()) {
                     $extra = $pdo->prepare('SELECT COUNT(*) FROM visitor_stats_day_totals WHERE visit_date < ?');
                     $extra->execute([$cutoff]);
                     $count += (int)$extra->fetchColumn();
+                    $weeks = $pdo->prepare('SELECT COUNT(*) FROM visitor_stats_week_totals WHERE week_start <= DATE_SUB(?, INTERVAL 7 DAY)');
+                    $weeks->execute([$cutoff]);
+                    $count += (int)$weeks->fetchColumn();
                 } else {
                     $count = (int)$pdo->query('SELECT COUNT(*) FROM visitor_stats_daily')->fetchColumn();
                     $count += (int)$pdo->query('SELECT COUNT(*) FROM visitor_stats_day_totals')->fetchColumn();
+                    $count += (int)$pdo->query('SELECT COUNT(*) FROM visitor_stats_week_totals')->fetchColumn();
                 }
                 $token = bin2hex(random_bytes(24));
                 $_SESSION['analytics_delete_pending'] = [
@@ -185,9 +206,16 @@ if (is_post()) {
                     $stmt = $pdo->prepare('DELETE FROM visitor_stats_daily WHERE visit_date < ?');
                     $stmt->execute([$cutoff]);
                     $deleted += $stmt->rowCount();
+                    $stmt = $pdo->prepare('DELETE FROM visitor_stats_week_lot_totals WHERE week_start <= DATE_SUB(?, INTERVAL 7 DAY)');
+                    $stmt->execute([$cutoff]);
+                    $stmt = $pdo->prepare('DELETE FROM visitor_stats_week_totals WHERE week_start <= DATE_SUB(?, INTERVAL 7 DAY)');
+                    $stmt->execute([$cutoff]);
+                    $deleted += $stmt->rowCount();
                 } else {
+                    $pdo->exec('DELETE FROM visitor_stats_week_lot_totals');
+                    $deleted = $pdo->exec('DELETE FROM visitor_stats_week_totals');
                     $pdo->exec('DELETE FROM visitor_stats_lot_totals');
-                    $deleted = $pdo->exec('DELETE FROM visitor_stats_day_totals');
+                    $deleted += $pdo->exec('DELETE FROM visitor_stats_day_totals');
                     $deleted += $pdo->exec('DELETE FROM visitor_stats_daily');
                 }
                 $pdo->commit();
@@ -208,9 +236,18 @@ if (is_post()) {
 }
 
 $summary = ['visitors' => 0, 'views' => 0, 'lot_views' => 0];
-$daily = [];
+$todayUtc = visitor_stats_today_utc();
+$currentMonday = $todayUtc->modify('monday this week');
+$reportStart = $currentMonday->modify('-4 weeks')->format('Y-m-d');
+$dailyStart = $todayUtc->modify('-6 days');
+$dailyChart = [];
+for ($day = $todayUtc; $day >= $dailyStart; $day = $day->modify('-1 day')) {
+    $dailyChart[$day->format('Y-m-d')] = ['label' => $day->format('d/m/Y'), 'visitors' => 0, 'views' => 0];
+}
+$weeklyChart = [];
 $top = [];
 $popularGroups = [];
+$popularDays = 7;
 $popularSplitActive = (int)(settings()['catalog_split_active'] ?? 0) === 1;
 $available = true;
 $campaign = ['visitors' => 0, 'views' => 0, 'lot_views' => 0];
@@ -219,42 +256,70 @@ try {
     // Archived days are stored in totals; live days remain in visitor_stats_daily.
     // These date sets are disjoint because the archive transaction inserts totals
     // and removes the matching raw rows atomically.
-    $summary = $pdo->query("SELECT COALESCE(SUM(visitors),0) visitors,
+    $recent = $pdo->prepare("SELECT COALESCE(SUM(visitors),0) visitors,
       COALESCE(SUM(views),0) views, COALESCE(SUM(lot_views),0) lot_views FROM (
-        SELECT visitor_days visitors, views, lot_views
-        FROM visitor_stats_day_totals WHERE visit_date >= UTC_DATE() - INTERVAL 29 DAY
+        SELECT visitor_days visitors, views, lot_views FROM visitor_stats_week_totals WHERE week_start >= ?
+        UNION ALL
+        SELECT visitor_days visitors, views, lot_views FROM visitor_stats_day_totals WHERE visit_date >= ?
         UNION ALL
         SELECT COUNT(DISTINCT visitor_id) visitors, SUM(views) views,
           SUM(CASE WHEN page_kind='lot' THEN views ELSE 0 END) lot_views
-        FROM visitor_stats_daily WHERE visit_date >= UTC_DATE() - INTERVAL 29 DAY
-        GROUP BY visit_date
-      ) recent_days")->fetch();
-    $daily = $pdo->query("SELECT visit_date, SUM(visitors) visitors, SUM(views) views FROM (
-        SELECT visit_date, visitor_days visitors, views FROM visitor_stats_day_totals
-        WHERE visit_date >= UTC_DATE() - INTERVAL 29 DAY
-        UNION ALL
-        SELECT visit_date, COUNT(DISTINCT visitor_id) visitors, SUM(views) views
-        FROM visitor_stats_daily WHERE visit_date >= UTC_DATE() - INTERVAL 29 DAY
-        GROUP BY visit_date
-      ) recent_days GROUP BY visit_date ORDER BY visit_date DESC")->fetchAll();
-    $top = $pdo->query("SELECT l.lot_number, l.title, SUM(v.views) views
+        FROM visitor_stats_daily WHERE visit_date >= ? GROUP BY visit_date
+      ) recent_days");
+    $recent->execute([$reportStart, $reportStart, $reportStart]);
+    $summary = $recent->fetch();
+    $topLots = $pdo->prepare("SELECT l.lot_number, l.title, SUM(v.views) views
       FROM (
-        SELECT lot_id, views FROM visitor_stats_lot_totals
-        WHERE visit_date >= UTC_DATE() - INTERVAL 29 DAY
+        SELECT lot_id, views FROM visitor_stats_week_lot_totals WHERE week_start >= ?
         UNION ALL
-        SELECT lot_id, views FROM visitor_stats_daily
-        WHERE page_kind='lot' AND visit_date >= UTC_DATE() - INTERVAL 29 DAY
+        SELECT lot_id, views FROM visitor_stats_lot_totals WHERE visit_date >= ?
+        UNION ALL
+        SELECT lot_id, views FROM visitor_stats_daily WHERE page_kind='lot' AND visit_date >= ?
       ) v INNER JOIN lots l ON l.id=v.lot_id
-      GROUP BY l.id, l.lot_number, l.title ORDER BY views DESC, l.lot_number LIMIT 10")->fetchAll();
-    $popularGroups = catalog_popular_lots($pdo, $popularSplitActive);
-    // Historical aggregates and active unarchived days have disjoint dates.
-    $campaign = $pdo->query("SELECT COALESCE(SUM(visitor_days),0) visitors, COALESCE(SUM(views),0) views, COALESCE(SUM(lot_views),0) lot_views FROM (
-      SELECT visitor_days, views, lot_views FROM visitor_stats_day_totals
-      UNION ALL
-      SELECT COUNT(DISTINCT visitor_id) visitor_days, SUM(views) views,
-        SUM(CASE WHEN page_kind='lot' THEN views ELSE 0 END) lot_views
-      FROM visitor_stats_daily GROUP BY visit_date
-    ) complete_days")->fetch();
+      GROUP BY l.id, l.lot_number, l.title ORDER BY views DESC, l.lot_number LIMIT 10");
+    $topLots->execute([$reportStart, $reportStart, $reportStart]);
+    $top = $topLots->fetchAll();
+    $popularDays = catalog_popularity_days($pdo);
+    $popularGroups = catalog_popular_lots($pdo, $popularSplitActive, $popularDays);
+    // A single statement reads all tiers consistently while the cron compacts days.
+    $periods = $pdo->query("SELECT week_start period_start, 1 weekly, visitor_days visitors, views, lot_views
+        FROM visitor_stats_week_totals
+        UNION ALL
+        SELECT visit_date period_start, 0 weekly, visitor_days, views, lot_views
+        FROM visitor_stats_day_totals
+        UNION ALL
+        SELECT visit_date period_start, 0 weekly, COUNT(DISTINCT visitor_id), SUM(views),
+          SUM(CASE WHEN page_kind='lot' THEN views ELSE 0 END)
+        FROM visitor_stats_daily GROUP BY visit_date");
+    $visitorsByWeek = [];
+    $currentMondayKey = $currentMonday->format('Y-m-d');
+    foreach ($periods as $row) {
+        $date = $row['period_start'];
+        $isWeek = (bool)$row['weekly'];
+        foreach (array_keys($campaign) as $metric) {
+            $campaign[$metric] += (int)$row[$metric];
+        }
+        if (!$isWeek && isset($dailyChart[$date])) {
+            $dailyChart[$date]['visitors'] = (int)$row['visitors'];
+            $dailyChart[$date]['views'] = (int)$row['views'];
+        }
+        if ($date < $currentMondayKey) {
+            $monday = $isWeek ? $date : (new DateTimeImmutable($date, $todayUtc->getTimezone()))
+                ->modify('monday this week')->format('Y-m-d');
+            $visitorsByWeek[$monday] ??= ['visitors' => 0, 'views' => 0];
+            $visitorsByWeek[$monday]['visitors'] += (int)$row['visitors'];
+            $visitorsByWeek[$monday]['views'] += (int)$row['views'];
+        }
+    }
+    if ($visitorsByWeek) {
+        $oldestWeek = min(array_keys($visitorsByWeek));
+        for ($monday = $currentMonday->modify('-1 week'); $monday->format('Y-m-d') >= $oldestWeek; $monday = $monday->modify('-1 week')) {
+            $week = $monday->format('Y-m-d');
+            $weeklyChart[$week] = [
+                'label' => $monday->format('d/m/Y') . ' – ' . $monday->modify('+6 days')->format('d/m/Y'),
+            ] + ($visitorsByWeek[$week] ?? ['visitors' => 0, 'views' => 0]);
+        }
+    }
 
 } catch (PDOException $exception) {
     $available = false;
@@ -287,8 +352,29 @@ try {
     $ipAvailable = true;
 } catch (Throwable $e) { /* No raw address or database details in logs/output. */ }
 
+$visitorCharts = [
+    'daily' => ['Bezoekers per dag — laatste 7 dagen', 'Inclusief vandaag (UTC).', $dailyChart],
+    'weekly' => ['Bezoekers per week', 'Maandag tot en met zondag (UTC). De huidige week verschijnt zodra die is afgelopen. Bezoekersdagen zijn de optelsom van de dagelijkse unieke bezoekers.', $weeklyChart],
+];
+
 admin_top('Bezoekersstatistieken');
 ?>
+<style>
+  .popular-period{display:flex;gap:.5rem;flex-wrap:wrap;margin:0 0 1rem}
+  .popular-period button{padding:.45rem .8rem;border:1px solid #e8dfd8;border-radius:6px}
+  .popular-period button[aria-pressed="true"]{background:#820017;color:#fff;border-color:#820017}
+  .visitor-chart{margin:0;padding:0;list-style:none}
+  .visitor-chart-row{display:grid;grid-template-columns:minmax(10rem, 14rem) minmax(0, 1fr);align-items:center;gap:.45rem 1rem;padding:.65rem 0;border-top:1px solid #e8dfd8}
+  .visitor-chart-pair{display:grid;gap:.25rem}
+  .visitor-chart-measure{display:grid;grid-template-columns:minmax(0, 1fr) 5ch;align-items:center;gap:.5rem;font-variant-numeric:tabular-nums}
+  .visitor-chart-track{background:#f1ebe6;border-radius:4px;overflow:hidden}
+  .visitor-chart-bar{display:block;height:.65rem;border-radius:4px}
+  .visitor-chart-visitors{background:#276356}
+  .visitor-chart-views{background:#98243d}
+  .visitor-chart-legend{display:flex;flex-wrap:wrap;gap:.4rem 1.25rem}
+  .visitor-chart-key{display:inline-block;width:.8rem;height:.8rem;border-radius:3px;margin-right:.35rem}
+  @media(max-width:600px){.visitor-chart-row{grid-template-columns:1fr}}
+</style>
 <div class="dashboard-modern">
   <section class="dashboard-panel" aria-labelledby="analytics-switch-title">
     <h2 id="analytics-switch-title">Bezoekersregistratie</h2>
@@ -334,7 +420,7 @@ admin_top('Bezoekersstatistieken');
       </div>
     <?php endif; ?>
   </section>
-  <p class="dashboard-subtitle">Overzicht van de afgelopen 30 UTC-dagen. Unieke bezoekers zijn daggebonden schattingen: wie op meerdere dagen terugkomt telt opnieuw mee.</p>
+  <p class="dashboard-subtitle">Overzicht van deze week en de vorige vier weken (UTC). Unieke bezoekers zijn daggebonden schattingen: wie op meerdere dagen terugkomt telt opnieuw mee.</p>
   <?php if (!$available): ?>
     <div class="alert error">Statistieken zijn nog niet beschikbaar. Controleer de database-installatie.</div>
   <?php else: ?>
@@ -347,19 +433,58 @@ admin_top('Bezoekersstatistieken');
       <p>Bezoekersdagen: <strong><?=e((string)$campaign['visitors'])?></strong> · Paginaweergaven: <strong><?=e((string)$campaign['views'])?></strong> · Kavelweergaven: <strong><?=e((string)$campaign['lot_views'])?></strong>.</p>
       <p>Dit zijn dagelijkse bezoekersschattingen, niet het aantal unieke personen over alle dagen.</p>
     </section>
-    <section class="dashboard-panel"><h2>Bezoekers per dag</h2>
-      <div class="dashboard-table-scroll"><table class="dashboard-table"><thead><tr><th>Dag (UTC)</th><th>Unieke bezoekers</th><th>Paginaweergaven</th></tr></thead><tbody>
-      <?php foreach ($daily as $day): ?><tr><td><?=e($day['visit_date'])?></td><td><?=e((string)$day['visitors'])?></td><td><?=e((string)$day['views'])?></td></tr><?php endforeach; ?>
-      <?php if (!$daily): ?><tr><td colspan="3">Nog geen gegevens beschikbaar.</td></tr><?php endif; ?>
-      </tbody></table></div>
-    </section>
+    <?php foreach ($visitorCharts as $chart => [$title, $description, $rows]): ?>
+      <section class="dashboard-panel" aria-labelledby="visitor-chart-<?=e($chart)?>">
+        <h2 id="visitor-chart-<?=e($chart)?>"><?=e($title)?></h2>
+        <p><?=e($description)?></p>
+        <?php if ($rows): ?>
+          <?php
+            $visitorLabel = $chart === 'daily' ? 'Unieke bezoekers' : 'Bezoekersdagen';
+            $series = ['visitors' => $visitorLabel, 'views' => 'Paginaweergaven'];
+            $maximum = max(1, max(array_column($rows, 'visitors')), max(array_column($rows, 'views')));
+          ?>
+          <p class="visitor-chart-legend">
+            <?php foreach ($series as $metric => $label): ?>
+              <span><span class="visitor-chart-key visitor-chart-<?=e($metric)?>" aria-hidden="true"></span><?=e($label)?></span>
+            <?php endforeach; ?>
+          </p>
+          <ol class="visitor-chart" role="list">
+            <?php foreach ($rows as $start => $values): ?>
+              <li class="visitor-chart-row">
+                <time datetime="<?=e($start)?>"><?=e($values['label'])?></time>
+                <div class="visitor-chart-pair">
+                  <?php foreach ($series as $metric => $label): ?>
+                    <div class="visitor-chart-measure" role="img" aria-label="<?=e($label . ': ' . $values[$metric])?>">
+                      <span class="visitor-chart-track" aria-hidden="true">
+                        <span class="visitor-chart-bar visitor-chart-<?=e($metric)?>" style="width:<?= (int)round(100 * $values[$metric] / $maximum) ?>%"></span>
+                      </span>
+                      <span aria-hidden="true"><?= (int)$values[$metric] ?></span>
+                    </div>
+                  <?php endforeach; ?>
+                </div>
+              </li>
+            <?php endforeach; ?>
+          </ol>
+        <?php else: ?>
+          <p>Nog geen gegevens voor een afgeronde week.</p>
+        <?php endif; ?>
+      </section>
+    <?php endforeach; ?>
     <section class="dashboard-panel" aria-labelledby="popular-lots-title">
-      <h2 id="popular-lots-title">Populaire kavels — laatste 7 dagen</h2>
-      <p>Deze kavels krijgen het label <strong>Populair</strong> op de website. De rangschikking telt kavelweergaven van de laatste 7 UTC-dagen (vandaag inbegrepen), inclusief gearchiveerde dagen. Bij gelijke aantallen beslist het kavel-ID. Alleen gepubliceerde of verkochte kavels tellen mee.</p>
+      <h2 id="popular-lots-title">Populaire kavels</h2>
+      <?php if ($popularPeriodError !== ''): ?><div class="alert error" role="alert"><?=e($popularPeriodError)?></div><?php endif; ?>
+      <form class="popular-period" method="post" action="<?=e(url('admin/statistieken.php'))?>" aria-label="Periode populaire kavels">
+        <?=csrf_field()?>
+        <input type="hidden" name="action" value="set_popularity_period">
+        <?php foreach ([7, 14] as $days): ?>
+          <button type="submit" name="days" value="<?= $days ?>" aria-pressed="<?= $days === $popularDays ? 'true' : 'false' ?>">Laatste <?= $days ?> dagen</button>
+        <?php endforeach; ?>
+      </form>
+      <p>Deze kavels krijgen het label <strong>Populair</strong> op de website. De rangschikking telt kavelweergaven over <?= $popularDays ?> UTC-dagen, inclusief vandaag.</p>
       <?php foreach ($popularGroups as $group => $popularLots): ?>
         <?php if ($popularSplitActive): ?><h3><?=e($group === 'veiling' ? 'Veiling — top 5' : 'Marktplaats — top 5')?></h3><?php endif; ?>
         <div class="dashboard-table-scroll"><table class="dashboard-table">
-          <thead><tr><th>Positie</th><th>Kavelnr.</th><th>Kavel</th><th>Weergaven (7 dagen)</th><th>Label</th></tr></thead>
+          <thead><tr><th>Positie</th><th>Kavelnr.</th><th>Kavel</th><th>Weergaven</th><th>Label</th></tr></thead>
           <tbody>
           <?php foreach ($popularLots as $rank => $popularLot): ?>
             <tr>
@@ -370,12 +495,13 @@ admin_top('Bezoekersstatistieken');
               <td><strong>Populair</strong></td>
             </tr>
           <?php endforeach; ?>
-          <?php if (!$popularLots): ?><tr><td colspan="5">Nog geen bekeken kavels in deze groep tijdens de laatste 7 dagen.</td></tr><?php endif; ?>
+          <?php if (!$popularLots): ?><tr><td colspan="5">Nog geen bekeken kavels in deze groep voor de gekozen periode.</td></tr><?php endif; ?>
           </tbody>
         </table></div>
       <?php endforeach; ?>
     </section>
     <section class="dashboard-panel"><h2>Top 10 meest bekeken kavels</h2>
+      <p>Deze week en de vorige vier weken (UTC).</p>
       <div class="dashboard-table-scroll"><table class="dashboard-table"><thead><tr><th>Nr.</th><th>Titel</th><th>Weergaven</th></tr></thead><tbody>
       <?php foreach ($top as $lot): ?><tr><td><?=e((string)$lot['lot_number'])?></td><td><?=e($lot['title'])?></td><td><?=e((string)$lot['views'])?></td></tr><?php endforeach; ?>
       <?php if (!$top): ?><tr><td colspan="3">Nog geen kavelweergaven.</td></tr><?php endif; ?>
@@ -449,7 +575,7 @@ admin_top('Bezoekersstatistieken');
   </section>
   <section class="dashboard-panel" aria-labelledby="analytics-delete-title">
     <h2 id="analytics-delete-title">Statistiekgegevens handmatig verwijderen</h2>
-    <p>Er gebeurt geen automatische opschoning. Verwijderen is definitief en raakt uitsluitend de tabel met bezoekersstatistieken; kavels, accounts en foto's blijven behouden. De data-only snapshots bevatten deze statistieken niet. Ook geaggregeerde statistieken worden verwijderd.</p>
+    <p>De dagelijkse archivering bewaart alleen voor de laatste 15 UTC-dagen afzonderlijke dagwaarden. Oudere tellingen blijven beschikbaar als weektotalen. Met de formulieren hieronder wis je statistiekgegevens definitief. De data-only snapshots bevatten deze statistieken niet.</p>
     <?php if ($deleteError !== ''): ?><div class="alert error" role="alert"><?=e($deleteError)?></div><?php endif; ?>
     <?php if ($deletePreview !== null): ?>
       <div class="alert" role="status">
@@ -474,7 +600,7 @@ admin_top('Bezoekersstatistieken');
           <input type="hidden" name="action" value="preview_delete">
           <input type="hidden" name="scope" value="before">
           <h3>Verwijder alles vóór een datum</h3>
-          <p>De gekozen datum zelf blijft behouden. De grens geldt in UTC.</p>
+          <p>Daggegevens worden verwijderd tot aan de gekozen datum (UTC). Weektotalen worden alleen verwijderd als de hele week vóór die datum valt.</p>
           <label for="analytics-before">Grensdatum</label>
           <input id="analytics-before" type="date" name="cutoff" required max="<?=e(gmdate('Y-m-d'))?>">
           <button type="submit" <?=!$available?'disabled':''?>>Bekijk te verwijderen records</button>

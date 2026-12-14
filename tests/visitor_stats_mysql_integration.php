@@ -632,3 +632,66 @@ fwrite(STDOUT, "Two competing manual one-day archive requests passed: lock refus
 fwrite(STDOUT, "Experimental one-day concurrent row-lock regression passed\\n");
 fwrite(STDOUT, "Experimental one-day archival passed: isolated commits and resume\\n");
 echo "MySQL archive integration passed: accuracy, idempotency, rollback, malformed-data protection, recovery, recent-day protection\\n";
+
+require_once dirname(__DIR__) . '/private/visitor_stats_weekly.php';
+$migration = file_get_contents(dirname(__DIR__) . '/database/migrations/20261214_visitor_stats_week_totals.sql');
+$migration = preg_replace('/^--[^\n]*$/m', '', $migration);
+foreach (explode(';', $migration) as $statement) {
+    if (trim($statement) !== '') $pdo->exec($statement);
+}
+$pdo->exec('DELETE FROM visitor_stats_daily');
+$pdo->exec('DELETE FROM visitor_stats_day_totals');
+$pdo->exec('DELETE FROM visitor_stats_lot_totals');
+$monday = $utcToday->modify('monday this week')->modify('-4 weeks');
+$olderDays = [
+    $monday->modify('-1 day')->format('Y-m-d'),
+    $monday->format('Y-m-d'),
+    $monday->modify('+6 days')->format('Y-m-d'),
+];
+$retainedDay = $utcToday->modify('-14 days')->format('Y-m-d');
+$lastExpiredDay = $utcToday->modify('-15 days')->format('Y-m-d');
+$insertDay = $pdo->prepare('INSERT INTO visitor_stats_day_totals VALUES (?,2,10,6)');
+$insertLot = $pdo->prepare('INSERT INTO visitor_stats_lot_totals VALUES (?,7,2,6)');
+foreach ([...$olderDays, $lastExpiredDay, $retainedDay] as $day) {
+    $insertDay->execute([$day]);
+    $insertLot->execute([$day]);
+}
+$pdo->exec('RENAME TABLE visitor_stats_week_lot_totals TO test_hidden_week_lot_totals');
+try {
+    visitor_stats_compact_one_day($pdo);
+    throw new RuntimeException('Expected weekly compaction to fail');
+} catch (PDOException $error) {
+    check((string)$error->getCode() === '42S02', 'Weekly write failed outside the rollback simulation');
+} finally {
+    $pdo->exec('RENAME TABLE test_hidden_week_lot_totals TO visitor_stats_week_lot_totals');
+}
+check((int)$pdo->query('SELECT COUNT(*) FROM visitor_stats_week_totals')->fetchColumn() === 0
+    && (int)$pdo->query('SELECT COUNT(*) FROM visitor_stats_day_totals')->fetchColumn() === 5,
+    'Failed lot compaction must roll back the completed week write');
+for ($i = 0; $i < 4; ++$i) {
+    check(visitor_stats_compact_one_day($pdo) === 2, 'Expected one daily total and one daily lot row compacted');
+}
+check(visitor_stats_compact_one_day($pdo) === null, 'Repeat compaction must be a no-op');
+check($pdo->query('SELECT visit_date FROM visitor_stats_day_totals')->fetchColumn() === $retainedDay
+    && $pdo->query('SELECT visit_date FROM visitor_stats_lot_totals')->fetchColumn() === $retainedDay,
+    'Exactly 15 UTC dates, including today, must be retained');
+$weeks = $pdo->query('SELECT week_start, day_mask, visitor_days, views, lot_views FROM visitor_stats_week_totals ORDER BY week_start')
+    ->fetchAll(PDO::FETCH_UNIQUE);
+check((int)$weeks[$monday->modify('-1 week')->format('Y-m-d')]['day_mask'] === 64
+    && (int)$weeks[$monday->format('Y-m-d')]['day_mask'] === 65
+    && (int)$weeks[$monday->format('Y-m-d')]['visitor_days'] === 4,
+    'Sunday and Monday must use the correct Monday buckets');
+check(array_sum(array_column($weeks, 'views')) === 40
+    && array_sum(array_column($weeks, 'lot_views')) === 24
+    && (int)$pdo->query('SELECT SUM(views) FROM visitor_stats_week_lot_totals')->fetchColumn() === 24,
+    'Compaction must conserve all overall and per-lot totals');
+$insertDay->execute([$olderDays[0]]);
+$replayBlocked = false;
+try {
+    visitor_stats_compact_one_day($pdo);
+} catch (RuntimeException $error) {
+    $replayBlocked = $error->getMessage() === 'Calendar day already compacted';
+}
+check($replayBlocked && (int)$pdo->query('SELECT SUM(views) FROM visitor_stats_week_totals')->fetchColumn() === 40,
+    'A repeated historical aggregate must not be added twice');
+fwrite(STDOUT, "Weekly compaction integration passed: 15-day retention, Monday buckets, rollback and replay protection\n");

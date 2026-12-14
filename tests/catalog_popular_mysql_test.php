@@ -45,4 +45,21 @@ foreach ($groups as $group => $ranked) {
   if ($actual !== $expected) throw new RuntimeException('Bad view ranking or draft filtering for '.$group);
   if ((int)$ranked[0]['total_views'] !== 1000) throw new RuntimeException('Archived and raw views not combined');
 }
+catalog_set_popularity_days($pdo, 14);
+try {
+  $groups = catalog_popular_lots($pdo, true);
+  foreach ($groups as $group => $ranked) {
+    if ((int)$ranked[0]['lot_id'] !== $ids[$group][5]) {
+      throw new RuntimeException('Persisted 14-day window did not change the default public ranking');
+    }
+  }
+  $outsideWindow = $pdo->prepare('INSERT INTO visitor_stats_lot_totals (visit_date,lot_id,visitor_days,views) VALUES (UTC_DATE() - INTERVAL 14 DAY,?,2,100000)');
+  $outsideWindow->execute([$ids['veiling'][4]]);
+  if ((int)catalog_popular_lots($pdo, true)['veiling'][0]['lot_id'] !== $ids['veiling'][5]) {
+    throw new RuntimeException('Popularity counted the fifteenth UTC date');
+  }
+} finally {
+  catalog_set_popularity_days($pdo, 7);
+}
+echo "PASS: persisted popularity period changes the public ranking and retains a correct 14-day cutoff.\n";
 echo "PASS: live and archived seven-day views, split rankings and draft exclusions in isolated MySQL.\n";
