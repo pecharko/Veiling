@@ -115,12 +115,20 @@ try {
             && str_contains($dayGraph[1] ?? '', 'visitor-chart-axis-views" x="629"')
             && !str_contains($dayGraph[1] ?? '', '<details'),
             'Visitor counts are on the left and views per visitor are on the right, with values on the chart');
-        preview_check(substr_count($weekGraph[1] ?? '', '<path class="visitor-chart-line"') === 2
+        preview_check(substr_count($weekGraph[1] ?? '', 'class="visitor-chart-period"') === 8
+            && substr_count($weekGraph[1] ?? '', '<path class="visitor-chart-line"') === 2
             && str_contains($weekGraph[1] ?? '', $statsMonday->modify('-1 week')->format('d/m/Y')
                 . ' – ' . $statsMonday->modify('-1 day')->format('d/m/Y')
                 . ' · Bezoekersdagen: 8 · Paginaweergaven per bezoeker: 9,63')
             && !str_contains($weekGraph[1] ?? '', $statsMonday->format('d/m/Y') . ' – '),
             'Weekly tooltip combines both sources and excludes the current week');
+        foreach ([4 => 4, 30 => 30, 3 => 8, 31 => 8] as $requestedWeeks => $shownWeeks) {
+            [$filteredStatus, $filteredStats] = preview_request('/admin/statistieken.php?weken='.$requestedWeeks);
+            preg_match('~aria-labelledby="visitor-chart-weekly">(.*?)</section>~s', $filteredStats, $filteredWeek);
+            preview_check($filteredStatus === 200
+                && substr_count($filteredWeek[1] ?? '', 'class="visitor-chart-period"') === $shownWeeks,
+                'Weekly statistics enforce the 4 to 30 week filter: '.$requestedWeeks);
+        }
         preg_match('~Top 10 meest bekeken kavels</h2>(.*?)</section>~s', $stats, $topTable);
         preview_check(str_contains($topTable[1] ?? '', 'src="/assets/voorbeeld-elise-van-acker-werk-02.webp"')
             && !str_contains($topTable[1] ?? '', 'voorbeeld-elise-van-acker-werk-01.webp')
@@ -128,10 +136,10 @@ try {
             'Top ten uses the first sorted lot photo and shows a placeholder for a lot without photos');
         $periodAction = ['action'=>'set_popularity_period', 'days'=>'14'];
         [$denied] = preview_request('/admin/statistieken.php', ['csrf'=>'invalid']+$periodAction);
-        [$stored, , $redirectHeaders] = preview_request('/admin/statistieken.php', ['csrf'=>preview_csrf($stats)]+$periodAction);
+        [$stored, , $redirectHeaders] = preview_request('/admin/statistieken.php?weken=30', ['csrf'=>preview_csrf($stats)]+$periodAction);
         [, $stats] = preview_request('/admin/statistieken.php');
         preview_check($denied === 403 && $stored === 303
-            && str_ends_with($redirectHeaders['location'][0] ?? '', '#popular-lots-title')
+            && str_ends_with($redirectHeaders['location'][0] ?? '', '?weken=30#popular-lots-title')
             && str_contains($stats, 'value="14" aria-pressed="true"')
             && (int)$pdo->query('SELECT days FROM visitor_stats_popularity_state WHERE id=1')->fetchColumn() === 14,
             'Popularity period requires CSRF and persists for the public catalogue');
