@@ -374,6 +374,11 @@ function preview_seed_popularity(PDO $pdo): void {
         }
         foreach ($statements[0] as $statement) $pdo->exec($statement);
     }
+    $weekly = file_get_contents(dirname(__DIR__, 2) . '/database/migrations/20261214_visitor_stats_week_totals.sql');
+    if (!is_string($weekly)) throw new RuntimeException('Preview weekly analytics migration missing.');
+    foreach (explode(';', $weekly) as $statement) {
+        if (trim($statement) !== '') $pdo->exec($statement);
+    }
     $raw = (int)$pdo->query('SELECT COUNT(*) FROM visitor_stats_daily')->fetchColumn();
     $archived = (int)$pdo->query('SELECT COUNT(*) FROM visitor_stats_lot_totals')->fetchColumn();
     if ($raw > 0 || $archived > 0) return; // Keep any existing local test data.
