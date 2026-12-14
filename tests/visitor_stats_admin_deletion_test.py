@@ -32,7 +32,8 @@ class AnalyticsAdminDeletionTests(unittest.TestCase):
         self.assertNotIn("DELETE FROM visitor_stats_daily", TRACKING)
 
     def test_admin_displays_cutoff_exclusive_and_full_deletion(self):
-        self.assertIn("De gekozen datum zelf blijft behouden", SOURCE)
+        self.assertIn("Weektotalen worden alleen verwijderd als de hele week vóór die datum valt", SOURCE)
+        self.assertIn("DELETE FROM visitor_stats_week_totals WHERE week_start <= DATE_SUB(?, INTERVAL 7 DAY)", SOURCE)
         self.assertIn("Verwijder alle statistieken", SOURCE)
         self.assertIn('type="date"', SOURCE)
         self.assertIn("Het aantal kan bij gelijktijdige bezoekers", SOURCE)

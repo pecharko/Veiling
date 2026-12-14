@@ -63,7 +63,8 @@ try {
     if (!$pdo->query("SHOW COLUMNS FROM settings LIKE 'is_site_online'")->fetch()) {
         $pdo->exec("ALTER TABLE settings ADD COLUMN is_site_online TINYINT NOT NULL DEFAULT 1");
     }
-    foreach (['database/visitor_stats.sql','database/visitor_stats_aggregates.sql'] as $fixtureSql) {
+    foreach (['database/visitor_stats.sql','database/visitor_stats_aggregates.sql',
+              'database/migrations/20261214_visitor_stats_week_totals.sql'] as $fixtureSql) {
         $sql = file_get_contents(dirname(__DIR__).'/'.$fixtureSql);
         $sql = preg_replace('/^\s*--[^\n]*$/m', '', (string)$sql);
         foreach (explode(';', (string)$sql) as $statement) if (trim($statement) !== '') $pdo->exec($statement);
@@ -87,6 +88,33 @@ try {
     preview_check($status === 303, 'Anonymous preview POST requires login');
 
     $csrf = preview_login();
+    $statsMonday = (new DateTimeImmutable('today', new DateTimeZone('UTC')))->modify('monday this week');
+    $previousMonday = $statsMonday->modify('-1 week')->format('Y-m-d');
+    $previousSunday = $statsMonday->modify('-1 day')->format('Y-m-d');
+    $pdo->prepare('INSERT INTO visitor_stats_week_totals VALUES (?,1,5,50,0)')->execute([$previousMonday]);
+    $pdo->prepare('INSERT INTO visitor_stats_day_totals VALUES (?,3,27,0)')->execute([$previousSunday]);
+    try {
+        [$statsStatus, $stats] = preview_request('/admin/statistieken.php');
+        preg_match('~aria-labelledby="visitor-chart-daily">(.*?)</section>~s', $stats, $dayGraph);
+        preg_match('~aria-labelledby="visitor-chart-weekly">(.*?)</section>~s', $stats, $weekGraph);
+        preview_check($statsStatus === 200 && substr_count($dayGraph[1] ?? '', '<time ') === 7
+            && str_contains($weekGraph[1] ?? '', '<time datetime="'.$previousMonday.'">')
+            && !str_contains($weekGraph[1] ?? '', '<time datetime="'.$statsMonday->format('Y-m-d').'">')
+            && str_contains($weekGraph[1] ?? '', 'aria-label="Paginaweergaven: 77"'),
+            'Statistics show seven UTC dates and combine stored and recent days in the completed week');
+        $periodAction = ['action'=>'set_popularity_period', 'days'=>'14'];
+        [$denied] = preview_request('/admin/statistieken.php', ['csrf'=>'invalid']+$periodAction);
+        [$stored] = preview_request('/admin/statistieken.php', ['csrf'=>preview_csrf($stats)]+$periodAction);
+        [, $stats] = preview_request('/admin/statistieken.php');
+        preview_check($denied === 403 && $stored === 303
+            && str_contains($stats, 'value="14" aria-pressed="true"')
+            && (int)$pdo->query('SELECT days FROM visitor_stats_popularity_state WHERE id=1')->fetchColumn() === 14,
+            'Popularity period requires CSRF and persists for the public catalogue');
+    } finally {
+        $pdo->exec('UPDATE visitor_stats_popularity_state SET days=7 WHERE id=1');
+        $pdo->prepare('DELETE FROM visitor_stats_week_totals WHERE week_start=?')->execute([$previousMonday]);
+        $pdo->prepare('DELETE FROM visitor_stats_day_totals WHERE visit_date=?')->execute([$previousSunday]);
+    }
     [$status,$body] = preview_request('/index.php?admin_preview_action=start');
     preview_check($status === 200 && !str_contains($body,'ADMINVOORBEELD') && !str_contains($body,'Preview fixture'), 'Login alone or GET flag cannot enter preview');
     $before = preview_views();
