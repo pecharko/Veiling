@@ -35,9 +35,9 @@ $pages = [
 foreach ($pages as $pageName) {
     $page = file_get_contents($root . '/catalogus-public/' . $pageName);
     $expectedVersion = match ($pageName) {
-        'index.php' => 213,
+        'index.php' => 214,
         'kunstenaars.php' => 212,
-        'kavel.php' => 204,
+        'kavel.php' => 214,
         'kunstenaar.php' => 209,
         default => 196,
     };
