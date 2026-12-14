@@ -369,6 +369,8 @@ admin_top('Bezoekersstatistieken');
   .visitor-chart-grid{stroke:#d9cec6;stroke-width:1;vector-effect:non-scaling-stroke}
   .visitor-chart-label{fill:#4c5853;font:16px system-ui,sans-serif}
   .visitor-chart-visitors{color:#276356}
+  .visitor-chart-axis-views{fill:#98243d}
+  .visitor-chart-axis-visitors{fill:#276356}
   .visitor-chart-views .visitor-chart-point{fill:none}
   .visitor-chart-views{color:#98243d}
   .visitor-chart-line{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;vector-effect:non-scaling-stroke}
@@ -446,10 +448,14 @@ admin_top('Bezoekersstatistieken');
         <?php if ($rows): ?>
           <?php
             $visitorLabel = $chart === 'daily' ? 'Unieke bezoekers' : 'Bezoekersdagen';
-            $series = ['visitors' => $visitorLabel, 'views' => 'Paginaweergaven'];
+            $series = ['visitors' => $visitorLabel, 'views' => 'Paginaweergaven per bezoeker'];
             $rows = array_reverse($rows, true);
-            $maximum = max(1, max(array_column($rows, 'visitors')), max(array_column($rows, 'views')));
-            $tickStep = (int)ceil($maximum / 4);
+            $ratios = array_map(static fn(array $row): ?float =>
+                $row['visitors'] > 0 ? $row['views'] / $row['visitors'] : null, $rows);
+            $tickSteps = [
+                'views' => ceil(max(1, max($ratios)) / 2) / 2,
+                'visitors' => (int)ceil(max(1, max(array_column($rows, 'visitors'))) / 4),
+            ];
             $xLabels = [];
             $points = ['visitors' => [], 'views' => []];
             $lastIndex = count($rows) - 1;
@@ -460,38 +466,55 @@ admin_top('Bezoekersstatistieken');
             }
             $index = 0;
             foreach ($rows as $start => $values) {
-                $x = $lastIndex === 0 ? 352 : (int)round(64 + 576 * $index / $lastIndex);
+                $x = $lastIndex === 0 ? 342 : (int)round(64 + 556 * $index / $lastIndex);
                 if (in_array($index, $labelIndices, true)) {
                     $date = new DateTimeImmutable($start, $todayUtc->getTimezone());
                     $xLabels[$x] = $date->format($chart === 'daily' ? 'd/m' : 'd/m/y');
                 }
                 foreach ($series as $metric => $label) {
-                    $y = (int)round(214 - 192 * $values[$metric] / (4 * $tickStep));
-                    $points[$metric][] = [$x, $y, $values['label'] . ' · ' . $label . ': ' . $values[$metric]];
+                    $value = $metric === 'views' ? $ratios[$start] : $values['visitors'];
+                    if ($value === null) {
+                        $points[$metric][] = null;
+                        continue;
+                    }
+                    $y = (int)round(214 - 192 * $value / (4 * $tickSteps[$metric]));
+                    $display = $metric === 'views' ? number_format($value, 2, ',', '') : (string)$value;
+                    $points[$metric][] = [$x, $y, $values['label'] . ' · ' . $label . ': ' . $display];
                 }
                 ++$index;
             }
           ?>
           <p class="visitor-chart-legend">
             <?php foreach ($series as $metric => $label): ?>
-              <span><span class="visitor-chart-key visitor-chart-<?=e($metric)?>" aria-hidden="true"></span><?=e($label)?></span>
+              <span><span class="visitor-chart-key visitor-chart-<?=e($metric)?>" aria-hidden="true"></span><?=e($label)?> (<?= $metric === 'views' ? 'linkeras' : 'rechteras' ?>)</span>
             <?php endforeach; ?>
           </p>
           <svg class="visitor-chart" viewBox="0 0 684 256" role="img" aria-labelledby="visitor-chart-<?=e($chart)?> visitor-chart-description-<?=e($chart)?>">
-            <desc id="visitor-chart-description-<?=e($chart)?>">Lijngrafiek van oud naar nieuw. De exacte waarden staan onder de grafiek.</desc>
+            <desc id="visitor-chart-description-<?=e($chart)?>">Van oud naar nieuw. Links staan paginaweergaven per bezoeker, rechts het aantal bezoekers of bezoekersdagen. Zonder bezoekers is er geen verhouding.</desc>
             <?php for ($tick = 0; $tick <= 4; ++$tick): $y = 214 - 48 * $tick; ?>
-              <line class="visitor-chart-grid" x1="64" x2="640" y1="<?= $y ?>" y2="<?= $y ?>"/>
-              <text class="visitor-chart-label" x="55" y="<?= $y ?>" dy=".35em" text-anchor="end"><?= $tick * $tickStep ?></text>
+              <line class="visitor-chart-grid" x1="64" x2="620" y1="<?= $y ?>" y2="<?= $y ?>"/>
+              <text class="visitor-chart-label visitor-chart-axis-views" x="55" y="<?= $y ?>" dy=".35em" text-anchor="end"><?=e(rtrim(rtrim(number_format($tick * $tickSteps['views'], 1, ',', ''), '0'), ','))?></text>
+              <text class="visitor-chart-label visitor-chart-axis-visitors" x="629" y="<?= $y ?>" dy=".35em"><?= $tick * $tickSteps['visitors'] ?></text>
             <?php endfor; ?>
             <?php foreach ($xLabels as $x => $label): ?>
               <text class="visitor-chart-label" x="<?= $x ?>" y="242" text-anchor="middle"><?=e($label)?></text>
             <?php endforeach; ?>
             <?php foreach ($points as $metric => $seriesPoints): ?>
+              <?php
+                $commands = [];
+                $pen = 'M';
+                foreach ($seriesPoints as $point) {
+                    if ($point === null) {
+                        $pen = 'M';
+                        continue;
+                    }
+                    $commands[] = $pen . $point[0] . ',' . $point[1];
+                    $pen = 'L';
+                }
+              ?>
               <g class="visitor-chart-<?=e($metric)?>">
-                <polyline class="visitor-chart-line" points="<?=e(implode(' ', array_map(
-                    static fn(array $point): string => $point[0] . ',' . $point[1], $seriesPoints
-                )))?>"/>
-                <?php foreach ($seriesPoints as [$x, $y, $pointLabel]): ?>
+                <?php if ($commands): ?><path class="visitor-chart-line" d="<?=e(implode(' ', $commands))?>"/><?php endif; ?>
+                <?php foreach (array_filter($seriesPoints) as [$x, $y, $pointLabel]): ?>
                   <circle class="visitor-chart-point" cx="<?= $x ?>" cy="<?= $y ?>" r="<?= $metric === 'visitors' ? 3 : 5 ?>">
                     <title><?=e($pointLabel)?></title>
                   </circle>
@@ -503,11 +526,11 @@ admin_top('Bezoekersstatistieken');
             <summary>Exacte waarden</summary>
             <div class="dashboard-table-scroll"><table class="dashboard-table">
               <thead><tr><th scope="col"><?= $chart === 'daily' ? 'Dag' : 'Week' ?></th>
-              <th scope="col"><?=e($visitorLabel)?></th><th scope="col">Paginaweergaven</th></tr></thead>
+              <th scope="col"><?=e($visitorLabel)?></th><th scope="col">Paginaweergaven per bezoeker</th></tr></thead>
               <tbody>
               <?php foreach ($rows as $start => $values): ?>
                 <tr><th scope="row"><time datetime="<?=e($start)?>"><?=e($values['label'])?></time></th>
-                  <td><?= (int)$values['visitors'] ?></td><td><?= (int)$values['views'] ?></td></tr>
+                  <td><?= (int)$values['visitors'] ?></td><td><?= $ratios[$start] === null ? '—' : e(number_format($ratios[$start], 2, ',', '')) ?></td></tr>
               <?php endforeach; ?>
               </tbody>
             </table></div>
@@ -694,9 +717,11 @@ admin_top('Bezoekersstatistieken');
       feedback.hidden = true;
 
       try {
-        const response = await fetch(form.action, {
+        const data = new FormData(form);
+        data.set('days', event.submitter.value);
+        const response = await fetch(form.getAttribute('action'), {
           method: 'POST',
-          body: new URLSearchParams(new FormData(form, event.submitter))
+          body: new URLSearchParams(data)
         });
         if (!response.ok) throw new Error('Popularity response was unavailable');
 
