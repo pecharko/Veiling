@@ -379,8 +379,12 @@ admin_top('Bezoekersstatistieken');
   .visitor-chart-legend{display:flex;flex-wrap:wrap;gap:.4rem 1.25rem}
   .visitor-chart-key{display:inline-block;width:1.4rem;margin-right:.35rem;vertical-align:middle;border-top:3px solid currentColor}
   .visitor-chart-key.visitor-chart-views{border-top-style:dashed}
-  .visitor-chart-values{margin-top:.7rem}
-  .visitor-chart-values summary{cursor:pointer}
+  .visitor-chart-hit{fill:transparent;cursor:crosshair}
+  .visitor-chart-tooltip{visibility:hidden;pointer-events:none}
+  .visitor-chart-period:hover .visitor-chart-tooltip,.visitor-chart-period:focus .visitor-chart-tooltip{visibility:visible}
+  .visitor-chart-tooltip rect{fill:#fff;stroke:#d9cec6}
+  .visitor-chart-tooltip text{fill:#23322c;font:16px system-ui,sans-serif}
+  .visitor-chart-tooltip-date{font-weight:700}
   @media(max-width:600px){.visitor-chart-label{font-size:20px}}
 </style>
 <div class="dashboard-modern">
@@ -458,6 +462,7 @@ admin_top('Bezoekersstatistieken');
             ];
             $xLabels = [];
             $points = ['visitors' => [], 'views' => []];
+            $hoverPeriods = [];
             $lastIndex = count($rows) - 1;
             $tickIntervals = min($lastIndex, $chart === 'daily' ? 6 : 3);
             $labelIndices = [0];
@@ -465,12 +470,14 @@ admin_top('Bezoekersstatistieken');
                 $labelIndices[] = (int)round($tick * $lastIndex / $tickIntervals);
             }
             $index = 0;
+            $spacing = 556 / max(1, $lastIndex);
             foreach ($rows as $start => $values) {
-                $x = $lastIndex === 0 ? 342 : (int)round(64 + 556 * $index / $lastIndex);
+                $x = $lastIndex === 0 ? 342 : 64 + $spacing * $index;
                 if (in_array($index, $labelIndices, true)) {
                     $date = new DateTimeImmutable($start, $todayUtc->getTimezone());
-                    $xLabels[$x] = $date->format($chart === 'daily' ? 'd/m' : 'd/m/y');
+                    $xLabels[(int)round($x)] = $date->format($chart === 'daily' ? 'd/m' : 'd/m/y');
                 }
+                $tooltipY = 214;
                 foreach ($series as $metric => $label) {
                     $value = $metric === 'views' ? $ratios[$start] : $values['visitors'];
                     if ($value === null) {
@@ -478,23 +485,35 @@ admin_top('Bezoekersstatistieken');
                         continue;
                     }
                     $y = (int)round(214 - 192 * $value / (4 * $tickSteps[$metric]));
-                    $display = $metric === 'views' ? number_format($value, 2, ',', '') : (string)$value;
-                    $points[$metric][] = [$x, $y, $values['label'] . ' · ' . $label . ': ' . $display];
+                    $tooltipY = min($tooltipY, $y);
+                    $points[$metric][] = [round($x, 2), $y];
                 }
+                $hitLeft = max(64, $x - $spacing / 2);
+                $hitRight = min(620, $x + $spacing / 2);
+                $hoverPeriods[] = [
+                    'date' => $values['label'],
+                    'visitorText' => $visitorLabel . ': ' . $values['visitors'],
+                    'ratioText' => 'Paginaweergaven per bezoeker: ' . ($ratios[$start] === null
+                        ? '—' : number_format($ratios[$start], 2, ',', '')),
+                    'left' => round($hitLeft, 2),
+                    'width' => round($hitRight - $hitLeft, 2),
+                    'tooltipX' => (int)($x < 342 ? $x + 12 : $x - 312),
+                    'tooltipY' => $tooltipY >= 104 ? $tooltipY - 80 : $tooltipY + 10,
+                ];
                 ++$index;
             }
           ?>
           <p class="visitor-chart-legend">
             <?php foreach ($series as $metric => $label): ?>
-              <span><span class="visitor-chart-key visitor-chart-<?=e($metric)?>" aria-hidden="true"></span><?=e($label)?> (<?= $metric === 'views' ? 'linkeras' : 'rechteras' ?>)</span>
+              <span><span class="visitor-chart-key visitor-chart-<?=e($metric)?>" aria-hidden="true"></span><?=e($label)?> (<?= $metric === 'visitors' ? 'linkeras' : 'rechteras' ?>)</span>
             <?php endforeach; ?>
           </p>
-          <svg class="visitor-chart" viewBox="0 0 684 256" role="img" aria-labelledby="visitor-chart-<?=e($chart)?> visitor-chart-description-<?=e($chart)?>">
-            <desc id="visitor-chart-description-<?=e($chart)?>">Van oud naar nieuw. Links staan paginaweergaven per bezoeker, rechts het aantal bezoekers of bezoekersdagen. Zonder bezoekers is er geen verhouding.</desc>
+          <svg class="visitor-chart" viewBox="0 0 684 256" role="group" aria-labelledby="visitor-chart-<?=e($chart)?> visitor-chart-description-<?=e($chart)?>">
+            <desc id="visitor-chart-description-<?=e($chart)?>">Van oud naar nieuw. Links staat het aantal bezoekers of bezoekersdagen, rechts paginaweergaven per bezoeker. Wijs een periode aan om de waarden te zien.</desc>
             <?php for ($tick = 0; $tick <= 4; ++$tick): $y = 214 - 48 * $tick; ?>
               <line class="visitor-chart-grid" x1="64" x2="620" y1="<?= $y ?>" y2="<?= $y ?>"/>
-              <text class="visitor-chart-label visitor-chart-axis-views" x="55" y="<?= $y ?>" dy=".35em" text-anchor="end"><?=e(rtrim(rtrim(number_format($tick * $tickSteps['views'], 1, ',', ''), '0'), ','))?></text>
-              <text class="visitor-chart-label visitor-chart-axis-visitors" x="629" y="<?= $y ?>" dy=".35em"><?= $tick * $tickSteps['visitors'] ?></text>
+              <text class="visitor-chart-label visitor-chart-axis-visitors" x="55" y="<?= $y ?>" dy=".35em" text-anchor="end"><?= $tick * $tickSteps['visitors'] ?></text>
+              <text class="visitor-chart-label visitor-chart-axis-views" x="629" y="<?= $y ?>" dy=".35em"><?=e(rtrim(rtrim(number_format($tick * $tickSteps['views'], 1, ',', ''), '0'), ','))?></text>
             <?php endfor; ?>
             <?php foreach ($xLabels as $x => $label): ?>
               <text class="visitor-chart-label" x="<?= $x ?>" y="242" text-anchor="middle"><?=e($label)?></text>
@@ -514,27 +533,24 @@ admin_top('Bezoekersstatistieken');
               ?>
               <g class="visitor-chart-<?=e($metric)?>">
                 <?php if ($commands): ?><path class="visitor-chart-line" d="<?=e(implode(' ', $commands))?>"/><?php endif; ?>
-                <?php foreach (array_filter($seriesPoints) as [$x, $y, $pointLabel]): ?>
-                  <circle class="visitor-chart-point" cx="<?= $x ?>" cy="<?= $y ?>" r="<?= $metric === 'visitors' ? 3 : 5 ?>">
-                    <title><?=e($pointLabel)?></title>
-                  </circle>
+                <?php foreach (array_filter($seriesPoints) as [$x, $y]): ?>
+                  <circle class="visitor-chart-point" cx="<?= $x ?>" cy="<?= $y ?>" r="<?= $metric === 'visitors' ? 3 : 5 ?>"/>
                 <?php endforeach; ?>
               </g>
             <?php endforeach; ?>
+            <?php foreach ($hoverPeriods as $period): ?>
+              <g class="visitor-chart-period" role="img" tabindex="0"
+                aria-label="<?=e($period['date'] . ' · ' . $period['visitorText'] . ' · ' . $period['ratioText'])?>">
+                <rect class="visitor-chart-hit" x="<?= $period['left'] ?>" y="22" width="<?= $period['width'] ?>" height="192"/>
+                <g class="visitor-chart-tooltip" aria-hidden="true" transform="translate(<?= $period['tooltipX'] ?> <?= $period['tooltipY'] ?>)">
+                  <rect width="300" height="72" rx="6"/>
+                  <text class="visitor-chart-tooltip-date" x="12" y="21"><?=e($period['date'])?></text>
+                  <text x="12" y="41"><?=e($period['visitorText'])?></text>
+                  <text x="12" y="61"><?=e($period['ratioText'])?></text>
+                </g>
+              </g>
+            <?php endforeach; ?>
           </svg>
-          <details class="visitor-chart-values">
-            <summary>Exacte waarden</summary>
-            <div class="dashboard-table-scroll"><table class="dashboard-table">
-              <thead><tr><th scope="col"><?= $chart === 'daily' ? 'Dag' : 'Week' ?></th>
-              <th scope="col"><?=e($visitorLabel)?></th><th scope="col">Paginaweergaven per bezoeker</th></tr></thead>
-              <tbody>
-              <?php foreach ($rows as $start => $values): ?>
-                <tr><th scope="row"><time datetime="<?=e($start)?>"><?=e($values['label'])?></time></th>
-                  <td><?= (int)$values['visitors'] ?></td><td><?= $ratios[$start] === null ? '—' : e(number_format($ratios[$start], 2, ',', '')) ?></td></tr>
-              <?php endforeach; ?>
-              </tbody>
-            </table></div>
-          </details>
         <?php else: ?>
           <p>Nog geen gegevens voor een afgeronde week.</p>
         <?php endif; ?>
