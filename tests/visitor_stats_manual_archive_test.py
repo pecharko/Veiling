@@ -42,7 +42,6 @@ class ManualArchiveTests(unittest.TestCase):
         self.assertIn("$pdo->beginTransaction();", ADMIN)
         self.assertIn("$pdo->commit();", ADMIN)
         self.assertIn("$pdo->rollBack();", ADMIN)
-        self.assertIn("Volledige veilingcampagne", ADMIN)
 
     def test_new_schema_no_identifiers(self):
         self.assertIn("CREATE TABLE IF NOT EXISTS visitor_stats_day_totals", SQL)

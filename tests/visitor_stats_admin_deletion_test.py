@@ -9,7 +9,7 @@ TRACKING = (ROOT / "private/visitor_stats.php").read_text()
 
 class AnalyticsAdminDeletionTests(unittest.TestCase):
     def test_admin_auth_and_csrf_guard_before_writes(self):
-        self.assertLess(SOURCE.index("require_auth();"), SOURCE.index("if (is_post())"))
+        self.assertLess(SOURCE.index("require_administrator();"), SOURCE.index("if (is_post())"))
         self.assertLess(SOURCE.index("check_csrf();"), SOURCE.index("DELETE FROM visitor_stats_daily"))
         self.assertIn("csrf_field()", SOURCE)
 

@@ -168,25 +168,30 @@ try {
     ['expired-cleanup@example.invalid', -1, null, null],
     ['pending-cleanup@example.invalid', 1, null, null],
     ['accepted-cleanup@example.invalid', -1, '2026-01-01 00:00:00', null],
-    ['revoked-cleanup@example.invalid', -1, null, '2026-01-01 00:00:00'],
+    ['revoked-cleanup@example.invalid', 1, null, '2026-01-01 00:00:00'],
   ];
   [$usersStatus, $usersPage] = request_page('/admin/gebruikers.php');
-  $cleanupAction = 'delete-expired-invitations';
-  $existingExpired = (int)db()->query('SELECT COUNT(*) FROM admin_invitations
-    WHERE accepted_at IS NULL AND revoked_at IS NULL AND expires_at <= UTC_TIMESTAMP()')->fetchColumn();
-  claim($usersStatus===200 && str_contains($usersPage,$cleanupAction)===($existingExpired>0),
-    'Invitation cleanup visibility follows the presence of expired invitations');
+  $cleanupAction = 'delete-inactive-invitations';
+  $existingRemovable = (int)db()->query('SELECT COUNT(*) FROM admin_invitations
+    WHERE accepted_at IS NULL AND (revoked_at IS NOT NULL OR expires_at <= UTC_TIMESTAMP())')->fetchColumn();
+  claim($usersStatus===200 && str_contains($usersPage,$cleanupAction)===($existingRemovable>0),
+    'Invitation cleanup visibility follows the presence of expired or revoked invitations');
 
   $insertInvite = db()->prepare("INSERT INTO admin_invitations
     (name,email,role,created_at,expires_at,accepted_at,revoked_at)
-    VALUES ('CI uitnodiging',?,'assistant',UTC_TIMESTAMP()-INTERVAL 2 DAY,
+    VALUES ('CI uitnodiging',?,'assistant',@cleanup_fixture_created_at,
       TIMESTAMPADD(HOUR,?,UTC_TIMESTAMP()),?,?)");
+  db()->exec('SET @cleanup_fixture_created_at = UTC_TIMESTAMP() - INTERVAL 2 DAY');
   foreach ($invitationFixtures as $invitation) $insertInvite->execute($invitation);
   $savedInvites = static fn(): array => db()->query(
     "SELECT email FROM admin_invitations WHERE email LIKE '%-cleanup@example.invalid' ORDER BY email"
   )->fetchAll(PDO::FETCH_COLUMN);
   [, $usersPage] = request_page('/admin/gebruikers.php');
-  claim(str_contains($usersPage,$cleanupAction), 'Expired invitations make the cleanup action available');
+  claim(str_contains($usersPage,$cleanupAction), 'Inactive invitations make the cleanup action available');
+  $fixturePositions = array_map(static fn(array $fixture) => strpos($usersPage, $fixture[0]), $invitationFixtures);
+  claim(!in_array(false, $fixturePositions, true) && $fixturePositions[3] < $fixturePositions[2]
+    && $fixturePositions[2] < $fixturePositions[1] && $fixturePositions[1] < $fixturePositions[0],
+    'Invitations with the same creation timestamp show newest ID first');
   $cleanupRequest = ['action'=>$cleanupAction, 'current_password'=>'ci-password-not-a-real-secret'];
   [$deniedCsrf] = request_page('/admin/gebruikers.php', ['csrf'=>'invalid']+$cleanupRequest);
   [$deniedPassword] = request_page('/admin/gebruikers.php', [
@@ -196,13 +201,12 @@ try {
     'Invitation cleanup requires CSRF and the current password');
   [$cleaned] = request_page('/admin/gebruikers.php', ['csrf'=>token($usersPage)]+$cleanupRequest);
   [, $usersPage] = request_page('/admin/gebruikers.php');
-  $expectedFlash = $existingExpired===0 ? '1 vervallen uitnodiging verwijderd.'
-    : ($existingExpired+1).' vervallen uitnodigingen verwijderd.';
+  $expectedFlash = ($existingRemovable+2).' uitnodigingen verwijderd.';
   claim($cleaned===303 && $savedInvites()===['accepted-cleanup@example.invalid',
-      'pending-cleanup@example.invalid', 'revoked-cleanup@example.invalid']
+      'pending-cleanup@example.invalid']
     && str_contains($usersPage,$expectedFlash)
     && !str_contains($usersPage,$cleanupAction),
-    'Cleanup deletes only expired, unaccepted and unrevoked invitations');
+    'Cleanup deletes expired and revoked invitations while preserving accepted and pending invitations');
 
   // Private seller CRUD with fake contacts and IBAN, before any lots are created.
   [$sellerStatus, $sellerPage] = request_page('/admin/verkopers.php');

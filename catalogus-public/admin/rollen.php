@@ -26,7 +26,8 @@ admin_top('Rollen & rechten');
         <tr><td>Veilingvolgorde wijzigen</td><td>Ja</td><td>Nee</td><td>Ja</td></tr>
         <tr><td>Catalogus- en kunstenaarsvolgorde wijzigen</td><td>Ja</td><td>Nee</td><td>Ja</td></tr>
         <tr><td>Outlook Web App (OVH) openen</td><td>Ja</td><td>Nee</td><td>Ja</td></tr>
-        <tr><td>Gebruikersbeheer, instellingen, statistieken, back-ups en systeemcheck</td><td>Ja</td><td>Nee</td><td>Nee</td></tr>
+        <tr><td>Statistieken bekijken</td><td>Ja</td><td>Ja</td><td>Ja</td></tr>
+        <tr><td>Gebruikersbeheer, instellingen, statistiekenconfiguratie, back-ups en systeemcheck</td><td>Ja</td><td>Nee</td><td>Nee</td></tr>
         <tr><td>Tijdelijk van rol wisselen</td><td>Ja, alle rollen</td><td>Nee</td><td>Assistent en terug naar Veilingmeester</td></tr>
       </tbody>
     </table>

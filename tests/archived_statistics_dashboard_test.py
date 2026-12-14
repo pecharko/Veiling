@@ -2,10 +2,11 @@
 import unittest
 from pathlib import Path
 
-PAGE = (Path(__file__).resolve().parents[1] / "catalogus-public/admin/statistieken.php").read_text()
+ADMIN = Path(__file__).resolve().parents[1] / "catalogus-public/admin"
+PAGE = (ADMIN / "statistieken-overzicht.php").read_text()
 
 class ArchivedStatisticsDashboardTest(unittest.TestCase):
-    def test_recent_totals_and_top_ten_use_all_storage_tiers(self):
+    def test_charts_and_top_ten_use_all_storage_tiers(self):
         for suffix in ("week_totals", "day_totals", "daily", "week_lot_totals", "lot_totals"):
             self.assertIn(f"FROM visitor_stats_{suffix}", PAGE)
         self.assertIn("modify('monday this week')", PAGE)
@@ -19,7 +20,7 @@ class ArchivedStatisticsDashboardTest(unittest.TestCase):
         self.assertIn("SELECT week_start period_start, 1 weekly", PAGE)
 
     def test_dashboard_queries_do_not_write(self):
-        chunk = PAGE.split("    // Archived days are stored in totals;")[1].split("} catch (PDOException")[0]
+        chunk = PAGE.split("try {", 1)[1].split("} catch (PDOException", 1)[0]
         self.assertNotIn("DELETE ", chunk)
         self.assertNotIn("INSERT ", chunk)
 

@@ -3,12 +3,13 @@ declare(strict_types=1);
 // Same configured top-five algorithm must drive both public tags and admin statistics.
 $root = dirname(__DIR__);
 $catalog = file_get_contents($root . '/catalogus-public/index.php');
-$admin = file_get_contents($root . '/catalogus-public/admin/statistieken.php');
+$admin = file_get_contents($root . '/catalogus-public/admin/statistieken-overzicht.php');
+$config = file_get_contents($root . '/catalogus-public/admin/statistieken.php');
 $helper = file_get_contents($root . '/private/catalog_popular_lots.php');
 $css = file_get_contents($root . '/catalogus-public/assets/catalogus.css');
 $fixture = file_get_contents($root . '/dev/preview/seed.php');
 if (!is_string($catalog) || !is_string($admin) || !is_string($helper)
-    || !is_string($css) || !is_string($fixture)) throw new RuntimeException('Missing popularity source');
+    || !is_string($css) || !is_string($fixture) || !is_string($config)) throw new RuntimeException('Missing popularity source');
 function popular_assert(bool $ok, string $message): void {
     if (!$ok) throw new RuntimeException($message);
 }
@@ -26,8 +27,9 @@ popular_assert(str_contains($admin, '$popularSplitActive = (int)(settings()[\'ca
 popular_assert(str_contains($admin, 'Veiling — top 5') && str_contains($admin, 'Marktplaats — top 5'), 'Admin displays both groups');
 popular_assert(str_contains($admin, 'title\'])?></td>') && str_contains($admin, "total_views"), 'Admin displays lot names and view counts');
 popular_assert(str_contains($admin, "Nog geen bekeken kavels"), 'Empty groups clearly explained');
-popular_assert(str_contains($css, '.lot-popular-tag{position:absolute;top:12px;right:12px;'), 'Visible tag styling');
+popular_assert(str_contains($css, '.lot-cover .lot-sold-badge,.lot-cover .public-new-tag,.lot-cover .lot-popular-tag,'), 'Visible tag styling');
 popular_assert(str_contains($catalog, 'catch (PDOException $exception)'), 'Statistics failure never blocks public catalog');
 popular_assert(str_contains($catalog, '>Populair</span>'), 'Public card has the visible tag');
-popular_assert(str_contains($admin, 'Periode populaire kavels') && str_contains($admin, 'Top 10 meest bekeken kavels'), 'Admin includes popular and historical top ten');
+popular_assert(str_contains($config, 'Periode populaire kavels') && !str_contains($admin, 'set_popularity_period')
+    && str_contains($admin, 'Top 10 meest bekeken kavels'), 'Config holds the period controls and the report shows the rankings');
 echo "PASS: catalog and admin share configurable top-five rankings.\\n";

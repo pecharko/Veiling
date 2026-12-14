@@ -29,7 +29,7 @@ popular_detail_assert(
 );
 popular_detail_assert(
     str_contains($css, '.main-photo{position:relative;')
-    && str_contains($css, '.lot-popular-tag{position:absolute;'),
+    && str_contains($css, '.main-photo .detail-sold-badge,.main-photo .detail-popular-tag{position:absolute;'),
     'Existing popular tag must be positioned inside main image on desktop/mobile'
 );
 popular_detail_assert(
