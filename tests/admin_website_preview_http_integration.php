@@ -120,9 +120,10 @@ try {
             'Top ten uses the first sorted lot photo and shows a placeholder for a lot without photos');
         $periodAction = ['action'=>'set_popularity_period', 'days'=>'14'];
         [$denied] = preview_request('/admin/statistieken.php', ['csrf'=>'invalid']+$periodAction);
-        [$stored] = preview_request('/admin/statistieken.php', ['csrf'=>preview_csrf($stats)]+$periodAction);
+        [$stored, , $redirectHeaders] = preview_request('/admin/statistieken.php', ['csrf'=>preview_csrf($stats)]+$periodAction);
         [, $stats] = preview_request('/admin/statistieken.php');
         preview_check($denied === 403 && $stored === 303
+            && str_ends_with($redirectHeaders['location'][0] ?? '', '#popular-lots-title')
             && str_contains($stats, 'value="14" aria-pressed="true"')
             && (int)$pdo->query('SELECT days FROM visitor_stats_popularity_state WHERE id=1')->fetchColumn() === 14,
             'Popularity period requires CSRF and persists for the public catalogue');
