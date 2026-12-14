@@ -119,6 +119,51 @@ try {
   ]);
   claim($status === 303, 'Valid login redirects');
 
+  $filterUsers = [
+    ['ci-filter-active@example.invalid', 'assistant', 1],
+    ['ci-filter-inactive@example.invalid', 'assistant', 0],
+    ['ci-filter-auctioneer@example.invalid', 'veilingmeester', 1],
+  ];
+  $insertFilterUser = db()->prepare("INSERT INTO admins (name,email,password_hash,role,is_active)
+    VALUES ('CI filteraccount',?,'unused-test-hash',?,?)");
+  $deleteFilterUser = db()->prepare('DELETE FROM admins WHERE email = ?');
+  $fixtureEmails = [];
+  try {
+    foreach ($filterUsers as $fixture) {
+      $insertFilterUser->execute($fixture);
+      $fixtureEmails[] = $fixture[0];
+    }
+    $fixtureEmailsWithAdmin = [...$fixtureEmails, 'ci-admin@example.invalid'];
+    foreach ([
+      'all' => [0, 1, 2, 3],
+      'active' => [0, 2, 3],
+      'off' => [1],
+      'administrator' => [3],
+      'veilingmeester' => [2],
+      'assistant' => [0, 1],
+    ] as $filter => $expectedUsers) {
+      [$status, $html] = request_page('/admin/gebruikers.php?filter='.$filter);
+      preg_match('~<table class="ua-user-list">.*?</table>~s', $html, $table);
+      $visibleUsers = array_keys(array_filter($fixtureEmailsWithAdmin,
+        static fn(string $email): bool => str_contains($table[0] ?? '', $email)));
+      $filterHref = $filter === 'all' ? 'gebruikers.php' : 'gebruikers.php?filter='.$filter;
+      claim($status === 200 && $visibleUsers === $expectedUsers
+        && str_contains($html, $filterHref.'#ua-filters" aria-current="true"'),
+        'User management filters accounts and highlights the selected tile: '.$filter);
+      if ($filter === 'all') {
+        claim(substr_count($html, 'class="ua-stat"') === 6
+          && !str_contains($html, 'id="ua-search"') && !str_contains($html, 'id="ua-filter"')
+          && str_contains($table[0], '<th scope="col">Rol</th>')
+          && str_contains($table[0], '<td class="ua-user-role">Veilingmeester</td>')
+          && str_contains($table[0], '<td class="ua-user-role">Assistent</td>')
+          && str_contains($table[0], '<td class="ua-user-role">Administrator</td>'),
+          'User management has six tiles and a dedicated role column');
+      }
+    }
+  } finally {
+    foreach ($fixtureEmails as $email) $deleteFilterUser->execute([$email]);
+  }
+
   $invitationFixtures = [
     ['expired-cleanup@example.invalid', -1, null, null],
     ['pending-cleanup@example.invalid', 1, null, null],
