@@ -1,24 +1,49 @@
 <?php
 declare(strict_types=1);
 
+function catalog_popularity_days(PDO $pdo): int
+{
+    try {
+        $days = $pdo->query('SELECT days FROM visitor_stats_popularity_state WHERE id=1')->fetchColumn();
+    } catch (PDOException $error) {
+        if ((string)$error->getCode() !== '42S02') throw $error;
+        // The existing seven-day ranking remains available during the additive schema rollout.
+        return 7;
+    }
+    return (int)$days === 14 ? 14 : 7;
+}
+
+function catalog_set_popularity_days(PDO $pdo, int $days): void
+{
+    if (!in_array($days, [7, 14], true)) throw new InvalidArgumentException('Unsupported popularity window');
+    $stmt = $pdo->prepare('INSERT INTO visitor_stats_popularity_state (id, days) VALUES (1, ?)
+        ON DUPLICATE KEY UPDATE days=?');
+    $stmt->execute([$days, $days]);
+}
+
 /**
  * The exact "Populair" ranking shared by the public catalogue and admin stats.
- * Seven UTC dates including today; raw and archived dates are disjoint.
+ * The selected window covers seven or fourteen UTC dates including today. Raw and archived dates are disjoint.
  * No visitor identifiers are selected, and this function never writes data.
  *
  * @return array<string,list<array<string,mixed>>> Key 'alle', or 'veiling'/'markt'.
  */
-function catalog_popular_lots(PDO $pdo, bool $splitActive): array
+function catalog_popular_lots(PDO $pdo, bool $splitActive, ?int $days = null): array
 {
+    $previousDays = match ($days ?? catalog_popularity_days($pdo)) {
+        7 => 6,
+        14 => 13,
+        default => throw new InvalidArgumentException('Unsupported popularity window'),
+    };
     $groups = $splitActive ? ['veiling' => [], 'markt' => []] : ['alle' => []];
     $sql = "SELECT l.id AS lot_id, l.lot_number, l.title, l.sale_location, SUM(v.views) AS total_views
       FROM (
         SELECT lot_id, SUM(views) AS views FROM visitor_stats_daily
-        WHERE page_kind='lot' AND visit_date BETWEEN UTC_DATE() - INTERVAL 6 DAY AND UTC_DATE()
+        WHERE page_kind='lot' AND visit_date BETWEEN UTC_DATE() - INTERVAL $previousDays DAY AND UTC_DATE()
         GROUP BY lot_id
         UNION ALL
         SELECT lot_id, SUM(views) AS views FROM visitor_stats_lot_totals
-        WHERE visit_date BETWEEN UTC_DATE() - INTERVAL 6 DAY AND UTC_DATE()
+        WHERE visit_date BETWEEN UTC_DATE() - INTERVAL $previousDays DAY AND UTC_DATE()
         GROUP BY lot_id
       ) v INNER JOIN lots l ON l.id=v.lot_id
       WHERE l.status IN ('published','sold')

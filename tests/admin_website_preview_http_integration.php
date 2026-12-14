@@ -63,7 +63,8 @@ try {
     if (!$pdo->query("SHOW COLUMNS FROM settings LIKE 'is_site_online'")->fetch()) {
         $pdo->exec("ALTER TABLE settings ADD COLUMN is_site_online TINYINT NOT NULL DEFAULT 1");
     }
-    foreach (['database/visitor_stats.sql','database/visitor_stats_aggregates.sql'] as $fixtureSql) {
+    foreach (['database/visitor_stats.sql','database/visitor_stats_aggregates.sql',
+              'database/migrations/20261214_visitor_stats_week_totals.sql'] as $fixtureSql) {
         $sql = file_get_contents(dirname(__DIR__).'/'.$fixtureSql);
         $sql = preg_replace('/^\s*--[^\n]*$/m', '', (string)$sql);
         foreach (explode(';', (string)$sql) as $statement) if (trim($statement) !== '') $pdo->exec($statement);
@@ -87,6 +88,72 @@ try {
     preview_check($status === 303, 'Anonymous preview POST requires login');
 
     $csrf = preview_login();
+    $statsMonday = (new DateTimeImmutable('today', new DateTimeZone('UTC')))->modify('monday this week');
+    $previousMonday = $statsMonday->modify('-1 week')->format('Y-m-d');
+    $previousSunday = $statsMonday->modify('-1 day')->format('Y-m-d');
+    $pdo->prepare('INSERT INTO visitor_stats_week_totals VALUES (?,1,5,50,0)')->execute([$previousMonday]);
+    $pdo->prepare('INSERT INTO visitor_stats_day_totals VALUES (?,3,27,0)')->execute([$previousSunday]);
+    $pdo->prepare("INSERT INTO lot_images (lot_id,path,sort_order)
+        SELECT id,'assets/voorbeeld-elise-van-acker-werk-01.webp',2 FROM lots WHERE lot_number=990101")->execute();
+    $pdo->prepare("INSERT INTO lot_images (lot_id,path,sort_order)
+        SELECT id,'assets/voorbeeld-elise-van-acker-werk-02.webp',1 FROM lots WHERE lot_number=990101")->execute();
+    $pdo->prepare('INSERT INTO visitor_stats_week_lot_totals (week_start,lot_id,visitor_days,views)
+        SELECT ?,id,1,7 FROM lots WHERE lot_number IN (990101,990102)')->execute([$previousMonday]);
+    try {
+        [$statsStatus, $stats] = preview_request('/admin/statistieken.php');
+        preg_match('~aria-labelledby="visitor-chart-daily">(.*?)</section>~s', $stats, $dayGraph);
+        preg_match('~aria-labelledby="visitor-chart-weekly">(.*?)</section>~s', $stats, $weekGraph);
+        preg_match_all('~aria-label="(\d{2}/\d{2}/\d{4}) · Unieke bezoekers:~', $dayGraph[1] ?? '', $dates);
+        $utcToday = new DateTimeImmutable('today', new DateTimeZone('UTC'));
+        $expectedDates = [];
+        for ($offset = 6; $offset >= 0; --$offset) {
+            $expectedDates[] = $utcToday->modify("-$offset days")->format('d/m/Y');
+        }
+        preview_check($statsStatus === 200 && $dates[1] === $expectedDates,
+            'Daily line chart places the seven UTC dates in chronological order');
+        preview_check(str_contains($dayGraph[1] ?? '', 'visitor-chart-axis-visitors" x="55"')
+            && str_contains($dayGraph[1] ?? '', 'visitor-chart-axis-views" x="629"')
+            && !str_contains($dayGraph[1] ?? '', '<details'),
+            'Visitor counts are on the left and views per visitor are on the right, with values on the chart');
+        preview_check(substr_count($weekGraph[1] ?? '', 'class="visitor-chart-period"') === 8
+            && substr_count($weekGraph[1] ?? '', '<path class="visitor-chart-line"') === 2
+            && str_contains($weekGraph[1] ?? '', $statsMonday->modify('-1 week')->format('d/m/Y')
+                . ' – ' . $statsMonday->modify('-1 day')->format('d/m/Y')
+                . ' · Bezoekersdagen: 8 · Paginaweergaven per bezoeker: 9,63')
+            && !str_contains($weekGraph[1] ?? '', $statsMonday->format('d/m/Y') . ' – '),
+            'Weekly tooltip combines both sources and excludes the current week');
+        foreach ([4 => 4, 30 => 30, 3 => 8, 31 => 8] as $requestedWeeks => $shownWeeks) {
+            [$filteredStatus, $filteredStats] = preview_request('/admin/statistieken.php?weken='.$requestedWeeks);
+            preg_match('~aria-labelledby="visitor-chart-weekly">(.*?)</section>~s', $filteredStats, $filteredWeek);
+            preview_check($filteredStatus === 200
+                && substr_count($filteredWeek[1] ?? '', 'class="visitor-chart-period"') === $shownWeeks,
+                'Weekly statistics enforce the 4 to 30 week filter: '.$requestedWeeks);
+        }
+        preg_match('~Top 10 meest bekeken kavels</h2>(.*?)</section>~s', $stats, $topTable);
+        preview_check(str_contains($topTable[1] ?? '', 'src="/assets/voorbeeld-elise-van-acker-werk-02.webp"')
+            && !str_contains($topTable[1] ?? '', 'voorbeeld-elise-van-acker-werk-01.webp')
+            && str_contains($topTable[1] ?? '', 'aria-label="Geen foto"'),
+            'Top ten uses the first sorted lot photo and shows a placeholder for a lot without photos');
+        preg_match_all('~<tr>\s*<td>(\d+)</td>\s*<td>\d+</td>~', $topTable[1] ?? '', $positions);
+        preview_check(str_contains($topTable[1] ?? '', '<th>Positie</th>') && count($positions[1]) >= 2
+            && array_map('intval', $positions[1]) === range(1, count($positions[1])),
+            'Top ten positions run consecutively in ranking order');
+        $periodAction = ['action'=>'set_popularity_period', 'days'=>'14'];
+        [$denied] = preview_request('/admin/statistieken.php', ['csrf'=>'invalid']+$periodAction);
+        [$stored, , $redirectHeaders] = preview_request('/admin/statistieken.php?weken=30', ['csrf'=>preview_csrf($stats)]+$periodAction);
+        [, $stats] = preview_request('/admin/statistieken.php');
+        preview_check($denied === 403 && $stored === 303
+            && str_ends_with($redirectHeaders['location'][0] ?? '', '?weken=30#popular-lots-title')
+            && str_contains($stats, 'value="14" aria-pressed="true"')
+            && (int)$pdo->query('SELECT days FROM visitor_stats_popularity_state WHERE id=1')->fetchColumn() === 14,
+            'Popularity period requires CSRF and persists for the public catalogue');
+    } finally {
+        $pdo->exec('UPDATE visitor_stats_popularity_state SET days=7 WHERE id=1');
+        $pdo->prepare('DELETE FROM visitor_stats_week_totals WHERE week_start=?')->execute([$previousMonday]);
+        $pdo->prepare('DELETE FROM visitor_stats_week_lot_totals WHERE week_start=? AND lot_id IN
+            (SELECT id FROM lots WHERE lot_number IN (990101,990102))')->execute([$previousMonday]);
+        $pdo->prepare('DELETE FROM visitor_stats_day_totals WHERE visit_date=?')->execute([$previousSunday]);
+    }
     [$status,$body] = preview_request('/index.php?admin_preview_action=start');
     preview_check($status === 200 && !str_contains($body,'ADMINVOORBEELD') && !str_contains($body,'Preview fixture'), 'Login alone or GET flag cannot enter preview');
     $before = preview_views();
