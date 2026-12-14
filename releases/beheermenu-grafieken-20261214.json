@@ -1,0 +1,20 @@
+{
+  "schema": 1,
+  "files": [
+    {
+      "path": "catalogus-public/admin/admin.css",
+      "source_sha256": "55b74fa05686083237f5f27bd1f58f3cce5ea4449d553d4c3d9fea8867a26613",
+      "remote_sha256": "f0ebefb6da9c697d7f0d78ebe1433b9fd927017cffedfc4b4b9f5530311444d7"
+    },
+    {
+      "path": "catalogus-public/admin/statistieken-overzicht.php",
+      "source_sha256": "fcb49fcd38c0401ed2c1cb38145395489d26cbf324c230fb4001408a18e9b3d2",
+      "remote_sha256": "54b5bce67f6843c56241ccbd4ad9521859df726f35be83197dbe99b02a52c8b0"
+    },
+    {
+      "path": "private/bootstrap.php",
+      "source_sha256": "cb5b5508fb474d063174f9f2401074a4b8bdb4d90dd5beaaf3d183e4054256a9",
+      "remote_sha256": "e6b28abd7247e5c78fde1f8492108577cc7e5ab3fb13a3321e17d7fa414fc97a"
+    }
+  ]
+}

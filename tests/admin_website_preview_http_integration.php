@@ -149,7 +149,7 @@ try {
             'All-time top ten adds archived views from before the former cutoff and sorts by the combined total');
         [$configStatus, $config] = preview_request('/admin/statistieken.php');
         preview_check($configStatus === 200
-            && str_contains($config, 'Statistieken config</a><a href="/admin/statistieken-overzicht.php">Statistieken</a>')
+            && str_contains($config, 'href="/admin/statistieken.php" aria-current="page">Statistieken config</a><a href="/admin/statistieken-overzicht.php">Statistieken</a>')
             && !str_contains($config, 'id="visitor-chart-weekly"')
             && !str_contains($config, 'id="popular-lots-results"')
             && !str_contains($config, 'class="dashboard-stats"')
@@ -175,7 +175,7 @@ try {
             [$configStatus] = preview_request('/admin/statistieken.php');
             preview_check($switched === 303 && $readStatus === 200 && $writeStatus === 405
                 && $configStatus === ($role === 'administrator' ? 200 : 403)
-                && str_contains($report, '>Statistieken</a>')
+                && str_contains($report, 'href="/admin/statistieken-overzicht.php" aria-current="page">Statistieken</a>')
                 && str_contains($report, 'id="visitor-chart-daily"') && str_contains($report, 'id="visitor-chart-weekly"')
                 && str_contains($report, 'id="popular-lots-results"')
                 && str_contains($report, 'id="popular-lots-title">Populaire kavels over de laatste 14 dagen</h2>')
