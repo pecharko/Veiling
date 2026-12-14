@@ -110,6 +110,13 @@ try {
     $before=ip_views();
     [, $page]=ip_http('/index.php');ip_http('/kavel.php?nr=999111');
     ip_check(ip_views()===$before && str_contains($page,'Statistieken kunnen worden verzameld'),'Active admin still excluded while the IP exclusion switch is off');
+    [$status] = ip_http('/kavel.php?nr=999111', null, '127.0.0.2', 'anonymous-popularity-test');
+    [$statsStatus, $statsPage] = ip_http('/admin/statistieken.php');
+    preg_match('~id="popular-lots-results">(.*?)</section>~s', $statsPage, $ranking);
+    ip_check($status === 200 && ip_views() === $before + 1 && $statsStatus === 200
+        && str_contains($ranking[1] ?? '', 'kavel.php?nr=999111')
+        && str_contains($statsPage, 'Bezoeken vanuit een aangemelde beheerderssessie tellen nooit mee.'),
+        'With IP exclusion off, a signed-out visit from the same IP enters the seven-day ranking');
     ip_check(ip_login('127.0.0.5','off-login')===303 && ip_rows()===4,'Login continues registering addresses while exclusion is off');
     [$status]=ip_http('/admin/statistieken.php',['action'=>'toggle_ip_exclusion','enabled'=>'1','csrf'=>$csrf]);
     ip_check($status===303 && analytics_ip_exclusion_enabled($pdo) && ip_rows()===4,'Re-enabling reuses the complete preserved list');

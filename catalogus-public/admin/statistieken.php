@@ -418,7 +418,8 @@ admin_top('Bezoekersstatistieken');
       <p><strong>Huidige status: <?= $ipEnabled ? 'Aan' : 'Uit' ?></strong> · <?=e($ipCount)?> opgeslagen IP-adressen.</p>
     <?php endif; ?>
     <p>Na elke geslaagde login slaan we het IP-adres per account op. Bestaande combinaties worden niet dubbel toegevoegd. Bij verwijdering van een account worden ook de bijbehorende IP-adressen verwijderd. Een IP-adres dat bij een ander account staat, blijft uitgesloten. Bij ingeschakelde uitsluiting telt geen enkel bezoek vanaf deze adressen mee in bezoekers- of kavelstatistieken, ook na uitloggen en vanuit een andere browser. Gebruikers die hetzelfde internetadres delen vallen onder dezelfde uitsluiting.</p>
-    <p>Deze functie staat standaard aan. Uitschakelen bewaart de lijst en laat bezoeken weer normaal tellen wanneer bezoekersregistratie aan staat. Lijst en instelling zitten niet in snapshots en blijven bij herstel behouden.</p>
+    <p>Deze functie staat standaard aan. Als IP-uitsluiting uitstaat, komen anonieme bezoeken vanaf opgeslagen IP-adressen weer in aanmerking. De lijst blijft bewaard. Lijst en instelling zitten niet in snapshots en blijven bij herstel behouden.</p>
+    <p>Bezoeken vanuit een aangemelde beheerderssessie tellen nooit mee. Test met IP-uitsluiting uit in een privévenster zonder aan te melden.</p>
     <?php if ($ipToggleError !== ''): ?><div class="alert error" role="alert"><?=e($ipToggleError)?></div><?php endif; ?>
     <form method="post" action="<?=e(url('admin/statistieken.php'))?>">
       <?=csrf_field()?>
