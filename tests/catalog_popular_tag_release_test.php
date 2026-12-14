@@ -26,7 +26,7 @@ popular_assert(str_contains($admin, '$popularSplitActive = (int)(settings()[\'ca
 popular_assert(str_contains($admin, 'Veiling — top 5') && str_contains($admin, 'Marktplaats — top 5'), 'Admin displays both groups');
 popular_assert(str_contains($admin, 'title\'])?></td>') && str_contains($admin, "total_views"), 'Admin displays lot names and view counts');
 popular_assert(str_contains($admin, "Nog geen bekeken kavels"), 'Empty groups clearly explained');
-popular_assert(str_contains($css, '.lot-popular-tag{position:absolute;top:12px;right:12px;'), 'Visible tag styling');
+popular_assert(str_contains($css, '.lot-cover .lot-sold-badge,.lot-cover .public-new-tag,.lot-cover .lot-popular-tag,'), 'Visible tag styling');
 popular_assert(str_contains($catalog, 'catch (PDOException $exception)'), 'Statistics failure never blocks public catalog');
 popular_assert(str_contains($catalog, '>Populair</span>'), 'Public card has the visible tag');
 popular_assert(str_contains($admin, 'Periode populaire kavels') && str_contains($admin, 'Top 10 meest bekeken kavels'), 'Admin includes popular and historical top ten');

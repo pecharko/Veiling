@@ -92,12 +92,12 @@ body{background:#fffaf6;color:var(--ink)}
 .lot-badge{border-radius:8px}
 .lot-cover{overflow:visible}
 .lot-card{position:relative}
-.lot-sold-badge,.public-new-tag{display:inline-flex;align-items:center;justify-content:center;min-width:118px;padding:12px 16px 11px;border:1px solid #afc7b1;border-radius:2px;background:linear-gradient(180deg,#dcebdc,#cfe3cf);color:#244b37;font-size:13px;line-height:1.2;letter-spacing:.07em;font-weight:850;text-transform:uppercase;white-space:nowrap;box-shadow:0 10px 22px rgba(36,75,55,.28),0 2px 6px rgba(36,75,55,.18);transform:rotate(30deg);transform-origin:center}
-.lot-sold-badge::before,.public-new-tag::before{content:"";position:absolute;top:0;right:0;border-style:solid;border-width:0 0 18px 18px;border-color:transparent transparent rgba(255,255,255,.58) transparent}
-.lot-sold-badge::after,.public-new-tag::after{content:"";position:absolute;left:9px;right:9px;top:6px;height:1px;background:rgba(255,255,255,.45)}
-.lot-cover .lot-sold-badge,.lot-cover .public-new-tag,.artists-overview-card>.public-new-tag{position:absolute;right:4px;top:20px;z-index:2}
+.lot-sold-badge,.public-new-tag,.lot-popular-tag{display:inline-flex;align-items:center;justify-content:center;min-width:118px;padding:12px 16px 11px;border:1px solid #afc7b1;border-radius:2px;background:linear-gradient(180deg,#dcebdc,#cfe3cf);color:#244b37;font-size:13px;line-height:1.2;letter-spacing:.07em;font-weight:850;text-transform:uppercase;white-space:nowrap;box-shadow:0 10px 22px rgba(36,75,55,.28),0 2px 6px rgba(36,75,55,.18);transform:rotate(30deg);transform-origin:center}
+.lot-sold-badge::before,.public-new-tag::before,.lot-popular-tag::before{content:"";position:absolute;top:0;right:0;border-style:solid;border-width:0 0 18px 18px;border-color:transparent transparent rgba(255,255,255,.58) transparent}
+.lot-sold-badge::after,.public-new-tag::after,.lot-popular-tag::after{content:"";position:absolute;left:9px;right:9px;top:6px;height:1px;background:rgba(255,255,255,.45)}
+.lot-cover .lot-sold-badge,.lot-cover .public-new-tag,.lot-cover .lot-popular-tag,.artists-overview-card>.public-new-tag{position:absolute;right:4px;top:20px;z-index:2}
 .detail-sold-badge{position:relative;flex:none;margin:10px 15px 22px}
-@media(max-width:530px){.lot-cover .lot-sold-badge,.lot-cover .public-new-tag,.artists-overview-card>.public-new-tag{right:4px;top:21px;min-width:88px;padding:9px 9px;font-size:10px}.detail-sold-badge{min-width:100px}}
+@media(max-width:530px){.lot-cover .lot-sold-badge,.lot-cover .public-new-tag,.lot-cover .lot-popular-tag,.artists-overview-card>.public-new-tag{right:4px;top:21px;min-width:88px;padding:9px 9px;font-size:10px}.detail-sold-badge{min-width:100px}}
 
 
 /* Always-on public social footer, independent of catalog lot visibility. */
@@ -184,14 +184,13 @@ body{background:#fffaf6;color:var(--ink)}
   .detail-side-nav-next{right:4px}
 }
 
-/* The seven-day most-viewed lot tag: distinct from the lot number and sold marker. */
-.lot-popular-tag{position:absolute;top:12px;right:12px;z-index:3;display:inline-flex;align-items:center;justify-content:center;padding:7px 11px;border-radius:7px;background:#f7edd5;color:#684216;border:1px solid #d6b16c;font-size:11px;font-weight:850;letter-spacing:.045em;line-height:1.25;box-shadow:0 2px 10px rgba(30,25,12,.14)}
-@media(max-width:800px){.lot-popular-tag{top:9px;right:9px;padding:6px 8px;font-size:10px}}
+.lot-popular-tag{border-color:#d6b16c;background:linear-gradient(180deg,#f7edd5,#f0dfb8);color:#684216;box-shadow:0 10px 22px rgba(104,66,22,.28),0 2px 6px rgba(104,66,22,.18)}
 
-/* On the lot detail photo, keep equally sized badges in opposing top corners. */
-.main-photo .detail-sold-badge{position:absolute;top:47px;left:14px;right:auto;z-index:4;margin:0}
-.main-photo .detail-popular-tag{position:absolute;top:20px;right:14px;z-index:3;min-width:118px;padding:12px 16px 11px;border-radius:2px;font-size:13px;line-height:1.2;letter-spacing:.07em;text-transform:uppercase;pointer-events:none}
-@media(max-width:800px){.main-photo .detail-sold-badge{top:39px;left:10px;min-width:100px;padding:9px 9px;font-size:10px}.main-photo .detail-popular-tag{top:16px;right:10px;min-width:100px;padding:9px 9px;font-size:10px}}
+/* Sold and popular ribbons use the same dimensions on opposite photo corners. */
+.main-photo .detail-sold-badge,.main-photo .detail-popular-tag{position:absolute;top:47px;z-index:4;margin:0}
+.main-photo .detail-sold-badge{left:14px}
+.main-photo .detail-popular-tag{right:14px;pointer-events:none}
+@media(max-width:800px){.main-photo .detail-sold-badge,.main-photo .detail-popular-tag{top:39px;min-width:100px;padding:9px 9px;font-size:10px}.main-photo .detail-sold-badge{left:10px}.main-photo .detail-popular-tag{right:10px}}
 
 
 /* Public artist profile: portrait alongside introduction and an artwork gallery. */
