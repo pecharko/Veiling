@@ -18,7 +18,6 @@ $weeklyChartWeeks = filter_input(INPUT_GET, 'weken', FILTER_VALIDATE_INT, [
 $todayUtc = visitor_stats_today_utc();
 $currentMonday = $todayUtc->modify('monday this week');
 $weeklyChartStart = $currentMonday->modify('-' . $weeklyChartWeeks . ' weeks');
-$reportStart = $currentMonday->modify('-4 weeks')->format('Y-m-d');
 $dailyStart = $todayUtc->modify('-6 days');
 $dailyChart = [];
 for ($day = $todayUtc; $day >= $dailyStart; $day = $day->modify('-1 day')) {
@@ -33,17 +32,15 @@ $popularSplitActive = (int)(settings()['catalog_split_active'] ?? 0) === 1;
 $available = true;
 try {
     $pdo = db();
-    $topLots = $pdo->prepare("SELECT l.id AS lot_id, l.lot_number, l.title, SUM(v.views) views
+    $top = $pdo->query("SELECT l.id AS lot_id, l.lot_number, l.title, SUM(v.views) views
       FROM (
-        SELECT lot_id, views FROM visitor_stats_week_lot_totals WHERE week_start >= ?
+        SELECT lot_id, views FROM visitor_stats_week_lot_totals
         UNION ALL
-        SELECT lot_id, views FROM visitor_stats_lot_totals WHERE visit_date >= ?
+        SELECT lot_id, views FROM visitor_stats_lot_totals
         UNION ALL
-        SELECT lot_id, views FROM visitor_stats_daily WHERE page_kind='lot' AND visit_date >= ?
+        SELECT lot_id, views FROM visitor_stats_daily WHERE page_kind='lot'
       ) v INNER JOIN lots l ON l.id=v.lot_id
-      GROUP BY l.id, l.lot_number, l.title ORDER BY views DESC, l.lot_number LIMIT 10");
-    $topLots->execute([$reportStart, $reportStart, $reportStart]);
-    $top = $topLots->fetchAll();
+      GROUP BY l.id, l.lot_number, l.title ORDER BY views DESC, l.lot_number LIMIT 10")->fetchAll();
     $popularDays = catalog_popularity_days($pdo);
     $popularGroups = catalog_popular_lots($pdo, $popularSplitActive, $popularDays);
     $rankedLots = array_merge($top, ...array_values($popularGroups));
@@ -256,9 +253,9 @@ admin_top('Statistieken');
       </section>
     <?php endforeach; ?>
     <section class="dashboard-panel" aria-labelledby="popular-lots-title">
-      <h2 id="popular-lots-title">Populaire kavels</h2>
+      <h2 id="popular-lots-title">Populaire kavels over de laatste <?= $popularDays ?> dagen</h2>
       <div id="popular-lots-results">
-        <p>Deze kavels krijgen het label <strong>Populair</strong> op de website. De rangschikking telt kavelweergaven over <?= $popularDays ?> UTC-dagen, inclusief vandaag.</p>
+        <p>Deze kavels krijgen het label <strong>Populair</strong> op de website. Vandaag telt mee (UTC).</p>
         <?php foreach ($popularGroups as $group => $popularLots): ?>
           <?php if ($popularSplitActive): ?><h3><?=e($group === 'veiling' ? 'Veiling — top 5' : 'Marktplaats — top 5')?></h3><?php endif; ?>
           <div class="dashboard-table-scroll"><table class="dashboard-table">
@@ -279,8 +276,7 @@ admin_top('Statistieken');
         <?php endforeach; ?>
       </div>
     </section>
-    <section class="dashboard-panel"><h2>Top 10 meest bekeken kavels</h2>
-      <p>Deze week en de vorige vier weken (UTC).</p>
+    <section class="dashboard-panel"><h2>Top 10 meest bekeken kavels aller tijden</h2>
       <div class="dashboard-table-scroll"><table class="dashboard-table"><thead><tr><th>Positie</th><th>Nr.</th><th>Foto</th><th>Titel</th><th>Weergaven</th></tr></thead><tbody>
       <?php foreach ($top as $rank => $lot): ?>
         <tr>

@@ -93,6 +93,7 @@ try {
     $statsMonday = (new DateTimeImmutable('today', new DateTimeZone('UTC')))->modify('monday this week');
     $previousMonday = $statsMonday->modify('-1 week')->format('Y-m-d');
     $previousSunday = $statsMonday->modify('-1 day')->format('Y-m-d');
+    $historicalMonday = $statsMonday->modify('-10 weeks')->format('Y-m-d');
     $pdo->prepare('INSERT INTO visitor_stats_week_totals VALUES (?,1,5,50,0)')->execute([$previousMonday]);
     $pdo->prepare('INSERT INTO visitor_stats_day_totals VALUES (?,3,27,0)')->execute([$previousSunday]);
     $pdo->prepare("INSERT INTO lot_images (lot_id,path,sort_order)
@@ -101,6 +102,8 @@ try {
         SELECT id,'assets/voorbeeld-elise-van-acker-werk-02.webp',1 FROM lots WHERE lot_number=990101")->execute();
     $pdo->prepare('INSERT INTO visitor_stats_week_lot_totals (week_start,lot_id,visitor_days,views)
         SELECT ?,id,1,7 FROM lots WHERE lot_number IN (990101,990102)')->execute([$previousMonday]);
+    $pdo->prepare('INSERT INTO visitor_stats_week_lot_totals (week_start,lot_id,visitor_days,views)
+        SELECT ?,id,1,100 FROM lots WHERE lot_number=990102')->execute([$historicalMonday]);
     try {
         [$statsStatus, $stats] = preview_request('/admin/statistieken-overzicht.php');
         preg_match('~aria-labelledby="visitor-chart-daily">(.*?)</section>~s', $stats, $dayGraph);
@@ -131,7 +134,9 @@ try {
                 && substr_count($filteredWeek[1] ?? '', 'class="visitor-chart-period"') === $shownWeeks,
                 'Weekly statistics enforce the 4 to 30 week filter: '.$requestedWeeks);
         }
-        preg_match('~Top 10 meest bekeken kavels</h2>(.*?)</section>~s', $stats, $topTable);
+        preview_check(str_contains($stats, 'id="popular-lots-title">Populaire kavels over de laatste 7 dagen</h2>'),
+            'The popular lots title shows the default seven-day window');
+        preg_match('~Top 10 meest bekeken kavels aller tijden</h2>(.*?)</section>~s', $stats, $topTable);
         preview_check(str_contains($topTable[1] ?? '', 'src="/assets/voorbeeld-elise-van-acker-werk-02.webp"')
             && !str_contains($topTable[1] ?? '', 'voorbeeld-elise-van-acker-werk-01.webp')
             && str_contains($topTable[1] ?? '', 'aria-label="Geen foto"'),
@@ -140,6 +145,8 @@ try {
         preview_check(str_contains($topTable[1] ?? '', '<th>Positie</th>') && count($positions[1]) >= 2
             && array_map('intval', $positions[1]) === range(1, count($positions[1])),
             'Top ten positions run consecutively in ranking order');
+        preview_check(preg_match('~<tr>\s*<td>1</td>\s*<td>990102</td>.*?<td>107</td>\s*</tr>~s', $topTable[1] ?? '') === 1,
+            'All-time top ten adds archived views from before the former cutoff and sorts by the combined total');
         [$configStatus, $config] = preview_request('/admin/statistieken.php');
         preview_check($configStatus === 200
             && str_contains($config, 'Statistieken config</a><a href="/admin/statistieken-overzicht.php">Statistieken</a>')
@@ -170,7 +177,8 @@ try {
                 && $configStatus === ($role === 'administrator' ? 200 : 403)
                 && str_contains($report, '>Statistieken</a>')
                 && str_contains($report, 'id="visitor-chart-daily"') && str_contains($report, 'id="visitor-chart-weekly"')
-                && str_contains($report, 'id="popular-lots-results"') && str_contains($report, '14 UTC-dagen')
+                && str_contains($report, 'id="popular-lots-results"')
+                && str_contains($report, 'id="popular-lots-title">Populaire kavels over de laatste 14 dagen</h2>')
                 && str_contains($report, 'Top 10 meest bekeken kavels')
                 && !str_contains($report, 'name="days"') && !str_contains($report, 'id="ip-exclusion-title"')
                 && str_contains($report, '>Statistieken config</a>') === ($role === 'administrator')
@@ -187,6 +195,8 @@ try {
         $pdo->prepare('DELETE FROM visitor_stats_week_totals WHERE week_start=?')->execute([$previousMonday]);
         $pdo->prepare('DELETE FROM visitor_stats_week_lot_totals WHERE week_start=? AND lot_id IN
             (SELECT id FROM lots WHERE lot_number IN (990101,990102))')->execute([$previousMonday]);
+        $pdo->prepare('DELETE FROM visitor_stats_week_lot_totals WHERE week_start=? AND lot_id IN
+            (SELECT id FROM lots WHERE lot_number=990102)')->execute([$historicalMonday]);
         $pdo->prepare('DELETE FROM visitor_stats_day_totals WHERE visit_date=?')->execute([$previousSunday]);
     }
     [$status,$body] = preview_request('/index.php?admin_preview_action=start');

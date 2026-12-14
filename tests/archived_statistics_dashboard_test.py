@@ -10,7 +10,6 @@ class ArchivedStatisticsDashboardTest(unittest.TestCase):
         for suffix in ("week_totals", "day_totals", "daily", "week_lot_totals", "lot_totals"):
             self.assertIn(f"FROM visitor_stats_{suffix}", PAGE)
         self.assertIn("modify('monday this week')", PAGE)
-        self.assertIn("modify('-4 weeks')", PAGE)
         self.assertIn("GROUP BY l.id, l.lot_number, l.title ORDER BY views DESC", PAGE)
 
     def test_daily_and_weekly_charts_use_the_archived_totals(self):
