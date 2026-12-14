@@ -36,6 +36,14 @@ if (is_post()) {
                     throw new InvalidArgumentException('Uitnodiging is niet meer openstaand.');
                 }
                 flash('Uitnodiging ingetrokken.');
+            } elseif ($action === 'delete-expired-invitations') {
+                $removed = $pdo->exec('DELETE FROM admin_invitations
+                    WHERE accepted_at IS NULL AND revoked_at IS NULL AND expires_at <= UTC_TIMESTAMP()');
+                flash(match ($removed) {
+                    0 => 'Er zijn geen vervallen uitnodigingen om te verwijderen.',
+                    1 => '1 vervallen uitnodiging verwijderd.',
+                    default => $removed . ' vervallen uitnodigingen verwijderd.',
+                });
             } elseif ($action === 'update') {
                 $name = admin_validated_name((string)($_POST['name'] ?? ''));
                 $target = filter_var($_POST['user_id'] ?? null, FILTER_VALIDATE_INT);
@@ -129,8 +137,11 @@ if (is_post()) {
     }
 }
 $users = $pdo->query('SELECT id,name,email,role,is_active,last_login_at FROM admins ORDER BY name,email')->fetchAll();
-$invitations = $pdo->query('SELECT id,name,email,role,created_at,expires_at,accepted_at,revoked_at FROM admin_invitations ORDER BY created_at DESC')->fetchAll();
-$pendingCount = count(array_filter($invitations, static fn($i) => !$i['accepted_at'] && !$i['revoked_at'] && strtotime($i['expires_at'] . ' UTC') > time()));
+$invitations = $pdo->query('SELECT id,name,email,role,created_at,expires_at,accepted_at,revoked_at,
+    expires_at <= UTC_TIMESTAMP() AS expired FROM admin_invitations ORDER BY created_at DESC')->fetchAll();
+$unresolved = array_filter($invitations, static fn($i) => !$i['accepted_at'] && !$i['revoked_at']);
+$expiredCount = count(array_filter($unresolved, static fn($i) => (bool)$i['expired']));
+$pendingCount = count($unresolved) - $expiredCount;
 $selectedId = filter_input(INPUT_GET, 'id', FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
 $selectedUser = null;
 foreach ($users as $candidate) {
@@ -283,9 +294,16 @@ $roleName = static fn(string $role): string => $role === 'administrator' ? 'Admi
   <section class="ua-panel" style="margin-top:20px" aria-label="Uitnodigingen">
     <div class="ua-panel-head"><h2>Uitnodigingen</h2><p><?= $pendingCount ?> openstaand · Europe/Brussels</p></div>
     <div class="ua-detail-body">
+    <?php if ($expiredCount > 0): ?>
+      <form method="post" class="ua-security-form" onsubmit="return confirm('Alle vervallen uitnodigingen definitief verwijderen?')">
+        <?= csrf_field() ?><input type="hidden" name="action" value="delete-expired-invitations">
+        <label>Jouw wachtwoord<input type="password" name="current_password" required autocomplete="current-password"></label>
+        <button class="ua-button danger" type="submit">Vervallen uitnodigingen verwijderen</button>
+      </form>
+    <?php endif; ?>
     <?php if (!$invitations): ?><p class="ua-hint">Nog geen uitnodigingen.</p><?php endif; ?>
     <?php foreach ($invitations as $invitation):
-      $pending = !$invitation['accepted_at'] && !$invitation['revoked_at'] && strtotime($invitation['expires_at'] . ' UTC') > time();
+      $pending = !$invitation['accepted_at'] && !$invitation['revoked_at'] && !$invitation['expired'];
       $status = $invitation['accepted_at'] ? 'Geaccepteerd' : ($invitation['revoked_at'] ? 'Ingetrokken' : ($pending ? 'Openstaand' : 'Verlopen'));
     ?>
       <div class="ua-access-card"><div><strong><?= e($invitation['name']) ?> · <?= e($invitation['email']) ?></strong>

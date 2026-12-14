@@ -119,6 +119,42 @@ try {
   ]);
   claim($status === 303, 'Valid login redirects');
 
+  $invitationFixtures = [
+    ['expired-cleanup@example.invalid', -1, null, null],
+    ['pending-cleanup@example.invalid', 1, null, null],
+    ['accepted-cleanup@example.invalid', -1, '2026-01-01 00:00:00', null],
+    ['revoked-cleanup@example.invalid', -1, null, '2026-01-01 00:00:00'],
+  ];
+  [$usersStatus, $usersPage] = request_page('/admin/gebruikers.php');
+  $cleanupAction = 'delete-expired-invitations';
+  claim($usersStatus===200 && !str_contains($usersPage,$cleanupAction),
+    'Invitation cleanup is hidden when there are no expired invitations');
+
+  $insertInvite = db()->prepare("INSERT INTO admin_invitations
+    (name,email,role,created_at,expires_at,accepted_at,revoked_at)
+    VALUES ('CI uitnodiging',?,'assistant',UTC_TIMESTAMP()-INTERVAL 2 DAY,
+      TIMESTAMPADD(HOUR,?,UTC_TIMESTAMP()),?,?)");
+  foreach ($invitationFixtures as $invitation) $insertInvite->execute($invitation);
+  $savedInvites = static fn(): array => db()->query(
+    "SELECT email FROM admin_invitations WHERE email LIKE '%-cleanup@example.invalid' ORDER BY email"
+  )->fetchAll(PDO::FETCH_COLUMN);
+  [, $usersPage] = request_page('/admin/gebruikers.php');
+  claim(str_contains($usersPage,$cleanupAction), 'Expired invitations make the cleanup action available');
+  $cleanupRequest = ['action'=>$cleanupAction, 'current_password'=>'ci-password-not-a-real-secret'];
+  [$deniedCsrf] = request_page('/admin/gebruikers.php', ['csrf'=>'invalid']+$cleanupRequest);
+  [$deniedPassword] = request_page('/admin/gebruikers.php', [
+    'csrf'=>token($usersPage), 'current_password'=>'wrong-password',
+  ]+$cleanupRequest);
+  claim($deniedCsrf===403 && $deniedPassword===200 && count($savedInvites())===4,
+    'Invitation cleanup requires CSRF and the current password');
+  [$cleaned] = request_page('/admin/gebruikers.php', ['csrf'=>token($usersPage)]+$cleanupRequest);
+  [, $usersPage] = request_page('/admin/gebruikers.php');
+  claim($cleaned===303 && $savedInvites()===['accepted-cleanup@example.invalid',
+      'pending-cleanup@example.invalid', 'revoked-cleanup@example.invalid']
+    && str_contains($usersPage,'1 vervallen uitnodiging verwijderd.')
+    && !str_contains($usersPage,$cleanupAction),
+    'Cleanup deletes only expired, unaccepted and unrevoked invitations');
+
   // Private seller CRUD with fake contacts and IBAN, before any lots are created.
   [$sellerStatus, $sellerPage] = request_page('/admin/verkopers.php');
   claim($sellerStatus === 200 && str_contains($sellerPage, 'Verkopers beheren')
