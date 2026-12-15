@@ -108,13 +108,13 @@ admin_top('Statistieken');
 <style>
   .visitor-week-filter{display:flex;align-items:center;flex-wrap:wrap;gap:.6rem;margin-bottom:1rem}
   .visitor-week-filter input{width:7ch}
-  .visitor-chart{display:block;width:100%;height:auto;font:13px system-ui,sans-serif}
+  .visitor-chart{display:block;width:100%;height:auto;font:13px system-ui,sans-serif;font-size:calc(13px * var(--visitor-chart-text-scale,1))}
   .visitor-chart-area{fill:var(--canvas)}
   .visitor-chart-grid{stroke:#d9cec6;stroke-width:1;vector-effect:non-scaling-stroke}
   .visitor-chart-label{fill:#4c5853}
-  .visitor-chart-visitors{color:#276356}
+  .visitor-chart-visitors{color:var(--wine)}
   .visitor-chart-axis-views{fill:#98243d}
-  .visitor-chart-axis-visitors{fill:#276356}
+  .visitor-chart-axis-visitors{fill:var(--wine)}
   .visitor-chart-views .visitor-chart-point{fill:none}
   .visitor-chart-views{color:#98243d}
   .visitor-chart-line{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;vector-effect:non-scaling-stroke}
@@ -313,4 +313,21 @@ admin_top('Statistieken');
     </section>
   <?php endif; ?>
 </div>
+<script>
+  (() => {
+    const charts = document.querySelectorAll('.visitor-chart');
+    const capTextSize = (chart, width) => {
+      // The SVG viewBox scales text along with the plot. Compensate only when it grows.
+      const textScale = Math.min(1, chart.viewBox.baseVal.width / width);
+      chart.style.setProperty('--visitor-chart-text-scale', textScale);
+    };
+    const resizeObserver = new ResizeObserver(entries => {
+      for (const {target, contentRect} of entries) capTextSize(target, contentRect.width);
+    });
+    for (const chart of charts) {
+      capTextSize(chart, chart.getBoundingClientRect().width);
+      resizeObserver.observe(chart);
+    }
+  })();
+</script>
 <?php admin_bottom(); ?>
