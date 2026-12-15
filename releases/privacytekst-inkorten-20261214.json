@@ -1,0 +1,10 @@
+{
+  "schema": 1,
+  "files": [
+    {
+      "path": "catalogus-public/privacy.php",
+      "source_sha256": "261afd5b5a789dd17c90e85abaa78ac83515b94f2ab93deb26f442566288d98c",
+      "remote_sha256": "67429bcac2b51c0af94dc9965bb410e7c4a60e9c1140995bdd881856bdaff67b"
+    }
+  ]
+}
