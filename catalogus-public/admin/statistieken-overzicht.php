@@ -106,16 +106,18 @@ $renderCover = static function (?string $cover): void {
 admin_top('Statistieken');
 ?>
 <style>
+  :root{--visitor-chart-views-color:#b74862}
   .visitor-week-filter{display:flex;align-items:center;flex-wrap:wrap;gap:.6rem;margin-bottom:1rem}
   .visitor-week-filter input{width:7ch}
-  .visitor-chart{display:block;width:100%;height:auto}
+  .visitor-chart{display:block;width:100%;height:auto;font:13px system-ui,sans-serif;font-size:calc(13px * var(--visitor-chart-text-scale,1))}
+  .visitor-chart-area{fill:var(--canvas)}
   .visitor-chart-grid{stroke:#d9cec6;stroke-width:1;vector-effect:non-scaling-stroke}
-  .visitor-chart-label{fill:#4c5853;font:13px system-ui,sans-serif}
-  .visitor-chart-visitors{color:#276356}
-  .visitor-chart-axis-views{fill:#98243d}
-  .visitor-chart-axis-visitors{fill:#276356}
+  .visitor-chart-label{fill:#4c5853}
+  .visitor-chart-visitors{color:var(--wine)}
+  .visitor-chart-axis-views{fill:var(--visitor-chart-views-color)}
+  .visitor-chart-axis-visitors{fill:var(--wine)}
   .visitor-chart-views .visitor-chart-point{fill:none}
-  .visitor-chart-views{color:#98243d}
+  .visitor-chart-views{color:var(--visitor-chart-views-color)}
   .visitor-chart-line{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;vector-effect:non-scaling-stroke}
   .visitor-chart-visitors .visitor-chart-line{stroke-width:3}
   .visitor-chart-views .visitor-chart-line{stroke-dasharray:6 4}
@@ -127,9 +129,8 @@ admin_top('Statistieken');
   .visitor-chart-tooltip{visibility:hidden;pointer-events:none}
   .visitor-chart-period:hover .visitor-chart-tooltip,.visitor-chart-period:focus .visitor-chart-tooltip{visibility:visible}
   .visitor-chart-tooltip rect{fill:#fff;stroke:#d9cec6}
-  .visitor-chart-tooltip text{fill:#23322c;font:13px system-ui,sans-serif}
+  .visitor-chart-tooltip text{fill:#23322c}
   .visitor-chart-tooltip-date{font-weight:700}
-  @media(max-width:600px){.visitor-chart-label{font-size:16px}}
 </style>
 <div class="dashboard-modern">
   <?php if (!$available): ?>
@@ -199,6 +200,35 @@ admin_top('Statistieken');
                 ];
                 ++$index;
             }
+            $paths = [];
+            foreach ($points as $metric => $seriesPoints) {
+              $commands = [];
+              $previous = null;
+              foreach ($seriesPoints as $point) {
+                  if ($point === null) {
+                      $previous = null;
+                      continue;
+                  }
+                  [$x, $y] = $point;
+                  if ($previous === null) {
+                      $commands[] = 'M' . $x . ',' . $y;
+                  } else {
+                      [$previousX, $previousY] = $previous;
+                      $handle = ($x - $previousX) / 3;
+                      // Horizontal handles keep the curve within the two measured values.
+                      $commands[] = 'C' . round($previousX + $handle, 2) . ',' . $previousY
+                          . ' ' . round($x - $handle, 2) . ',' . $y . ' ' . $x . ',' . $y;
+                  }
+                  $previous = $point;
+              }
+                $paths[$metric] = implode(' ', $commands);
+            }
+            $visitorArea = '';
+            if ($lastIndex > 0) {
+                $firstX = $points['visitors'][0][0];
+                $lastX = $points['visitors'][$lastIndex][0];
+                $visitorArea = $paths['visitors'] . ' L' . $lastX . ',214 L' . $firstX . ',214 Z';
+            }
           ?>
           <p class="visitor-chart-legend">
             <?php foreach ($series as $metric => $label): ?>
@@ -207,6 +237,9 @@ admin_top('Statistieken');
           </p>
           <svg class="visitor-chart" viewBox="0 0 684 256" role="group" aria-labelledby="visitor-chart-<?=e($chart)?> visitor-chart-description-<?=e($chart)?>">
             <desc id="visitor-chart-description-<?=e($chart)?>">Van oud naar nieuw. Links staat het aantal bezoekers of bezoekersdagen, rechts paginaweergaven per bezoeker. Wijs een periode aan om de waarden te zien.</desc>
+            <?php if ($visitorArea !== ''): ?>
+              <path class="visitor-chart-area" d="<?=e($visitorArea)?>" aria-hidden="true"/>
+            <?php endif; ?>
             <?php for ($tick = 0; $tick <= 4; ++$tick): $y = 214 - 48 * $tick; ?>
               <line class="visitor-chart-grid" x1="64" x2="620" y1="<?= $y ?>" y2="<?= $y ?>"/>
               <text class="visitor-chart-label visitor-chart-axis-visitors" x="55" y="<?= $y ?>" dy=".35em" text-anchor="end"><?= $tick * $tickSteps['visitors'] ?></text>
@@ -216,29 +249,8 @@ admin_top('Statistieken');
               <text class="visitor-chart-label" x="<?= $x ?>" y="242" text-anchor="middle"><?=e($label)?></text>
             <?php endforeach; ?>
             <?php foreach ($points as $metric => $seriesPoints): ?>
-              <?php
-                $commands = [];
-                $previous = null;
-                foreach ($seriesPoints as $point) {
-                    if ($point === null) {
-                        $previous = null;
-                        continue;
-                    }
-                    [$x, $y] = $point;
-                    if ($previous === null) {
-                        $commands[] = 'M' . $x . ',' . $y;
-                    } else {
-                        [$previousX, $previousY] = $previous;
-                        $handle = ($x - $previousX) / 3;
-                        // Horizontal handles keep the curve within the two measured values.
-                        $commands[] = 'C' . round($previousX + $handle, 2) . ',' . $previousY
-                            . ' ' . round($x - $handle, 2) . ',' . $y . ' ' . $x . ',' . $y;
-                    }
-                    $previous = $point;
-                }
-              ?>
               <g class="visitor-chart-<?=e($metric)?>">
-                <?php if ($commands): ?><path class="visitor-chart-line" d="<?=e(implode(' ', $commands))?>"/><?php endif; ?>
+                <?php if ($paths[$metric] !== ''): ?><path class="visitor-chart-line" d="<?=e($paths[$metric])?>"/><?php endif; ?>
                 <?php foreach (array_filter($seriesPoints) as [$x, $y]): ?>
                   <circle class="visitor-chart-point" cx="<?= $x ?>" cy="<?= $y ?>" r="3"/>
                 <?php endforeach; ?>
@@ -302,4 +314,21 @@ admin_top('Statistieken');
     </section>
   <?php endif; ?>
 </div>
+<script>
+  (() => {
+    const charts = document.querySelectorAll('.visitor-chart');
+    const capTextSize = (chart, width) => {
+      // The SVG viewBox scales text along with the plot. Compensate only when it grows.
+      const textScale = Math.min(1, chart.viewBox.baseVal.width / width);
+      chart.style.setProperty('--visitor-chart-text-scale', textScale);
+    };
+    const resizeObserver = new ResizeObserver(entries => {
+      for (const {target, contentRect} of entries) capTextSize(target, contentRect.width);
+    });
+    for (const chart of charts) {
+      capTextSize(chart, chart.getBoundingClientRect().width);
+      resizeObserver.observe(chart);
+    }
+  })();
+</script>
 <?php admin_bottom(); ?>
