@@ -20,8 +20,7 @@ if (is_post()) {
             $file=$_FILES[$position]??null;
             if (!$file || ($file['error']??null)===UPLOAD_ERR_NO_FILE) continue;
             $field=$position;
-            try { $photos[$position]=artist_submission_photo($file); }
-            catch (RuntimeException $error) { throw new InvalidArgumentException($error->getMessage()); }
+            $photos[$position]=artist_submission_photo($file);
         }
         $field='artist_name';
         $input=[];
@@ -39,11 +38,12 @@ if (is_post()) {
         // A saved submission always gets a receipt, independently of artist publication.
         artist_send_submission_receipt(db(),$input['email'],$input['artist_name']);
         echo json_encode(['ok'=>true]);
-    } catch (DomainException $error) {
+    } catch (DomainException) {
         http_response_code(409); echo json_encode(['error'=>ARTIST_DUPLICATE,'field'=>'email','duplicate'=>true]);
-    } catch (InvalidArgumentException $error) {
+    } catch (InvalidArgumentException | PhotoValidationException $error) {
         http_response_code(422); echo json_encode(['error'=>$error->getMessage(),'field'=>$field]);
-    } catch (Throwable) {
+    } catch (Throwable $error) {
+        error_log('[Kunstenaarsformulier] Versturen mislukt bij '.$field.' ('.get_class($error).').');
         http_response_code(503); echo json_encode(['error'=>'Versturen is tijdelijk niet gelukt. Probeer opnieuw of mail het veilingteam.']);
     }
     exit;

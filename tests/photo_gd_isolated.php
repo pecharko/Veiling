@@ -74,10 +74,21 @@ try {
   ftruncate($handle, 16 * 1024 * 1024 + 1);
   fclose($handle);
   try { store_image($oversized, 'oversized.jpg'); throw new RuntimeException('Oversized upload accepted'); }
-  catch (RuntimeException $e) {
+  catch (PhotoValidationException $e) {
     if (!str_contains($e->getMessage(), 'groter dan 16 MB')) throw $e;
-    echo "PASS: upload above 16 MB rejected\n";
+    echo "PASS: upload above 16 MB rejected as a validation error\n";
   }
+
+  $processingFailed = false;
+  try {
+    @write_optimized_webp($input, $tmp . '/missing-directory/output.webp');
+  } catch (PhotoValidationException $e) {
+    throw new RuntimeException('An unavailable destination is an internal processing failure.', 0, $e);
+  } catch (RuntimeException) {
+    $processingFailed = true;
+  }
+  if (!$processingFailed) throw new RuntimeException('Writing to an unavailable destination unexpectedly succeeded.');
+  echo "PASS: unavailable destination is reported as an internal processing failure\n";
 } finally {
   foreach ($produced as $path) catalog_safe_unlink_photo(substr($path, strlen($root . '/catalogus-public/')), $root . '/catalogus-public');
   foreach (glob($tmp . '/*') ?: [] as $path) unlink($path);

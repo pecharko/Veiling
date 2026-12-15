@@ -54,10 +54,14 @@ function seller_image_check(string $kind,int $slot): void {
 }
 function seller_image_upload(PDO $pdo,int $sellerId,string $kind,int $slot,array $file,?int $actorId=null,bool $notifyArtist=false): void {
   seller_image_check($kind,$slot);
-  if (($file['error']??UPLOAD_ERR_NO_FILE)!==UPLOAD_ERR_OK
+  $uploadError=$file['error']??UPLOAD_ERR_NO_FILE;
+  if (in_array($uploadError,[UPLOAD_ERR_NO_TMP_DIR,UPLOAD_ERR_CANT_WRITE,UPLOAD_ERR_EXTENSION],true)) {
+    throw new RuntimeException('Foto-upload kon niet worden verwerkt.');
+  }
+  if ($uploadError!==UPLOAD_ERR_OK
       || !isset($file['tmp_name']) || !is_string($file['tmp_name'])
       || !is_uploaded_file($file['tmp_name'])) {
-    throw new RuntimeException('Selecteer een geldige foto om te uploaden.');
+    throw new PhotoValidationException('Selecteer een geldige foto om te uploaden.');
   }
   $st=$pdo->prepare('SELECT seller_type,submission_hash FROM lot_sellers WHERE id=?');
   $st->execute([$sellerId]);

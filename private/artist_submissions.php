@@ -37,10 +37,15 @@ function artist_verify_human(mixed $token): bool {
 
 function artist_submission_photo(array $file): string {
     $path = $file['tmp_name'] ?? '';
-    if (($file['error'] ?? null)!==UPLOAD_ERR_OK || !is_string($path) || !is_uploaded_file($path)
+    $uploadError = $file['error'] ?? UPLOAD_ERR_NO_FILE;
+    if (in_array($uploadError, [UPLOAD_ERR_NO_TMP_DIR, UPLOAD_ERR_CANT_WRITE, UPLOAD_ERR_EXTENSION], true)) {
+        throw new RuntimeException('Foto-upload kon niet worden verwerkt.');
+    }
+    if ($uploadError!==UPLOAD_ERR_OK || !is_string($path) || !is_uploaded_file($path)
         || filesize($path)>ARTIST_PHOTO_LIMIT) throw new InvalidArgumentException('Kies een foto van maximaal 1,5 MB.');
     $info = @getimagesize($path);
-    if (!$info || max($info[0],$info[1])>1800) throw new InvalidArgumentException('Een foto mag maximaal 1.800 pixels breed of hoog zijn.');
+    if (!$info) throw new PhotoValidationException('Kies een geldige foto in JPG-, PNG- of WebP-formaat.');
+    if (max($info[0],$info[1])>1800) throw new PhotoValidationException('Een foto mag maximaal 1.800 pixels breed of hoog zijn.');
     return artist_private_webp($path);
 }
 
