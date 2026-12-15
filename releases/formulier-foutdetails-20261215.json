@@ -1,0 +1,30 @@
+{
+  "schema": 1,
+  "files": [
+    {
+      "path": "private/images.php",
+      "source_sha256": "6d9e2274deff2759e8664810c01f5b22fdacf1739a069b618e0045710fdb0bef",
+      "remote_sha256": "ea0355c910e1b85fc862d05bd5e87d5cee6014c242804da6771fb8ad56706d5e"
+    },
+    {
+      "path": "private/artist_submissions.php",
+      "source_sha256": "b2c1c9cdca169bc9497672d937ad62580b84c48dec071756015a5c22506c7da3",
+      "remote_sha256": "426b165c2f1bbad2431a7e35c03e5c4d785db3230794d492e8400f6645f955fb"
+    },
+    {
+      "path": "private/seller_images.php",
+      "source_sha256": "5bf82a66860b571c7e34a8c2a0f388711e6355c0e63be0d7524861b2f4f9711f",
+      "remote_sha256": "5094f091acd092a7e8652365ed32b59908814fd5b8a35d313f3f7301aa8bba89"
+    },
+    {
+      "path": "catalogus-public/admin/verkoper.php",
+      "source_sha256": "cc4987434ac575e24147098280a3d269945114531a954de6d00cb79df3a8a974",
+      "remote_sha256": "779b20338cf6d3692fb0a4300cb3c5ba849031622b7269f2eabe3e52ba10024f"
+    },
+    {
+      "path": "catalogus-public/kunstenaarsformulier.php",
+      "source_sha256": "0aa86453bcd0b8bc4def99f1354396cb09189186c3028e13127c352661029448",
+      "remote_sha256": "bbd05ac47bc38c1ce452798600ab26b10d5bc946850e6ce7cfbd01323cc24a6c"
+    }
+  ]
+}
