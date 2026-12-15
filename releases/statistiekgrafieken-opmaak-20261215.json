@@ -1,0 +1,10 @@
+{
+  "schema": 1,
+  "files": [
+    {
+      "path": "catalogus-public/admin/statistieken-overzicht.php",
+      "source_sha256": "7d1b81fc1a97f534f06127497644cd065d1a7d00c5f81eb16d8c69f7b0455923",
+      "remote_sha256": "fcb49fcd38c0401ed2c1cb38145395489d26cbf324c230fb4001408a18e9b3d2"
+    }
+  ]
+}
