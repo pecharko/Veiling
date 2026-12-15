@@ -3,6 +3,9 @@ declare(strict_types=1);
 require_once __DIR__ . '/bootstrap.php';
 require_once __DIR__ . '/photo_delete_safety.php';
 
+/** Messages about an invalid photo that callers may display to the uploader. */
+final class PhotoValidationException extends RuntimeException {}
+
 /** Controleer bestanden op echte afbeeldingsinhoud en bewaar ze onder een nieuwe naam. */
 function store_image(string $inputFile, string $origName, bool $prepareOverview = true): string {
   $relativeDir = 'uploads/' . date('Y/m');
@@ -20,16 +23,16 @@ function store_image(string $inputFile, string $origName, bool $prepareOverview 
 }
 
 function write_optimized_webp(string $inputFile, string $dest): void {
-  if (!is_file($inputFile)) throw new RuntimeException('Het fotobestand ontbreekt.');
+  if (!is_file($inputFile)) throw new PhotoValidationException('Het fotobestand ontbreekt.');
   $size = filesize($inputFile);
-  if (!$size || $size > 16 * 1024 * 1024) throw new RuntimeException('Foto groter dan 16 MB of leeg.');
+  if (!$size || $size > 16 * 1024 * 1024) throw new PhotoValidationException('Foto groter dan 16 MB of leeg.');
   $info = @getimagesize($inputFile);
   if (!$info || $info[0] < 20 || $info[1] < 20 || (float)$info[0] * $info[1] > 48000000) {
-    throw new RuntimeException('Ongeldige foto of te hoge resolutie (maximaal 48 MP).');
+    throw new PhotoValidationException('Ongeldige foto of te hoge resolutie (maximaal 48 MP).');
   }
   $mime = (new finfo(FILEINFO_MIME_TYPE))->file($inputFile);
   if (!in_array($mime, ['image/jpeg', 'image/png', 'image/webp'], true) || $info['mime'] !== $mime) {
-    throw new RuntimeException('Alleen JPG, PNG en WebP zijn toegestaan.');
+    throw new PhotoValidationException('Alleen JPG, PNG en WebP zijn toegestaan.');
   }
   $functions = ['imagewebp', 'imagecreatetruecolor', 'imagecopyresampled',
     'imagecreatefromjpeg', 'imagecreatefrompng', 'imagecreatefromwebp'];
@@ -49,7 +52,7 @@ function write_optimized_webp(string $inputFile, string $dest): void {
   // Estimate conservatively: decoded source plus working/intermediate allocations.
   $required = (float)$info[0] * $info[1] * 6 + 64 * 1024 * 1024;
   if ($limitText !== '-1' && ($limit <= 0 || memory_get_usage(true) + $required > $limit)) {
-    throw new RuntimeException('Deze foto vraagt te veel servergeheugen. Verklein ze vooraf of kies een kleiner bestand.');
+    throw new PhotoValidationException('Deze foto vraagt te veel servergeheugen. Verklein ze vooraf of kies een kleiner bestand.');
   }
   $scale = min(1, 1800 / max($info[0], $info[1]));
   $width = max(1, (int)round($info[0] * $scale));
@@ -59,7 +62,7 @@ function write_optimized_webp(string $inputFile, string $dest): void {
     'image/png' => @imagecreatefrompng($inputFile),
     'image/webp' => @imagecreatefromwebp($inputFile),
   };
-  if ($source === false) throw new RuntimeException('De foto kan niet worden gelezen. Probeer een ander JPG-, PNG- of WebP-bestand.');
+  if ($source === false) throw new PhotoValidationException('De foto kan niet worden gelezen. Probeer een ander JPG-, PNG- of WebP-bestand.');
   try {
     $output = imagecreatetruecolor($width, $height);
     if ($output === false) throw new RuntimeException('De foto kan niet worden verwerkt.');

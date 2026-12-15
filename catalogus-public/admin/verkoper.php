@@ -146,15 +146,15 @@ if (is_post()) {
     flash('Verkoper opgeslagen.');
     if ($ajaxSave) $ajaxReply(200,['redirect'=>url($screenUrl)]);
     redirect($screenUrl);
-  } catch (InvalidArgumentException $ex) {
+  } catch (InvalidArgumentException | PhotoValidationException $ex) {
     $error=$ex->getMessage();
-  } catch (PDOException $ex) {
-    error_log('[Verkoper opslaan] Databasefout.');
-    $error='Bewaren mislukt. Controleer de gegevens en de database.';
-  } catch (RuntimeException $ex) {
-    $error=$ex->getMessage();
+    if ($ajaxSave || $ajaxPhoto) $ajaxReply(422,['ok'=>false,'error'=>$error]);
+  } catch (Throwable $ex) {
+    error_log('[Verkoperseditor] Actie '.$action.' mislukt ('.get_class($ex).').');
+    $error='De wijziging kon niet worden bevestigd. Controleer de huidige gegevens voordat je opnieuw probeert.';
+    if ($ajaxSave || $ajaxPhoto) $ajaxReply(503,['ok'=>false,'error'=>$error]);
+    http_response_code(503);
   }
-  if (($ajaxSave || $ajaxPhoto) && $error!=='') $ajaxReply(422,['ok'=>false,'error'=>$error]);
 } elseif ($editId!==null) {
   try {
     $st=$pdo->prepare('SELECT * FROM lot_sellers WHERE id=?');
