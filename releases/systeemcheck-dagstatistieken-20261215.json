@@ -1,0 +1,20 @@
+{
+  "schema": 1,
+  "files": [
+    {
+      "path": "private/bootstrap.php",
+      "source_sha256": "ebc3bbffb740a80bd91088fb3cce289556f5eceba5b87f768f778835f706ca82",
+      "remote_sha256": "21e8fcd54219ffd876ba742844b06b899bb7386358a0dfde39999d4393a67033"
+    },
+    {
+      "path": "catalogus-public/admin/rollen.php",
+      "source_sha256": "884dbbdd1d3def779ef55d7ed22eccbc06f2d05fc09fa8ee29d6a9fbf6770e7b",
+      "remote_sha256": "605233de93570480a2d590c9393ca6e528723b4e0d35e18337a46434c2798dde"
+    },
+    {
+      "path": "catalogus-public/admin/statistieken-overzicht.php",
+      "source_sha256": "8b4a49dfc5576ba0d34786b14835bb5855cad40a21bf031d30c63688496a200e",
+      "remote_sha256": "7d1b81fc1a97f534f06127497644cd065d1a7d00c5f81eb16d8c69f7b0455923"
+    }
+  ]
+}
