@@ -106,6 +106,7 @@ $renderCover = static function (?string $cover): void {
 admin_top('Statistieken');
 ?>
 <style>
+  :root{--visitor-chart-views-color:#b74862}
   .visitor-week-filter{display:flex;align-items:center;flex-wrap:wrap;gap:.6rem;margin-bottom:1rem}
   .visitor-week-filter input{width:7ch}
   .visitor-chart{display:block;width:100%;height:auto;font:13px system-ui,sans-serif;font-size:calc(13px * var(--visitor-chart-text-scale,1))}
@@ -113,10 +114,10 @@ admin_top('Statistieken');
   .visitor-chart-grid{stroke:#d9cec6;stroke-width:1;vector-effect:non-scaling-stroke}
   .visitor-chart-label{fill:#4c5853}
   .visitor-chart-visitors{color:var(--wine)}
-  .visitor-chart-axis-views{fill:#98243d}
+  .visitor-chart-axis-views{fill:var(--visitor-chart-views-color)}
   .visitor-chart-axis-visitors{fill:var(--wine)}
   .visitor-chart-views .visitor-chart-point{fill:none}
-  .visitor-chart-views{color:#98243d}
+  .visitor-chart-views{color:var(--visitor-chart-views-color)}
   .visitor-chart-line{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;vector-effect:non-scaling-stroke}
   .visitor-chart-visitors .visitor-chart-line{stroke-width:3}
   .visitor-chart-views .visitor-chart-line{stroke-dasharray:6 4}
