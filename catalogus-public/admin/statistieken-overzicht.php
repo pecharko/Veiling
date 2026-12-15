@@ -18,7 +18,8 @@ $weeklyChartWeeks = filter_input(INPUT_GET, 'weken', FILTER_VALIDATE_INT, [
 $todayUtc = visitor_stats_today_utc();
 $currentMonday = $todayUtc->modify('monday this week');
 $weeklyChartStart = $currentMonday->modify('-' . $weeklyChartWeeks . ' weeks');
-$dailyStart = $todayUtc->modify('-6 days');
+$dailyChartDays = 14;
+$dailyStart = $todayUtc->modify('-' . ($dailyChartDays - 1) . ' days');
 $dailyChart = [];
 for ($day = $todayUtc; $day >= $dailyStart; $day = $day->modify('-1 day')) {
     $dailyChart[$day->format('Y-m-d')] = ['label' => $day->format('d/m/Y'), 'visitors' => 0, 'views' => 0];
@@ -91,7 +92,7 @@ try {
 }
 
 $visitorCharts = [
-    'daily' => ['Bezoekers per dag — laatste 7 dagen', 'Inclusief vandaag (UTC).', $dailyChart],
+    'daily' => ['Bezoekers per dag — laatste ' . $dailyChartDays . ' dagen', 'Inclusief vandaag (UTC).', $dailyChart],
     'weekly' => ['Bezoekers per week', 'Maandag tot en met zondag (UTC). De huidige week verschijnt zodra die is afgelopen. Bezoekersdagen zijn de optelsom van de dagelijkse unieke bezoekers.', $weeklyChart],
 ];
 

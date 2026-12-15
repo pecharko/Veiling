@@ -155,7 +155,7 @@ function require_auth(bool $touchActivity = true): void {
     $allowed = ['index.php', 'kavel.php', 'verkopers.php', 'verkoper.php', 'kunstenaars.php', 'kunstenaar-bewerken.php', 'seller-search.php', 'veiling-organisatie.php', 'statistieken-overzicht.php', 'rollen.php', 'mail-ongelezen.php', 'sessie-verlengen.php', 'logout.php'];
     // The original administrator or veilingmeester can always restore their role.
     if (admin_role_switch_targets(stored_admin_role()) !== []) $allowed[] = 'rol-wissel.php';
-    if ($role === 'veilingmeester') array_push($allowed, 'categorieen.php', 'kunstenaarsmails.php', 'catalogus-volgorde.php');
+    if ($role === 'veilingmeester') array_push($allowed, 'categorieen.php', 'kunstenaarsmails.php', 'catalogus-volgorde.php', 'systeemcheck.php');
     if (!in_array($page, $allowed, true)) {
       http_response_code(403);
       exit('Geen toegang tot dit beheeronderdeel.');
@@ -302,9 +302,13 @@ function admin_top(string $title): void {
       . $navLink('admin/catalogus-volgorde.php', 'Kunstenaarsvolgorde', ['type' => 'kunstenaars']);
   }
   if ($isAdministrator) {
-    $nav .= $navLink('admin/instellingen.php', 'Veilinginfo')
-      . $navLink('admin/systeemcheck.php', 'Systeemcheck')
-      . $navLink('admin/backup.php', 'Back-up & herstel')
+    $nav .= $navLink('admin/instellingen.php', 'Veilinginfo');
+  }
+  if ($isAdministrator || $activeRole === 'veilingmeester') {
+    $nav .= $navLink('admin/systeemcheck.php', 'Systeemcheck');
+  }
+  if ($isAdministrator) {
+    $nav .= $navLink('admin/backup.php', 'Back-up & herstel')
       . $navLink('admin/statistieken.php', 'Statistieken config');
   }
   $nav .= $navLink('admin/statistieken-overzicht.php', 'Statistieken');

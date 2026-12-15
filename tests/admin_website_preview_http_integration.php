@@ -84,6 +84,8 @@ try {
     preview_check(!str_contains(implode(' ', $headers['set-cookie'] ?? []), 'catalog_admin='), 'Ordinary visitor receives no admin session cookie');
     [$status] = preview_request('/kavel.php?nr=990101', null, true);
     preview_check($status === 404, 'Anonymous direct lot remains hidden');
+    [$systemGuest] = preview_request('/admin/systeemcheck.php', null, true);
+    preview_check($systemGuest === 303, 'Anonymous users must sign in to see system checks');
     [$reportGuest] = preview_request('/admin/statistieken-overzicht.php', null, true);
     preview_check($reportGuest === 303, 'Anonymous users must sign in to see statistics');
     [$status] = preview_request('/index.php', ['admin_preview_action'=>'start','csrf'=>'invalid'], true);
@@ -111,11 +113,12 @@ try {
         preg_match_all('~aria-label="(\d{2}/\d{2}/\d{4}) · Unieke bezoekers:~', $dayGraph[1] ?? '', $dates);
         $utcToday = new DateTimeImmutable('today', new DateTimeZone('UTC'));
         $expectedDates = [];
-        for ($offset = 6; $offset >= 0; --$offset) {
+        for ($offset = 13; $offset >= 0; --$offset) {
             $expectedDates[] = $utcToday->modify("-$offset days")->format('d/m/Y');
         }
-        preview_check($statsStatus === 200 && $dates[1] === $expectedDates,
-            'Daily line chart places the seven UTC dates in chronological order');
+        preview_check($statsStatus === 200 && $dates[1] === $expectedDates
+            && str_contains($stats, 'id="visitor-chart-daily">Bezoekers per dag — laatste 14 dagen</h2>'),
+            'Daily line chart displays fourteen UTC dates in chronological order');
         preview_check(str_contains($dayGraph[1] ?? '', 'visitor-chart-axis-visitors" x="55"')
             && str_contains($dayGraph[1] ?? '', 'visitor-chart-axis-views" x="629"')
             && !str_contains($dayGraph[1] ?? '', '<details'),
@@ -173,6 +176,12 @@ try {
                 'csrf'=>preview_csrf($report), 'action'=>'set_popularity_period', 'days'=>'7',
             ]);
             [$configStatus] = preview_request('/admin/statistieken.php');
+            [$systemStatus, $systemPage] = preview_request('/admin/systeemcheck.php');
+            $canViewSystemCheck = $role !== 'assistant';
+            preview_check($systemStatus === ($canViewSystemCheck ? 200 : 403)
+                && str_contains($report, '>Systeemcheck</a>') === $canViewSystemCheck
+                && str_contains($systemPage, '<h1>Systeemcontrole OVHcloud</h1>') === $canViewSystemCheck,
+                'System check route and navigation match the effective role: '.$role);
             preview_check($switched === 303 && $readStatus === 200 && $writeStatus === 405
                 && $configStatus === ($role === 'administrator' ? 200 : 403)
                 && str_contains($report, 'href="/admin/statistieken-overzicht.php" aria-current="page">Statistieken</a>')
