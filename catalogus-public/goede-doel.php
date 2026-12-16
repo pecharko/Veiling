@@ -76,7 +76,7 @@ if (($_GET['afbeelding'] ?? null) === '2027') {
         <h2 id="emiliani-title">Emiliani</h2>
         <h3>Een elektrische bakfiets voor buurtklusjes</h3>
         <p>Emiliani ondersteunt in Lokeren volwassenen met een verstandelijke beperking. Met hulp bij wonen, dagbesteding en individuele begeleiding krijgen zij de ruimte om zo zelfstandig mogelijk te leven en deel te nemen aan het buurtleven.</p>
-        <p>Met een elektrische bakfiets kan Emiliani gereedschap en materiaal meenemen voor klusjes in de buurt. Het streefbedrag voor de aankoop is € 5.000.</p>
+        <p>Met een elektrische bakfiets kan Emiliani gereedschap en materiaal meenemen voor klusjes in de buurt.</p>
       </article>
       <article class="cause-project" aria-labelledby="matinu-title">
         <h2 id="matinu-title">Matinu vzw</h2>
