@@ -98,7 +98,7 @@ $title = (string)($s['title'] ?? 'Veilingcatalogus');
 $subtitle = (string)($s['subtitle'] ?? 'Een bijzondere selectie');
 ?><!doctype html>
 <html lang="nl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#850015"><meta name="description" content="<?=e($published ? "Bekijk de kavels, foto's en beschrijvingen van " . $title . ". Bieden gebeurt uitsluitend op locatie." : $title . ". Een veiling voor het goede doel, georganiseerd door 41 Lokeren.")?>"><title><?=e($title)?> | 41 Lokeren</title><?php if (!admin_preview_active()): ?><link rel="canonical" href="https://41lokeren.be/<?= $page > 1 ? '?pagina=' . $page : '' ?>"><?php endif; ?><link rel="icon" type="image/png" sizes="48x48" href="<?=e(url('favicon.png', ['v' => 19]))?>"><link rel="stylesheet" href="<?=e(url('assets/catalogus.css'))?>?v=214">
-<link rel="stylesheet" href="<?=e(url('assets/homepage-bundle.css'))?>?v=3">
+<link rel="stylesheet" href="<?=e(url('assets/homepage-bundle.css'))?>?v=4">
 </head>
 <body data-favorites="<?=$onlyFavorites ? '1' : '0'?>">
   <?php admin_preview_banner(); ?>
@@ -172,17 +172,23 @@ $subtitle = (string)($s['subtitle'] ?? 'Een bijzondere selectie');
       </div>
     </section>
 
-    <?php if ($showGoodCauses): ?>
-    <section class="shell front-causes" aria-labelledby="front-causes-title">
-      <img src="<?=e(url('goede-doel.php', ['afbeelding' => '2027']))?>"
-           alt="Een elektrische bakfiets voor Emiliani en coaching met paarden bij Matinu vzw"
-           width="1366" height="750" loading="lazy" decoding="async">
-      <div class="front-causes-copy">
+    <div class="shell front-feature-grid">
+      <a class="front-feature-card front-feature-artists" href="<?=e(url('kunstenaars.php'))?>">
+        <img src="<?=e(public_photo_url('assets/deelnemende-kunstenaars.webp'))?>"
+             alt="Ontdek onze deelnemende kunstenaars"
+             width="1366" height="750" loading="lazy" decoding="async">
+        <span class="front-btn front-btn-primary" aria-hidden="true">Bekijk kunstenaars</span>
+      </a>
+      <?php if ($showGoodCauses): ?>
+      <section class="front-feature-card front-causes" aria-labelledby="front-causes-title">
+        <img src="<?=e(url('goede-doel.php', ['afbeelding' => '2027']))?>"
+             alt="Een elektrische bakfiets voor Emiliani en coaching met paarden bij Matinu vzw"
+             width="1366" height="750" loading="lazy" decoding="async">
         <h2 id="front-causes-title">Voor Emiliani en Matinu vzw</h2>
         <a class="front-btn front-btn-primary" href="<?=e(url('goede-doel.php'))?>">Meer info over het goede doel</a>
-      </div>
-    </section>
-    <?php endif; ?>
+      </section>
+      <?php endif; ?>
+    </div>
 
     <?php if ((int)($s['show_artist_recruitment'] ?? 1) === 1): ?>
     <section class="front-recruit front-recruit-artist" aria-labelledby="front-recruit-artist-title">
