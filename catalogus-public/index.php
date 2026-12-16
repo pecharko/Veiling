@@ -141,11 +141,6 @@ $subtitle = (string)($s['subtitle'] ?? 'Een bijzondere selectie');
                  <?=e(public_photo_url('assets/galerij-illustratie.webp'))?> 435w"
                sizes="(max-width: 600px) 82px, clamp(98px, 16vw, 172px)" alt="" width="435" height="368">
         </div>
-        <?php if (!$showGoodCauses): ?>
-        <nav class="front-hero-actions" aria-label="Meer over de veiling">
-          <a class="front-btn front-btn-outline" href="<?=e(url('goede-doel.php'))?>">Meer over het goede doel</a>
-        </nav>
-        <?php endif; ?>
       </div>
     </section>
 

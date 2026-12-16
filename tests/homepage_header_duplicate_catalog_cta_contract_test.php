@@ -19,10 +19,7 @@ if (str_contains($nav, '>Home</a>') || str_contains($nav, 'front-nav-home')) {
 foreach (['>Bekijk kavels</a>', 'id="favoriteLink"', '>Kunstenaars</a>', '>Het goede doel</a>', '>Vorige editie</a>', "url('vorige-editie.php')"] as $expected) {
     if (!str_contains($nav, $expected)) throw new RuntimeException('Expected header navigation missing: '.$expected);
 }
-if (!preg_match('~<nav class="front-hero-actions"[^>]*>(.*?)</nav>~s', $home, $hero)
-    || str_contains($hero[1], 'href="#catalogus"')
-    || str_contains($hero[1], '>Deelnemende kunstenaars</a>')
-    || str_contains($hero[1], '>Vorige editie</a>')) {
+if (str_contains($home, 'class="front-hero-actions"')) {
     throw new RuntimeException('The homepage hero must avoid duplicate navigation.');
 }
 echo "PASS homepage navigation and hero links avoid duplicates.\n";

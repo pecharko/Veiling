@@ -8,11 +8,6 @@ if (!is_string($home) || !is_string($artists)) {
     throw new RuntimeException('Homepage or artists page missing.');
 }
 
-if (!preg_match('~<\?php if \(!\$showGoodCauses\): \?>\s*<nav class="front-hero-actions"[^>]*>(.*?)</nav>~s', $home, $match)
-    || substr_count($match[1], '<a ') !== 1
-    || !str_contains($match[1], '>Meer over het goede doel</a>')) {
-    throw new RuntimeException('The hero keeps only the charity link while the project card is hidden.');
-}
 if (!str_contains($home, 'class="front-feature-card front-feature-artists" aria-label="Deelnemende kunstenaars"')
     || !str_contains($home, '>Deelnemende kunstenaars</span>')) {
     throw new RuntimeException('The participating artists link belongs on the artists card.');
@@ -39,4 +34,4 @@ if (file_get_contents($assets . 'homepage-bundle.css') !== $expected) {
     );
 }
 
-echo "PASS homepage links for the artists card and both charity states.\n";
+echo "PASS homepage links for the artists card and the published charity card.\n";
