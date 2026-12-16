@@ -8,26 +8,16 @@ if (!is_string($home) || !is_string($artists)) {
     throw new RuntimeException('Homepage or artists page missing.');
 }
 
-if (!preg_match('~<nav class="front-hero-actions"[^>]*>(.*?)</nav>~s', $home, $match)) {
-    throw new RuntimeException('Homepage title bar must contain a navigation row.');
+if (!preg_match('~<\?php if \(!\$showGoodCauses\): \?>\s*<nav class="front-hero-actions"[^>]*>(.*?)</nav>~s', $home, $match)
+    || substr_count($match[1], '<a ') !== 1
+    || !str_contains($match[1], '>Meer over het goede doel</a>')) {
+    throw new RuntimeException('The hero keeps only the charity link while the project card is hidden.');
 }
-if (!str_contains($match[1], '<?php if (!$showGoodCauses): ?>')) {
-    throw new RuntimeException('The hero good-cause button must be shown only while the project panel is hidden.');
+if (!str_contains($home, 'class="front-feature-card front-feature-artists" aria-label="Deelnemende kunstenaars"')
+    || !str_contains($home, '>Deelnemende kunstenaars</span>')) {
+    throw new RuntimeException('The participating artists link belongs on the artists card.');
 }
-$actions = str_replace(['<?php if (!$showGoodCauses): ?>', '<?php endif; ?>'], '', $match[1]);
-$links = [
-    'kunstenaars.php' => 'Deelnemende kunstenaars',
-    'goede-doel.php' => 'Meer over het goede doel',
-    'vorige-editie.php' => 'Vorige editie',
-];
-$expected = '';
-foreach ($links as $path => $label) {
-    $expected .= '<a class="front-btn front-btn-outline" href="<?=e(url(\'' . $path . '\'))?>">' . $label . '</a>';
-}
-if (preg_replace('~>\s+<~', '><', trim($actions)) !== $expected) {
-    throw new RuntimeException('The title bar must show exactly the three expected links in order.');
-}
-if (!str_contains($home, "assets/homepage-bundle.css'))?>?v=4")) {
+if (!str_contains($home, "assets/homepage-bundle.css'))?>?v=5")) {
     throw new RuntimeException('Homepage title bar CSS needs the updated cache version.');
 }
 if (!str_contains($artists, 'if ($artistsOverviewEnabled) {')) {
@@ -49,4 +39,4 @@ if (file_get_contents($assets . 'homepage-bundle.css') !== $expected) {
     );
 }
 
-echo "PASS homepage title bar shows exactly three links in the expected order.\n";
+echo "PASS homepage links for the artists card and both charity states.\n";

@@ -98,7 +98,7 @@ $title = (string)($s['title'] ?? 'Veilingcatalogus');
 $subtitle = (string)($s['subtitle'] ?? 'Een bijzondere selectie');
 ?><!doctype html>
 <html lang="nl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#850015"><meta name="description" content="<?=e($published ? "Bekijk de kavels, foto's en beschrijvingen van " . $title . ". Bieden gebeurt uitsluitend op locatie." : $title . ". Een veiling voor het goede doel, georganiseerd door 41 Lokeren.")?>"><title><?=e($title)?> | 41 Lokeren</title><?php if (!admin_preview_active()): ?><link rel="canonical" href="https://41lokeren.be/<?= $page > 1 ? '?pagina=' . $page : '' ?>"><?php endif; ?><link rel="icon" type="image/png" sizes="48x48" href="<?=e(url('favicon.png', ['v' => 19]))?>"><link rel="stylesheet" href="<?=e(url('assets/catalogus.css'))?>?v=214">
-<link rel="stylesheet" href="<?=e(url('assets/homepage-bundle.css'))?>?v=4">
+<link rel="stylesheet" href="<?=e(url('assets/homepage-bundle.css'))?>?v=5">
 </head>
 <body data-favorites="<?=$onlyFavorites ? '1' : '0'?>">
   <?php admin_preview_banner(); ?>
@@ -141,13 +141,11 @@ $subtitle = (string)($s['subtitle'] ?? 'Een bijzondere selectie');
                  <?=e(public_photo_url('assets/galerij-illustratie.webp'))?> 435w"
                sizes="(max-width: 600px) 82px, clamp(98px, 16vw, 172px)" alt="" width="435" height="368">
         </div>
+        <?php if (!$showGoodCauses): ?>
         <nav class="front-hero-actions" aria-label="Meer over de veiling">
-          <a class="front-btn front-btn-outline" href="<?=e(url('kunstenaars.php'))?>">Deelnemende kunstenaars</a>
-          <?php if (!$showGoodCauses): ?>
-            <a class="front-btn front-btn-outline" href="<?=e(url('goede-doel.php'))?>">Meer over het goede doel</a>
-          <?php endif; ?>
-          <a class="front-btn front-btn-outline" href="<?=e(url('vorige-editie.php'))?>">Vorige editie</a>
+          <a class="front-btn front-btn-outline" href="<?=e(url('goede-doel.php'))?>">Meer over het goede doel</a>
         </nav>
+        <?php endif; ?>
       </div>
     </section>
 
@@ -173,18 +171,17 @@ $subtitle = (string)($s['subtitle'] ?? 'Een bijzondere selectie');
     </section>
 
     <div class="shell front-feature-grid">
-      <a class="front-feature-card front-feature-artists" href="<?=e(url('kunstenaars.php'))?>">
+      <a class="front-feature-card front-feature-artists" aria-label="Deelnemende kunstenaars" href="<?=e(url('kunstenaars.php'))?>">
         <img src="<?=e(public_photo_url('assets/deelnemende-kunstenaars.webp'))?>"
              alt="Ontdek onze deelnemende kunstenaars"
              width="1366" height="750" loading="lazy" decoding="async">
-        <span class="front-btn front-btn-primary" aria-hidden="true">Bekijk kunstenaars</span>
+        <span class="front-btn front-btn-primary" aria-hidden="true">Deelnemende kunstenaars</span>
       </a>
       <?php if ($showGoodCauses): ?>
-      <section class="front-feature-card front-causes" aria-labelledby="front-causes-title">
+      <section class="front-feature-card front-causes" aria-label="Goede doelen">
         <img src="<?=e(url('goede-doel.php', ['afbeelding' => '2027']))?>"
              alt="Een elektrische bakfiets voor Emiliani en coaching met paarden bij Matinu vzw"
              width="1366" height="750" loading="lazy" decoding="async">
-        <h2 id="front-causes-title">Voor Emiliani en Matinu vzw</h2>
         <a class="front-btn front-btn-primary" href="<?=e(url('goede-doel.php'))?>">Meer info over het goede doel</a>
       </section>
       <?php endif; ?>

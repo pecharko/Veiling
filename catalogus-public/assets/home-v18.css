@@ -231,8 +231,8 @@ html { scroll-padding-top: 100px; }
   min-width:0;
   display:flex;
   flex-direction:column;
-  align-items:flex-start;
-  gap:clamp(12px,2vw,20px);
+  align-items:center;
+  gap:12px;
   padding:clamp(12px,2vw,24px);
   background:#fffdfa;
   border:1px solid var(--front-line);
@@ -251,17 +251,10 @@ html { scroll-padding-top: 100px; }
 }
 .front-feature-artists { text-decoration:none; }
 .front-feature-artists:hover { border-color:#668073; }
-.front-feature-card h2 {
-  margin:0;
-  color:var(--front-wine);
-  font:700 clamp(23px,2.7vw,36px)/1.15 Georgia, 'Times New Roman', serif;
-  text-wrap:balance;
-}
 .front-feature-card .front-btn {
   box-sizing:border-box;
   max-width:100%;
   text-align:center;
-  margin-top:auto;
 }
 @media (max-width:650px) {
   .front-feature-grid { grid-template-columns:1fr; }
