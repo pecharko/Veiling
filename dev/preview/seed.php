@@ -49,6 +49,9 @@ foreach (['show_artist_recruitment', 'show_artwork_recruitment'] as $column) {
         $pdo->exec("ALTER TABLE settings ADD COLUMN $column TINYINT(1) NOT NULL DEFAULT 1");
     }
 }
+if (!$pdo->query("SHOW COLUMNS FROM settings WHERE Field = 'show_good_causes'")->fetch()) {
+    $pdo->exec(file_get_contents(dirname(__DIR__, 2) . '/database/migrations/20261216_good_causes_publication.sql'));
+}
 // Bring existing isolated previews forward to the reviewed artist schema
 // without reseeding lots, deleting uploaded photos, or touching production.
 $artistNameExists = (bool)$pdo->query("SHOW COLUMNS FROM lots LIKE 'artist_name'")->fetch();

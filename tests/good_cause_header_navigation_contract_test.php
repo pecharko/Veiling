@@ -37,7 +37,7 @@ if (!preg_match('~' . preg_quote($topSection, '~') . '\s*' . preg_quote($return,
     || !str_contains($source, $bottomSection)
     || substr_count($source, $return) !== 2
     || substr_count($source, '>Vorige editie</a>') !== 1
-    || !str_contains($source, "assets/goede-doel.css'))?>?v=4")) {
+    || !str_contains($source, "assets/goede-doel.css'))?>?v=5")) {
     throw new RuntimeException('Expected catalog-style return links at the top and bottom, and previous edition only in the header.');
 }
 echo "PASS good cause header and catalog-style return links.\n";

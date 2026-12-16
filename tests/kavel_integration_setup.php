@@ -89,6 +89,7 @@ $ddl = [
   ) ENGINE=InnoDB",
 ];
 foreach ($ddl as $sql) $pdo->exec($sql);
+$pdo->exec(file_get_contents($dir . '/database/migrations/20261216_good_causes_publication.sql'));
 $sellerPercentageSql = file_get_contents($dir . '/database/migrations/20261127_lot_seller_percentage.sql');
 if ($sellerPercentageSql === false) throw new RuntimeException('Seller percentage migration missing.');
 $pdo->exec($sellerPercentageSql);

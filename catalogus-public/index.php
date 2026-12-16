@@ -164,7 +164,7 @@ $subtitle = (string)($s['subtitle'] ?? 'Een bijzondere selectie');
         </div>
         <div class="front-fact front-fact-last">
           <span class="front-fact-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3"/><path d="M2 20v-2a7 7 0 0114 0v2"/><circle cx="18" cy="9" r="2"/><path d="M17.5 15.5A5 5 0 0122 20"/></svg></span>
-          <span><strong>Een organisatie van<br>41 Lokeren</strong><small>Het goede doel wordt later onthuld</small></span>
+          <span><strong>Een organisatie van<br>41 Lokeren</strong><small><?= (int)($s['show_good_causes'] ?? 0) === 1 || admin_preview_active() ? 'Voor Emiliani en Matinu vzw' : 'Het goede doel wordt later onthuld' ?></small></span>
         </div>
       </div>
     </section>

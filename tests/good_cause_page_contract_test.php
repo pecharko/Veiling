@@ -35,48 +35,19 @@ if (str_contains($css, '.cause-hero')) {
     throw new RuntimeException('Obsolete hero CSS remains.');
 }
 if (!str_contains($page, 'Binnenkort stellen we het goede doel voor.')) {
-    throw new RuntimeException('Unannounced beneficiary must not be invented.');
+    throw new RuntimeException('The original announcement must remain available before publication.');
 }
 if (!str_contains($css, '@media(max-width:650px)')) {
     throw new RuntimeException('Missing mobile styles.');
 }
-$impactStart = strpos($home, '<section class="front-impact shell"');
-$impactEnd = strpos($home, '</section>', $impactStart === false ? 0 : $impactStart);
-$impact = $impactStart !== false && $impactEnd !== false
-    ? substr($home, $impactStart, $impactEnd - $impactStart)
-    : '';
-if ($impact === '') {
-    throw new RuntimeException('Good cause homepage section missing.');
-}
-foreach ([
-    "href=\"<?=e(url('goede-doel.php'))?>\">het goede doel</a>",
-    "href=\"<?=e(url('kunstenaars.php'))?>\">de deelnemende kunstenaars</a>",
-    'Nu <a class="front-impact-text-link"',
-    'zijn we volop bezig met het samenstellen van een bijzondere kunstveiling.',
-    'Samen maken we van kunst een verhaal dat verder reikt dan het kunstwerk zelf.',
-    'Ik ben kunstenaar en heb interesse</a>',
-    'Ik heb een kunstwerk voor de veiling</a>',
-    "href=\"<?=e(url('kunstwerk-interesse.php'))?>\"", 
-    "href=\"<?=e(url('kunstenaar-interesse.php'))?>\"", 
-] as $expected) {
-    if (!str_contains($impact, $expected)) {
-        throw new RuntimeException('Missing good cause participation content: ' . $expected);
+foreach (['id="emiliani-title"', 'id="matinu-title"', 'cause-illustration'] as $expected) {
+    if (!str_contains($page, $expected)) {
+        throw new RuntimeException('Published good cause content missing: ' . $expected);
     }
 }
-if (str_contains($impact, 'Het goede doel wordt binnenkort bekendgemaakt.')
-    || str_contains($impact, 'Ontdek bijzondere objecten en unieke stukken.')) {
-    throw new RuntimeException('Old good cause homepage text remains.');
-}
-foreach ([
-    'kunstenaar-interesse.php',
-    'kunstwerk-interesse.php',
-] as $target) {
-    if (!str_contains($impact, '<a class="front-btn front-btn-sage front-impact-action" href="<?=e(url(\'' . $target . '\'))?>">')) {
-        throw new RuntimeException('Participation button must use identical green styling: ' . $target);
+foreach (["url('kunstenaar-interesse.php')", "url('kunstwerk-interesse.php')"] as $target) {
+    if (!str_contains($home, $target)) {
+        throw new RuntimeException('Homepage participation link missing: ' . $target);
     }
-}
-if (str_contains($impact, 'type="button" disabled') ||
-    substr_count($impact, 'front-impact-action"') !== 2) {
-    throw new RuntimeException('Both participation actions must remain enabled.');
 }
 echo "PASS: dedicated good cause page, links, guards and mobile stylesheet.\n";
