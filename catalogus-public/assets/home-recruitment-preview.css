@@ -31,3 +31,14 @@
 .front-recruit-lot .front-recruit-photo img{object-position:45% center}
 .front-recruit-lot .front-recruit-benefits ul{margin-bottom:18px}
 @media(max-width:650px){.front-recruit-lot .front-recruit-photo img{object-position:center 45%}}
+
+@media (max-width:650px) {
+  .front-recruit-illustration {
+    align-self:center;
+    width:min(100%, 380px);
+    height:auto;
+    max-height:none;
+    aspect-ratio:5 / 4;
+  }
+  .front-recruit-illustration img {object-position:center}
+}

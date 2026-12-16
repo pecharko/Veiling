@@ -98,7 +98,7 @@ $title = (string)($s['title'] ?? 'Veilingcatalogus');
 $subtitle = (string)($s['subtitle'] ?? 'Een bijzondere selectie');
 ?><!doctype html>
 <html lang="nl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#850015"><meta name="description" content="<?=e($published ? "Bekijk de kavels, foto's en beschrijvingen van " . $title . ". Bieden gebeurt uitsluitend op locatie." : $title . ". Een veiling voor het goede doel, georganiseerd door 41 Lokeren.")?>"><title><?=e($title)?> | 41 Lokeren</title><?php if (!admin_preview_active()): ?><link rel="canonical" href="https://41lokeren.be/<?= $page > 1 ? '?pagina=' . $page : '' ?>"><?php endif; ?><link rel="icon" type="image/png" sizes="48x48" href="<?=e(url('favicon.png', ['v' => 19]))?>"><link rel="stylesheet" href="<?=e(url('assets/catalogus.css'))?>?v=214">
-<link rel="stylesheet" href="<?=e(url('assets/homepage-bundle.css'))?>?v=5">
+<link rel="stylesheet" href="<?=e(url('assets/homepage-bundle.css'))?>?v=6">
 </head>
 <body data-favorites="<?=$onlyFavorites ? '1' : '0'?>">
   <?php admin_preview_banner(); ?>
@@ -185,8 +185,8 @@ $subtitle = (string)($s['subtitle'] ?? 'Een bijzondere selectie');
     <?php if ((int)($s['show_artist_recruitment'] ?? 1) === 1): ?>
     <section class="front-recruit front-recruit-artist" aria-labelledby="front-recruit-artist-title">
       <div class="shell front-recruit-artist-grid">
-        <div class="front-recruit-photo">
-          <img src="<?=e(public_photo_url('assets/artist-brushes-from-mockup.webp'))?>" alt="Schilderspenselen in een atelier" width="345" height="218" loading="lazy">
+        <div class="front-recruit-photo front-recruit-illustration">
+          <img src="<?=e(public_photo_url('assets/schilderspenselen-illustratie.webp'))?>" alt="Geïllustreerde schilderspenselen in een pot met verfspatten" width="640" height="640" loading="lazy" decoding="async">
         </div>
         <div class="front-recruit-copy">
           <p class="front-recruit-eyebrow">41 LOKEREN ZOEKT CREATIEF TALENT</p>
