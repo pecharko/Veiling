@@ -52,7 +52,7 @@ $lotSection = explode(
 )[0];
 
 foreach ([
-    "public_photo_url('assets/artwork-industrial-abstract.webp')",
+    "public_photo_url('assets/kunstwerk-op-schildersezel-illustratie.webp')",
     'Jij kiest welk deel van de verkoopprijs naar het goede doel gaat',
     'We geven jouw werk extra zichtbaarheid via onze website en sociale media',
     "url('kunstwerk-interesse.php')",
@@ -66,7 +66,7 @@ if (str_contains($lotSection, 'Persoonlijke begeleiding')) {
     fwrite(STDERR, "Unexpected third artwork benefit.\n");
     exit(1);
 }
-$image = $root . '/catalogus-public/assets/artwork-industrial-abstract.webp';
+$image = $root . '/catalogus-public/assets/kunstwerk-op-schildersezel-illustratie.webp';
 if (!is_file($image) || filesize($image) < 1000 ||
     !getimagesize($image) ||
     getimagesize($image)[2] !== IMAGETYPE_WEBP) {

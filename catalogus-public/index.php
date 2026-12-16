@@ -210,12 +210,10 @@ $subtitle = (string)($s['subtitle'] ?? 'Een bijzondere selectie');
     <?php if ((int)($s['show_artwork_recruitment'] ?? 1) === 1): ?>
     <section class="front-recruit front-recruit-lot" aria-labelledby="front-recruit-lot-title">
       <div class="shell front-recruit-artist-grid">
-        <div class="front-recruit-photo">
-          <img src="<?=e(public_photo_url('assets/artwork-industrial-abstract-800.webp'))?>"
-               srcset="<?=e(public_photo_url('assets/artwork-industrial-abstract-800.webp'))?> 800w,
-                 <?=e(public_photo_url('assets/artwork-industrial-abstract-1280.webp'))?> 1280w,
-                 <?=e(public_photo_url('assets/artwork-industrial-abstract.webp'))?> 1536w"
-               sizes="(max-width: 650px) max(240px, calc(100vw - 32px)), (max-width: 1050px) 520px, 360px" alt="Modern abstract schilderij zonder kader in een industrieel atelier" width="345" height="218" loading="lazy">
+        <div class="front-recruit-photo front-recruit-illustration">
+          <img src="<?=e(public_photo_url('assets/kunstwerk-op-schildersezel-illustratie.webp'))?>"
+               alt="Illustratie van een abstract schilderij op een houten schildersezel"
+               width="640" height="640" loading="lazy" decoding="async">
         </div>
         <div class="front-recruit-copy">
           <p class="front-recruit-eyebrow">OOK JOUW KUNSTWERK KAN HET VERSCHIL MAKEN</p>
