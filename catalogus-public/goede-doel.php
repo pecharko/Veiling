@@ -77,12 +77,14 @@ if (($_GET['afbeelding'] ?? null) === '2027') {
         <h3>Een elektrische bakfiets voor buurtklusjes</h3>
         <p>Emiliani ondersteunt in Lokeren volwassenen met een verstandelijke beperking. Met hulp bij wonen, dagbesteding en individuele begeleiding krijgen zij de ruimte om zo zelfstandig mogelijk te leven en deel te nemen aan het buurtleven.</p>
         <p>Met een elektrische bakfiets kan Emiliani gereedschap en materiaal meenemen voor klusjes in de buurt.</p>
+        <p><a href="https://www.emiliani.be/">Bezoek de website van Emiliani</a></p>
       </article>
       <article class="cause-project" aria-labelledby="matinu-title">
         <h2 id="matinu-title">Matinu vzw</h2>
         <h3>Coaching met en door paarden</h3>
         <p>Matinu vzw begeleidt kinderen, jongeren en volwassenen die dreigen vast te lopen, bijvoorbeeld op school of in het dagelijks leven. De vereniging biedt betaalbare begeleiding op maat, met aandacht voor zelfvertrouwen en het ontdekken van talenten.</p>
         <p>De veiling steunt de begeleiding van kinderen en jongeren. Contact met de paarden biedt hun in een rustige omgeving ruimte om vertrouwen op te bouwen en opnieuw stappen te zetten.</p>
+        <p><a href="https://www.matinu.be/">Bezoek de website van Matinu vzw</a></p>
       </article>
     </div>
   <?php endif; ?>
