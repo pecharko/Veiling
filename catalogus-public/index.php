@@ -135,10 +135,10 @@ $subtitle = (string)($s['subtitle'] ?? 'Een bijzondere selectie');
           <p class="front-eyebrow">41 LOKEREN ORGANISEERT</p>
           <h1 id="front-title">Kunstveiling <span>voor het goede doel</span></h1>
           <p class="front-hero-intro">Bijzondere stukken, een warm verhaal en samen iets betekenen.</p>
-          <img class="front-hero-gallery" src="<?=e(public_photo_url('assets/galerij-illustratie.webp'))?>"
-               srcset="<?=e(public_photo_url('assets/galerij-illustratie-232.webp'))?> 232w,
-                 <?=e(public_photo_url('assets/galerij-illustratie-352.webp'))?> 352w,
-                 <?=e(public_photo_url('assets/galerij-illustratie.webp'))?> 435w"
+          <img class="front-hero-gallery" src="<?=e(public_photo_url('assets/kunstgalerij-warm.webp'))?>"
+               srcset="<?=e(public_photo_url('assets/kunstgalerij-warm-232.webp'))?> 232w,
+                 <?=e(public_photo_url('assets/kunstgalerij-warm-352.webp'))?> 352w,
+                 <?=e(public_photo_url('assets/kunstgalerij-warm.webp'))?> 435w"
                sizes="(max-width: 600px) 82px, clamp(98px, 16vw, 172px)" alt="" width="435" height="368">
         </div>
       </div>
