@@ -24,7 +24,8 @@ $required = [
     'safe live upload path' => 'uploads/[0-9]{4}/[0-9]{2}/[a-f0-9]{32}',
     'isolated fixture guard' => "getenv('LOCAL_PREVIEW_ISOLATED') === '1'",
     'preview configuration guard' => "cfg('setup_key') === 'local-preview-only-nonproduction'",
-    'empty overview' => 'Binnenkort ontdek je hier',
+    'notice threshold' => '$artistsOverviewEnabled && count($artists) < 3',
+    'notice for fewer than three artists' => 'Binnenkort worden er nog meer kunstenaars bekend gemaakt.',
     'responsive cards' => 'artists-overview-grid',
     'canonical' => 'https://41lokeren.be/kunstenaars.php',
 ];
