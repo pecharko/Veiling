@@ -517,6 +517,19 @@ snap_restore($pdo, $homepageSnapshot);
 verify($homepageVisibility() === [0, 1], 'Restore preserves both homepage section switches independently');
 snap_restore($pdo, $artistOverviewOnSnapshot);
 verify($homepageVisibility() === [1, 1], 'Legacy snapshots restore with both homepage sections visible');
+$goodCausesMigration = file_get_contents($root.'/database/migrations/20261216_good_causes_publication.sql');
+if (!is_string($goodCausesMigration)) throw new RuntimeException('Good causes migration missing');
+$pdo->exec($goodCausesMigration);
+$goodCausesPublished = static fn(): int => (int)$pdo->query('SELECT show_good_causes FROM settings WHERE id=1')->fetchColumn();
+verify($goodCausesPublished() === 0, 'Good causes are unpublished after the schema upgrade');
+$pdo->exec('UPDATE settings SET show_good_causes=1 WHERE id=1');
+$goodCausesSnapshot = snap_create($pdo);
+$pdo->exec('UPDATE settings SET show_good_causes=0 WHERE id=1');
+snap_restore($pdo, $goodCausesSnapshot);
+verify($goodCausesPublished() === 1, 'Restore preserves the published setting');
+snap_restore($pdo, $artistOverviewOnSnapshot);
+verify($goodCausesPublished() === 0, 'Snapshots predating the setting restore the original announcement');
+if (!unlink(snap_path($goodCausesSnapshot))) throw new RuntimeException('Could not clean isolated good causes snapshot');
 if (!unlink(snap_path($homepageSnapshot))) throw new RuntimeException('Could not clean isolated homepage test snapshot');
 
 foreach([$artistOverviewSnapshot,$artistOverviewOnSnapshot] as $testArchive) {
