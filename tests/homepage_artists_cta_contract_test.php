@@ -12,7 +12,7 @@ if (!str_contains($home, 'class="front-feature-card front-feature-artists" aria-
     || !str_contains($home, '>Deelnemende kunstenaars</span>')) {
     throw new RuntimeException('The participating artists link belongs on the artists card.');
 }
-if (!str_contains($home, "assets/homepage-bundle.css'))?>?v=6")) {
+if (!str_contains($home, "assets/homepage-bundle.css'))?>?v=7")) {
     throw new RuntimeException('Homepage title bar CSS needs the updated cache version.');
 }
 if (!str_contains($artists, 'if ($artistsOverviewEnabled) {')) {

@@ -30,7 +30,16 @@ html { scroll-padding-top: 100px; }
 }
 .front-hero-art,.front-hero-gallery { display:block; grid-row:1 / 4; width:100%; height:auto; }
 .front-hero-art { grid-column:1; aspect-ratio:390/575; }
-.front-hero-gallery { grid-column:3; aspect-ratio:435/368; border-radius:7px; mix-blend-mode:multiply; }
+.front-hero-gallery {
+  grid-column:3;
+  box-sizing:border-box;
+  aspect-ratio:435/368;
+  object-fit:contain;
+  padding:clamp(3px,.6vw,7px);
+  background:#fffdfa;
+  border:1px solid var(--front-line);
+  border-radius:10px;
+}
 .front-eyebrow { margin:0 0 18px; color:var(--front-sage); font:800 12px/1.4 Inter,Arial,sans-serif; letter-spacing:.29em; }
 .front-hero-heading .front-eyebrow {
   grid-column:2; grid-row:1; align-self:end; margin:0;
