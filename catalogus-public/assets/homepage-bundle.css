@@ -220,6 +220,38 @@ html { scroll-padding-top: 100px; }
   border-color:#BBA589;
 }
 .front-btn:not(.front-impact-action) { gap:8px; }
+
+.front-causes.shell {
+  display:grid;
+  grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);
+  align-items:center;
+  gap:clamp(20px,4vw,48px);
+  margin-block:clamp(24px,4vw,56px);
+  padding:clamp(16px,3vw,32px);
+  background:#fffdfa;
+  border:1px solid var(--front-line);
+  border-radius:16px;
+}
+.front-causes img {
+  display:block;
+  width:100%;
+  height:auto;
+  border-radius:10px;
+}
+.front-causes-copy h2 {
+  margin:0 0 18px;
+  color:var(--front-wine);
+  font:700 clamp(25px,3vw,42px)/1.12 Georgia, 'Times New Roman', serif;
+  text-wrap:balance;
+}
+.front-causes-copy .front-btn {
+  box-sizing:border-box;
+  max-width:100%;
+  text-align:center;
+}
+@media (max-width:650px) {
+  .front-causes.shell { grid-template-columns:1fr; }
+}
 /* Only the two recruitment panels; existing 41 Lokeren homepage styles stay intact. */
 .front-recruit{color:#3b3025;font-family:Inter,Arial,sans-serif}
 .front-recruit-artist{background:linear-gradient(100deg,#faf1e8 0%,#fffaf5 55%,#f9f0e9 100%);border-block:1px solid #eddfd4;margin-top:0}

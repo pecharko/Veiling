@@ -7,8 +7,8 @@ $css = file_get_contents($root . '/catalogus-public/assets/goede-doel.css');
 if (!is_string($home) || !is_string($page) || !is_string($css)) {
     throw new RuntimeException('Good cause page source missing.');
 }
-if (substr_count($home, "url('goede-doel.php')") !== 2) {
-    throw new RuntimeException('Home hero and navigation must link to the dedicated page.');
+if (substr_count($home, "url('goede-doel.php')") !== 3) {
+    throw new RuntimeException('Homepage navigation and the buttons for both publication states must link to the dedicated page.');
 }
 if (str_contains($home, 'href="#goede-doel"')) {
     throw new RuntimeException('Old in-page good-cause link still present.');

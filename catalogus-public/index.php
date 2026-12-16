@@ -33,6 +33,7 @@ require_once dirname(__DIR__) . '/private/visitor_stats.php';
 track_catalog_view();
 $s = settings();
 $published = (int)($s['is_published'] ?? 0) === 1 || admin_preview_active();
+$showGoodCauses = (int)($s['show_good_causes'] ?? 0) === 1 || admin_preview_active();
 $splitPreview = catalog_split_active($s);
 $splitSection = ($_GET['deel'] ?? '') === 'markt' ? 'markt' : 'veiling';
 $onlyFavorites = isset($_GET['favorieten']) && $_GET['favorieten'] === '1';
@@ -97,7 +98,7 @@ $title = (string)($s['title'] ?? 'Veilingcatalogus');
 $subtitle = (string)($s['subtitle'] ?? 'Een bijzondere selectie');
 ?><!doctype html>
 <html lang="nl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#850015"><meta name="description" content="<?=e($published ? "Bekijk de kavels, foto's en beschrijvingen van " . $title . ". Bieden gebeurt uitsluitend op locatie." : $title . ". Een veiling voor het goede doel, georganiseerd door 41 Lokeren.")?>"><title><?=e($title)?> | 41 Lokeren</title><?php if (!admin_preview_active()): ?><link rel="canonical" href="https://41lokeren.be/<?= $page > 1 ? '?pagina=' . $page : '' ?>"><?php endif; ?><link rel="icon" type="image/png" sizes="48x48" href="<?=e(url('favicon.png', ['v' => 19]))?>"><link rel="stylesheet" href="<?=e(url('assets/catalogus.css'))?>?v=214">
-<link rel="stylesheet" href="<?=e(url('assets/homepage-bundle.css'))?>?v=2">
+<link rel="stylesheet" href="<?=e(url('assets/homepage-bundle.css'))?>?v=3">
 </head>
 <body data-favorites="<?=$onlyFavorites ? '1' : '0'?>">
   <?php admin_preview_banner(); ?>
@@ -142,7 +143,9 @@ $subtitle = (string)($s['subtitle'] ?? 'Een bijzondere selectie');
         </div>
         <nav class="front-hero-actions" aria-label="Meer over de veiling">
           <a class="front-btn front-btn-outline" href="<?=e(url('kunstenaars.php'))?>">Deelnemende kunstenaars</a>
-          <a class="front-btn front-btn-outline" href="<?=e(url('goede-doel.php'))?>">Meer over het goede doel</a>
+          <?php if (!$showGoodCauses): ?>
+            <a class="front-btn front-btn-outline" href="<?=e(url('goede-doel.php'))?>">Meer over het goede doel</a>
+          <?php endif; ?>
           <a class="front-btn front-btn-outline" href="<?=e(url('vorige-editie.php'))?>">Vorige editie</a>
         </nav>
       </div>
@@ -164,10 +167,22 @@ $subtitle = (string)($s['subtitle'] ?? 'Een bijzondere selectie');
         </div>
         <div class="front-fact front-fact-last">
           <span class="front-fact-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3"/><path d="M2 20v-2a7 7 0 0114 0v2"/><circle cx="18" cy="9" r="2"/><path d="M17.5 15.5A5 5 0 0122 20"/></svg></span>
-          <span><strong>Een organisatie van<br>41 Lokeren</strong><small><?= (int)($s['show_good_causes'] ?? 0) === 1 || admin_preview_active() ? 'Voor Emiliani en Matinu vzw' : 'Het goede doel wordt later onthuld' ?></small></span>
+          <span><strong>Een organisatie van<br>41 Lokeren</strong><small><?= $showGoodCauses ? 'Voor Emiliani en Matinu vzw' : 'Het goede doel wordt later onthuld' ?></small></span>
         </div>
       </div>
     </section>
+
+    <?php if ($showGoodCauses): ?>
+    <section class="shell front-causes" aria-labelledby="front-causes-title">
+      <img src="<?=e(url('goede-doel.php', ['afbeelding' => '2027']))?>"
+           alt="Een elektrische bakfiets voor Emiliani en coaching met paarden bij Matinu vzw"
+           width="1366" height="750" loading="lazy" decoding="async">
+      <div class="front-causes-copy">
+        <h2 id="front-causes-title">Voor Emiliani en Matinu vzw</h2>
+        <a class="front-btn front-btn-primary" href="<?=e(url('goede-doel.php'))?>">Meer info over het goede doel</a>
+      </div>
+    </section>
+    <?php endif; ?>
 
     <?php if ((int)($s['show_artist_recruitment'] ?? 1) === 1): ?>
     <section class="front-recruit front-recruit-artist" aria-labelledby="front-recruit-artist-title">
