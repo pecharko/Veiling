@@ -9,7 +9,7 @@ $published = (int)($siteSettings['is_published'] ?? 0) === 1 || $adminPreview;
 $showGoodCauses = (int)($siteSettings['show_good_causes'] ?? 0) === 1 || $adminPreview;
 header('Cache-Control: no-store');
 if (($_GET['afbeelding'] ?? null) === '2027') {
-  $illustration = dirname(__DIR__) . '/private/assets/goede-doelen-2027.webp';
+  $illustration = dirname(__DIR__) . '/private/goede-doelen-2027.webp';
   if (!$showGoodCauses || !is_readable($illustration)) {
     http_response_code(404);
     exit;
