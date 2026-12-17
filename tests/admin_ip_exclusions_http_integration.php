@@ -38,13 +38,19 @@ function ip_rows(): int {return (int)db()->query('SELECT COUNT(*) FROM visitor_s
 function ip_views(string $table='visitor_stats_daily'): int {return (int)db()->query('SELECT COALESCE(SUM(views),0) FROM '.$table)->fetchColumn();}
 $oldPublished=settings()['is_published'];$enabledBefore=analytics_collection_enabled();
 $adminId=(int)$pdo->query("SELECT id FROM admins WHERE email='ci-admin@example.invalid'")->fetchColumn();
-$assistantId=0;$lotId=0;
+$assistantId=0;$lotId=0;$extraLotIds=[];
 try {
     set_analytics_collection_enabled(true);
     analytics_ip_set_exclusion($pdo,true);$pdo->exec('DELETE FROM visitor_stats_ip_exclusions');
     $pdo->exec('UPDATE settings SET is_published=1 WHERE id=1');
     $pdo->prepare("INSERT INTO lots(lot_number,title,category,description,details,status) VALUES (999111,'IP fixture','CI','','','published')")->execute();
     $lotId=(int)$pdo->lastInsertId();
+    // With three published lots the visited fixture can qualify for one label.
+    $addUnviewedLot=$pdo->prepare("INSERT INTO lots(lot_number,title,category,description,details,status) VALUES (?,'Unviewed IP fixture','CI','','','published')");
+    foreach ([999112,999113] as $number) {
+        $addUnviewedLot->execute([$number]);
+        $extraLotIds[]=(int)$pdo->lastInsertId();
+    }
     ip_check(analytics_ip_exclusion_enabled($pdo),'Exclusion enabled before first login');
     ip_check(ip_login('127.0.0.2','bad','ci-admin@example.invalid','wrong')===200 && ip_rows()===0,'Failed login never stores an IP/admin pair');
     ip_check(ip_login()===303 && ip_rows()===1,'Successful login immediately stores address before any preview click');
@@ -170,7 +176,9 @@ try {
 } finally {
     $pdo->prepare('UPDATE settings SET is_published=? WHERE id=1')->execute([$oldPublished]);
     if ($assistantId) $pdo->prepare('DELETE FROM admins WHERE id=?')->execute([$assistantId]);
-    if ($lotId) $pdo->prepare('DELETE FROM lots WHERE id=?')->execute([$lotId]);
+    $deleteLot=$pdo->prepare('DELETE FROM lots WHERE id=?');
+    if ($lotId) $deleteLot->execute([$lotId]);
+    foreach ($extraLotIds as $extraLotId) $deleteLot->execute([$extraLotId]);
     $pdo->exec('DELETE FROM visitor_stats_ip_exclusions');analytics_ip_set_exclusion($pdo,true);
     set_analytics_collection_enabled($enabledBefore);
     foreach ($jars as $jar) if (is_file($jar)) unlink($jar);
