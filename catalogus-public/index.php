@@ -167,7 +167,7 @@ $subtitle = (string)($s['subtitle'] ?? 'Een bijzondere selectie');
 
     <div class="shell front-feature-grid">
       <a class="front-feature-card front-feature-artists" aria-label="Deelnemende kunstenaars" href="<?=e(url('kunstenaars.php'))?>">
-        <img src="<?=e(public_photo_url('assets/deelnemende-kunstenaars.webp'))?>"
+        <img src="<?=e(public_photo_url('assets/deelnemende-kunstenaars-v2.webp'))?>"
              alt="Ontdek onze deelnemende kunstenaars"
              width="1366" height="750" loading="lazy" decoding="async">
         <span class="front-btn front-btn-primary" aria-hidden="true">Deelnemende kunstenaars</span>
