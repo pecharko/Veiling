@@ -1,0 +1,35 @@
+{
+  "schema": 1,
+  "files": [
+    {
+      "path": "catalogus-public/assets/deelnemende-kunstenaars-v3.webp",
+      "source_sha256": "f95ef0a22e8b7cb068223f2efecb63b7eb8ef79ff470ef113a0ad5e92f7903d8",
+      "remote_sha256": "ABSENT"
+    },
+    {
+      "path": "catalogus-public/assets/home-recruitment-preview.css",
+      "source_sha256": "3dd5dbb50ef5aa58b8cf1e29398340e2282d7858de764d782f0be771090e5145",
+      "remote_sha256": "acd8c6d4ad22e9ee31c8a5e3ba96872a93ab4de1733b959c9f3b2e7b361e222a"
+    },
+    {
+      "path": "catalogus-public/assets/home-v18.css",
+      "source_sha256": "c3857f833b85927890364fabdb3643144b29c4edd8bcfe7cbee9b2b1aab33a72",
+      "remote_sha256": "660e0d6ae713ff2b1f36385ee879c4eb9f46fffa7d400fd1cad77f7162c749b9"
+    },
+    {
+      "path": "catalogus-public/assets/homepage-bundle.css",
+      "source_sha256": "a30aefc60a471d1aa8bc92581d519f63b82afa4276ed19b018803d4400d62b76",
+      "remote_sha256": "1e4a923e385823f4249f9675c6879b18968992f9ae4d0b58165659e4aea49cf7"
+    },
+    {
+      "path": "catalogus-public/goede-doel.php",
+      "source_sha256": "62afe350ca689ad2cfbf11fe53288f62c8987edfe8e698d4c7593c222250ecae",
+      "remote_sha256": "5d6fe19bfc6f9557a39e9648724c275c62580dc32b1c3a9d81066dd6510dbde4"
+    },
+    {
+      "path": "catalogus-public/index.php",
+      "source_sha256": "8e23c395eaa107f660941f75fa23021f3b23099e4be416d5e23609123522e98c",
+      "remote_sha256": "cde1899e521a42d783bd1a3ae3a54356d5fc2dff8cd7d370358a30e229a05bc7"
+    }
+  ]
+}
