@@ -302,7 +302,7 @@ html { scroll-padding-top: 100px; }
 .front-recruit-lot .front-recruit-benefits ul{margin-bottom:18px}
 @media(max-width:650px){.front-recruit-lot .front-recruit-photo img{object-position:center 45%}}
 
-.front-recruit-artist .front-recruit-illustration img{filter:saturate(.8)}
+.front-recruit-illustration img{filter:saturate(.8)}
 
 @media (max-width:900px) {
   .front-recruit-illustration {
