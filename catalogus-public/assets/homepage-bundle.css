@@ -258,8 +258,9 @@ html { scroll-padding-top: 100px; }
   height:auto;
   border-radius:10px;
 }
-.front-feature-artists { text-decoration:none; }
-.front-feature-artists:hover { border-color:#668073; }
+a.front-feature-card { text-decoration:none; }
+a.front-feature-card:hover,
+a.front-feature-card:focus-visible { border-color:#668073; }
 .front-feature-artists-banner {
   position:relative;
   display:block;

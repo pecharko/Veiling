@@ -98,7 +98,7 @@ $title = (string)($s['title'] ?? 'Veilingcatalogus');
 $subtitle = (string)($s['subtitle'] ?? 'Een bijzondere selectie');
 ?><!doctype html>
 <html lang="nl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#850015"><meta name="description" content="<?=e($published ? "Bekijk de kavels, foto's en beschrijvingen van " . $title . ". Bieden gebeurt uitsluitend op locatie." : $title . ". Een veiling voor het goede doel, georganiseerd door 41 Lokeren.")?>"><title><?=e($title)?> | 41 Lokeren</title><?php if (!admin_preview_active()): ?><link rel="canonical" href="https://41lokeren.be/<?= $page > 1 ? '?pagina=' . $page : '' ?>"><?php endif; ?><link rel="icon" type="image/png" sizes="48x48" href="<?=e(url('favicon.png', ['v' => 19]))?>"><link rel="stylesheet" href="<?=e(url('assets/catalogus.css'))?>?v=214">
-<link rel="stylesheet" href="<?=e(url('assets/homepage-bundle.css'))?>?v=10">
+<link rel="stylesheet" href="<?=e(url('assets/homepage-bundle.css'))?>?v=11">
 </head>
 <body data-favorites="<?=$onlyFavorites ? '1' : '0'?>">
   <?php admin_preview_banner(); ?>
@@ -175,12 +175,12 @@ $subtitle = (string)($s['subtitle'] ?? 'Een bijzondere selectie');
         <span class="front-btn front-btn-primary" aria-hidden="true">Deelnemende kunstenaars</span>
       </a>
       <?php if ($showGoodCauses): ?>
-      <section class="front-feature-card front-causes" aria-label="Goede doelen">
+      <a class="front-feature-card front-causes" href="<?=e(url('goede-doel.php'))?>" aria-labelledby="front-causes-label">
         <img src="<?=e(url('goede-doel.php', ['afbeelding' => '2027']))?>"
              alt="Een elektrische bakfiets voor Emiliani en coaching met paarden bij Matinu vzw"
              width="1366" height="750" loading="lazy" decoding="async">
-        <a class="front-btn front-btn-primary" href="<?=e(url('goede-doel.php'))?>">Meer info over het goede doel</a>
-      </section>
+        <span class="front-btn front-btn-primary" id="front-causes-label">Meer info over het goede doel</span>
+      </a>
       <?php endif; ?>
     </div>
 
