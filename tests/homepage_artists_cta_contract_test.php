@@ -12,7 +12,11 @@ if (!str_contains($home, 'class="front-feature-card front-feature-artists" aria-
     || !str_contains($home, '>Deelnemende kunstenaars</span>')) {
     throw new RuntimeException('The participating artists link belongs on the artists card.');
 }
-if (!str_contains($home, "assets/homepage-bundle.css'))?>?v=7")) {
+if (!str_contains($home, '<a class="front-feature-card front-causes"')
+    || !str_contains($home, 'id="front-causes-label">Meer info over het goede doel</span>')) {
+    throw new RuntimeException('The published charity card must be a single link around the image and label.');
+}
+if (!str_contains($home, "assets/homepage-bundle.css'))?>?v=11")) {
     throw new RuntimeException('Homepage title bar CSS needs the updated cache version.');
 }
 if (!str_contains($artists, 'if ($artistsOverviewEnabled) {')) {

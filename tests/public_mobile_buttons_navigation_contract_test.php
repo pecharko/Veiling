@@ -30,7 +30,7 @@ foreach ($names as $name) {
     };
     $hasHeaderNav = !in_array($name, ['kavel.php', 'kunstenaar.php'], true);
     $styles = $name === 'index.php'
-        ? "assets/homepage-bundle.css'))?>?v=7"
+        ? "assets/homepage-bundle.css'))?>?v=11"
         : "assets/public-buttons.css'))?>?v=" . $buttonsVersion;
     if (!is_string($page) || !str_contains($page, $styles) ||
         str_contains($page, 'class="header-nav') !== $hasHeaderNav ||
@@ -42,7 +42,7 @@ foreach ($names as $name) {
 foreach ([
     'index.php' => ['>Vorige editie</a>'],
     'kunstenaars.php' => ['>← Terug naar startpagina</a>', 'artists-overview-bottom-action'],
-    'goede-doel.php' => ['>← Terug naar de catalogus</a>', '>Vorige editie</a>'],
+    'goede-doel.php' => ['>← Terug naar de startpagina</a>', '>← Terug naar de catalogus</a>', '>Vorige editie</a>'],
     'kunstenaar-interesse.php' => ['class="back-link artist-invite-return"', '#catalogus">← Terug naar de catalogus</a>'],
     'kunstwerk-interesse.php' => ['class="back-link artist-invite-return"', '#catalogus">← Terug naar de catalogus</a>'],
     'vorige-editie.php' => ['>← Terug naar startpagina</a>'],

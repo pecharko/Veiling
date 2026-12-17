@@ -30,14 +30,16 @@ $previousPos = strpos($nav, '>Vorige editie</a>');
 if (!($homePos < $catalogPos && $catalogPos < $artistsPos && $artistsPos < $previousPos)) {
     throw new RuntimeException('Good cause header order is incorrect.');
 }
-$return = '<a class="back-link" href="<?=e(url(\'index.php\'))?>#catalogus">← Terug naar de catalogus</a>';
+$catalogReturn = '<a class="back-link" href="<?=e(url(\'index.php\'))?>#catalogus">← Terug naar de catalogus</a>';
+$homeReturn = '<a class="back-link" href="<?=e(url(\'index.php\'))?>">← Terug naar de startpagina</a>';
 $topSection = 'class="shell cause-announcement-inner">';
-$bottomSection = '<div class="cause-actions">' . $return . '</div>';
-if (!preg_match('~' . preg_quote($topSection, '~') . '\s*' . preg_quote($return, '~') . '~', $source)
+$bottomSection = '<div class="cause-actions">' . $catalogReturn . '</div>';
+if (!preg_match('~' . preg_quote($topSection, '~') . '\s*' . preg_quote($homeReturn, '~') . '~', $source)
     || !str_contains($source, $bottomSection)
-    || substr_count($source, $return) !== 2
+    || substr_count($source, $homeReturn) !== 1
+    || substr_count($source, $catalogReturn) !== 1
     || substr_count($source, '>Vorige editie</a>') !== 1
     || !str_contains($source, "assets/goede-doel.css'))?>?v=5")) {
-    throw new RuntimeException('Expected catalog-style return links at the top and bottom, and previous edition only in the header.');
+    throw new RuntimeException('Expected a homepage link at the top and a catalog link at the bottom, and previous edition only in the header.');
 }
-echo "PASS good cause header and catalog-style return links.\n";
+echo "PASS good cause header and return link destinations.\n";
