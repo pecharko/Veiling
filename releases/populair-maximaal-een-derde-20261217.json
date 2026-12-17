@@ -1,0 +1,15 @@
+{
+  "schema": 1,
+  "files": [
+    {
+      "path": "private/catalog_popular_lots.php",
+      "source_sha256": "34641fc04536c6fd5c3b958e010d06800be56e62e350ef198c5c3cca2cbf4678",
+      "remote_sha256": "ef9fb2ca1a93b98d1740addbbefb505da65e5031d79055a8f2267210fd743d35"
+    },
+    {
+      "path": "catalogus-public/admin/statistieken-overzicht.php",
+      "source_sha256": "7c91df4f25e6a846e497fa02c5936cebf31daeaeab5a09af145fec28834375e1",
+      "remote_sha256": "8b4a49dfc5576ba0d34786b14835bb5855cad40a21bf031d30c63688496a200e"
+    }
+  ]
+}
