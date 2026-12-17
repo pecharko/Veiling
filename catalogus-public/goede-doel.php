@@ -57,7 +57,7 @@ if (($_GET['afbeelding'] ?? null) === '2027') {
 <main id="inhoud">
   <section class="cause-announcement" aria-labelledby="cause-announcement-title">
     <div class="shell cause-announcement-inner">
-      <a class="back-link" href="<?=e(url('index.php'))?>#catalogus">← Terug naar de catalogus</a>
+      <a class="back-link" href="<?=e(url('index.php'))?>">← Terug naar de startpagina</a>
       <?php if ($showGoodCauses): ?>
         <h1 id="cause-announcement-title">Twee goede doelen voor de kunstveiling</h1>
         <img class="cause-illustration" src="<?=e(url('goede-doel.php', ['afbeelding' => '2027']))?>"
