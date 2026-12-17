@@ -278,9 +278,9 @@ admin_top('Statistieken');
     <section class="dashboard-panel" aria-labelledby="popular-lots-title">
       <h2 id="popular-lots-title">Populaire kavels over de laatste <?= $popularDays ?> dagen</h2>
       <div id="popular-lots-results">
-        <p>Deze kavels krijgen het label <strong>Populair</strong> op de website. Vandaag telt mee (UTC).</p>
+        <p>Deze kavels krijgen het label <strong>Populair</strong> op de website. Maximaal één op de drie gepubliceerde kavels krijgt het label. Vandaag telt mee (UTC).</p>
         <?php foreach ($popularGroups as $group => $popularLots): ?>
-          <?php if ($popularSplitActive): ?><h3><?=e($group === 'veiling' ? 'Veiling — top 5' : 'Marktplaats — top 5')?></h3><?php endif; ?>
+          <?php if ($popularSplitActive): ?><h3><?=e($group === 'veiling' ? 'Veiling' : 'Marktplaats')?></h3><?php endif; ?>
           <div class="dashboard-table-scroll"><table class="dashboard-table">
             <thead><tr><th>Positie</th><th>Kavelnr.</th><th>Foto</th><th>Kavel</th><th>Weergaven</th></tr></thead>
             <tbody>
@@ -293,7 +293,7 @@ admin_top('Statistieken');
                 <td><?=e((string)$popularLot['total_views'])?></td>
               </tr>
             <?php endforeach; ?>
-            <?php if (!$popularLots): ?><tr><td colspan="5">Nog geen bekeken kavels in deze groep voor de gekozen periode.</td></tr><?php endif; ?>
+            <?php if (!$popularLots): ?><tr><td colspan="5">Geen kavels met het label Populair in deze groep.</td></tr><?php endif; ?>
             </tbody>
           </table></div>
         <?php endforeach; ?>

@@ -24,6 +24,7 @@ function catalog_set_popularity_days(PDO $pdo, int $days): void
 /**
  * The exact "Populair" ranking shared by the public catalogue and admin stats.
  * The selected window covers seven or fourteen UTC dates including today. Raw and archived dates are disjoint.
+ * At most one in three published lots can receive the label across the whole catalogue.
  * No visitor identifiers are selected, and this function never writes data.
  *
  * @return array<string,list<array<string,mixed>>> Key 'alle', or 'veiling'/'markt'.
@@ -36,7 +37,8 @@ function catalog_popular_lots(PDO $pdo, bool $splitActive, ?int $days = null): a
         default => throw new InvalidArgumentException('Unsupported popularity window'),
     };
     $groups = $splitActive ? ['veiling' => [], 'markt' => []] : ['alle' => []];
-    $sql = "SELECT l.id AS lot_id, l.lot_number, l.title, l.sale_location, SUM(v.views) AS total_views
+    $sql = "SELECT l.id AS lot_id, l.lot_number, l.title, l.sale_location, SUM(v.views) AS total_views,
+        (SELECT COUNT(*) DIV 3 FROM lots WHERE status='published') AS label_limit
       FROM (
         SELECT lot_id, SUM(views) AS views FROM visitor_stats_daily
         WHERE page_kind='lot' AND visit_date BETWEEN UTC_DATE() - INTERVAL $previousDays DAY AND UTC_DATE()
@@ -46,16 +48,18 @@ function catalog_popular_lots(PDO $pdo, bool $splitActive, ?int $days = null): a
         WHERE visit_date BETWEEN UTC_DATE() - INTERVAL $previousDays DAY AND UTC_DATE()
         GROUP BY lot_id
       ) v INNER JOIN lots l ON l.id=v.lot_id
-      WHERE l.status IN ('published','sold')
+      WHERE l.status='published'
       GROUP BY l.id, l.lot_number, l.title, l.sale_location
       HAVING SUM(v.views) > 0
       ORDER BY total_views DESC, l.id ASC";
+    $awarded = 0;
     foreach ($pdo->query($sql)->fetchAll(PDO::FETCH_ASSOC) as $lot) {
+        if ($awarded >= (int)$lot['label_limit'] || $awarded === 5 * count($groups)) break;
         $group = $splitActive ? (string)$lot['sale_location'] : 'alle';
         if (!isset($groups[$group]) || count($groups[$group]) >= 5) continue;
+        unset($lot['label_limit']);
         $groups[$group][] = $lot;
-        if (!$splitActive && count($groups['alle']) === 5) break;
-        if ($splitActive && count($groups['veiling']) === 5 && count($groups['markt']) === 5) break;
+        $awarded++;
     }
     return $groups;
 }
