@@ -194,10 +194,8 @@ const output = path.join(__dirname, '.screenshots');
     assert.match(await preview.textContent('body'), /ADMINVOORBEELD/);
     assert.equal(await preview.locator('.catalog-preview-tabs').count(), 0);
     assert.equal(await preview.locator('.lot-estimate').count(), 0, 'Unsplit catalog shows no prices');
-    await Promise.all([
-      preview.waitForLoadState('domcontentloaded'),
-      preview.locator('button[name="admin_preview_action"][value="split_on"]').click(),
-    ]);
+    await preview.locator('button[name="admin_preview_action"][value="split_on"]').click();
+    await preview.locator('.catalog-preview-tabs').waitFor();
     assert.equal(await preview.locator('.catalog-preview-tabs').count(), 1);
     assert.equal(await preview.locator('.catalog-preview-intro .front-recruit-copy li').count(), 2);
     assert.equal(await preview.locator('.catalog-preview-tabs svg').count(), 2);

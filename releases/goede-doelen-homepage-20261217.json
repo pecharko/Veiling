@@ -1,0 +1,80 @@
+{
+  "schema": 1,
+  "files": [
+    {
+      "path": "catalogus-public/assets/deelnemende-kunstenaars.webp",
+      "source_sha256": "cfc47baf5faf6e04f29dc00e2b891709a16b35b7d6720028f993cec08a37b020",
+      "remote_sha256": "ABSENT"
+    },
+    {
+      "path": "catalogus-public/assets/goede-doel.css",
+      "source_sha256": "13cb75224e01daa0552329bed0c5869f32ead42b319c434205f4090e751660dd",
+      "remote_sha256": "f7884b2953f3b1e44a5ec3ab2e78bb6deea5a06cf46a3a9042bea2ed90b8afd1"
+    },
+    {
+      "path": "catalogus-public/assets/home-recruitment-preview.css",
+      "source_sha256": "acd8c6d4ad22e9ee31c8a5e3ba96872a93ab4de1733b959c9f3b2e7b361e222a",
+      "remote_sha256": "b5bda6fcdae0230122c3d1de7cac4a76688483aa2bdd5c48ca6aadad84e3d75b"
+    },
+    {
+      "path": "catalogus-public/assets/home-v18.css",
+      "source_sha256": "660e0d6ae713ff2b1f36385ee879c4eb9f46fffa7d400fd1cad77f7162c749b9",
+      "remote_sha256": "5aa0d5a642e1991f61e5ed8850811466553855eb003b9e5dc63ba733247c6584"
+    },
+    {
+      "path": "catalogus-public/assets/homepage-bundle.css",
+      "source_sha256": "1e4a923e385823f4249f9675c6879b18968992f9ae4d0b58165659e4aea49cf7",
+      "remote_sha256": "156c9f327e090c94abb542ff3a7f8fbe7b67fafbb549fc3a97b1e7c693c2d1e0"
+    },
+    {
+      "path": "catalogus-public/assets/kunstgalerij-warm-232.webp",
+      "source_sha256": "9cf3d18dadf7872913e0806aedd90381729f64cebb0fbc5c4efe00ce1127fc55",
+      "remote_sha256": "ABSENT"
+    },
+    {
+      "path": "catalogus-public/assets/kunstgalerij-warm-352.webp",
+      "source_sha256": "a4f4419d25eb6d6ccc7a7bf7d21a44f30c8df55f3c78b2bbed7b56f2e3ca3362",
+      "remote_sha256": "ABSENT"
+    },
+    {
+      "path": "catalogus-public/assets/kunstgalerij-warm.webp",
+      "source_sha256": "5d93a1ef04036345595c059d5179d69532b6a7c0d165830e0d4c16d5142d3295",
+      "remote_sha256": "ABSENT"
+    },
+    {
+      "path": "catalogus-public/assets/kunstwerk-op-schildersezel-illustratie.webp",
+      "source_sha256": "6949739254034252011445b8dd38d8a2e643f313fb3f7dc1aa2dd523050276ad",
+      "remote_sha256": "ABSENT"
+    },
+    {
+      "path": "catalogus-public/assets/schilderspenselen-illustratie.webp",
+      "source_sha256": "dff001f2faa16971e2087d47b74e32686e7c9c268c59ba6ce59b4823b6564559",
+      "remote_sha256": "ABSENT"
+    },
+    {
+      "path": "private/goede-doelen-2027.webp",
+      "source_sha256": "51dffb6166eeb96fc66fa3a52a8feaebf04847c90b8734fff896750273f1d5a3",
+      "remote_sha256": "ABSENT"
+    },
+    {
+      "path": "catalogus-public/admin/instellingen.php",
+      "source_sha256": "4688d2590a1f1561506700697099506e7f6cb112e690ae37a290b81e77d6835c",
+      "remote_sha256": "9e0e8ebd4c0175cc8cfcb44002aca5b2b9299d6ece319b10dd7e83f68dd33c3b"
+    },
+    {
+      "path": "catalogus-public/goede-doel.php",
+      "source_sha256": "5d6fe19bfc6f9557a39e9648724c275c62580dc32b1c3a9d81066dd6510dbde4",
+      "remote_sha256": "9ad287fcba21c57e6e6c2d30fc0855708d5df723ff66a1ed327ceceabba58385"
+    },
+    {
+      "path": "catalogus-public/index.php",
+      "source_sha256": "cde1899e521a42d783bd1a3ae3a54356d5fc2dff8cd7d370358a30e229a05bc7",
+      "remote_sha256": "79bbcbf704995c8c59597f61f6cd088acc9bf5c58e087512c9b538ca2b354607"
+    },
+    {
+      "path": "catalogus-public/kunstenaars.php",
+      "source_sha256": "f41db82d9836881eefa2e6565e775230d65fa24e6fc5f923c22ef1ddf3d36475",
+      "remote_sha256": "85793a55f31bee8e4e247e83d7129b82b49a504557c542f2561d7a61dc7b4988"
+    }
+  ]
+}

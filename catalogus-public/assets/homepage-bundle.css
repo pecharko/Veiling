@@ -30,7 +30,16 @@ html { scroll-padding-top: 100px; }
 }
 .front-hero-art,.front-hero-gallery { display:block; grid-row:1 / 4; width:100%; height:auto; }
 .front-hero-art { grid-column:1; aspect-ratio:390/575; }
-.front-hero-gallery { grid-column:3; aspect-ratio:435/368; border-radius:7px; mix-blend-mode:multiply; }
+.front-hero-gallery {
+  grid-column:3;
+  box-sizing:border-box;
+  aspect-ratio:435/368;
+  object-fit:contain;
+  padding:clamp(3px,.6vw,7px);
+  background:#fffdfa;
+  border:1px solid var(--front-line);
+  border-radius:10px;
+}
 .front-eyebrow { margin:0 0 18px; color:var(--front-sage); font:800 12px/1.4 Inter,Arial,sans-serif; letter-spacing:.29em; }
 .front-hero-heading .front-eyebrow {
   grid-column:2; grid-row:1; align-self:end; margin:0;
@@ -220,6 +229,45 @@ html { scroll-padding-top: 100px; }
   border-color:#BBA589;
 }
 .front-btn:not(.front-impact-action) { gap:8px; }
+
+.front-feature-grid {
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:clamp(16px,3vw,32px);
+  margin-block:clamp(24px,4vw,56px);
+}
+.front-feature-card {
+  min-width:0;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  gap:12px;
+  padding:clamp(12px,2vw,24px);
+  background:#fffdfa;
+  border:1px solid var(--front-line);
+  border-radius:16px;
+}
+.front-feature-card:only-child {
+  grid-column:1 / -1;
+  width:min(100%,680px);
+  justify-self:center;
+}
+.front-feature-card img {
+  display:block;
+  width:100%;
+  height:auto;
+  border-radius:10px;
+}
+.front-feature-artists { text-decoration:none; }
+.front-feature-artists:hover { border-color:#668073; }
+.front-feature-card .front-btn {
+  box-sizing:border-box;
+  max-width:100%;
+  text-align:center;
+}
+@media (max-width:650px) {
+  .front-feature-grid { grid-template-columns:1fr; }
+}
 /* Only the two recruitment panels; existing 41 Lokeren homepage styles stay intact. */
 .front-recruit{color:#3b3025;font-family:Inter,Arial,sans-serif}
 .front-recruit-artist{background:linear-gradient(100deg,#faf1e8 0%,#fffaf5 55%,#f9f0e9 100%);border-block:1px solid #eddfd4;margin-top:0}
@@ -253,6 +301,17 @@ html { scroll-padding-top: 100px; }
 .front-recruit-lot .front-recruit-photo img{object-position:45% center}
 .front-recruit-lot .front-recruit-benefits ul{margin-bottom:18px}
 @media(max-width:650px){.front-recruit-lot .front-recruit-photo img{object-position:center 45%}}
+
+@media (max-width:650px) {
+  .front-recruit-illustration {
+    align-self:center;
+    width:min(100%, 380px);
+    height:auto;
+    max-height:none;
+    aspect-ratio:5 / 4;
+  }
+  .front-recruit-illustration img {object-position:center}
+}
 /* Public button treatment for the local November 2026 preview.
    Keep the two participation actions (.front-impact-action) unchanged. */
 :root {

@@ -17,3 +17,33 @@
 .cause-actions{margin-top:24px}
 @media(max-width:650px){.cause-story{grid-template-columns:1fr;gap:15px;padding-top:60px;padding-bottom:64px}.cause-announcement-inner{padding-bottom:60px}.cause-last{padding-top:55px;padding-bottom:68px}.cause-story-copy p,.cause-announcement-inner>p:not(.front-eyebrow),.cause-last p{font-size:14px}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+
+.cause-illustration {
+  display:block;
+  width:100%;
+  height:auto;
+  border-radius:12px;
+}
+.cause-projects {
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:24px;
+  padding-top:clamp(32px,6vw,72px);
+}
+.cause-project {
+  background:#fff;
+  border:1px solid #e9ded6;
+  border-radius:12px;
+  padding:clamp(20px,4vw,36px);
+}
+.cause-project h2 {
+  margin:0 0 8px;
+  font:700 clamp(28px,4vw,40px)/1.15 Georgia,'Times New Roman',serif;
+  color:#850015;
+}
+.cause-project h3 {margin:0 0 16px;color:#29473e;font-size:1.1rem}
+.cause-project p {color:#465950;line-height:1.7;margin:0 0 14px}
+.cause-project p:last-child {margin-bottom:0}
+@media(max-width:650px) {
+  .cause-projects {grid-template-columns:1fr;gap:16px}
+}

@@ -25,9 +25,9 @@ if (!str_contains($bootstrap, "function require_public_site_online(): void")
   throw new RuntimeException('Website visibility guard, admin toggle or safe default missing');
 }
 $snap = file_get_contents($root . '/private/snapshots.php');
-if (!str_contains($snap, "'is_published','is_site_online','catalog_split_active','show_report_issue_link','show_artists_overview','updated_at'")
+if (!str_contains($snap, "'is_published','is_site_online','catalog_split_active','show_report_issue_link','show_artists_overview','show_good_causes','updated_at'")
  || !str_contains($snap, "in_array(\$col,['is_site_online','show_artists_overview','show_artist_recruitment','show_artwork_recruitment'],true) ? 1")
- || !str_contains($snap, "['is_site_online','catalog_split_active','show_report_issue_link','show_artists_overview','show_artist_recruitment','show_artwork_recruitment']")) {
+ || !str_contains($snap, "['is_site_online','catalog_split_active','show_report_issue_link','show_artists_overview','show_artist_recruitment','show_artwork_recruitment','show_good_causes']")) {
   throw new RuntimeException('Snapshot creation and schema-aware restore must preserve website online state');
 }
 echo "PASS Website online global switch contract\n";

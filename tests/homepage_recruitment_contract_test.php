@@ -13,7 +13,7 @@ $required = [
     'class="front-recruit front-recruit-artist"',
     'class="front-recruit front-recruit-lot"',
     "url('assets/homepage-bundle.css')",
-    "public_photo_url('assets/artist-brushes-from-mockup.webp')",
+    "public_photo_url('assets/schilderspenselen-illustratie.webp')",
     "url('kunstenaar-interesse.php')",
     "url('kunstwerk-interesse.php')",
     'Zichtbaarheid op onze website en sociale media',
@@ -34,7 +34,7 @@ foreach (['#D8C9B4', '#3B3025', '#CBB79B', '.front-recruit-button'] as $needle) 
         exit(1);
     }
 }
-$image = $root . '/catalogus-public/assets/artist-brushes-from-mockup.webp';
+$image = $root . '/catalogus-public/assets/schilderspenselen-illustratie.webp';
 if (!is_file($image) || filesize($image) < 1000) {
     fwrite(STDERR, "Recruitment photo missing or empty.\n");
     exit(1);
@@ -52,7 +52,7 @@ $lotSection = explode(
 )[0];
 
 foreach ([
-    "public_photo_url('assets/artwork-industrial-abstract.webp')",
+    "public_photo_url('assets/kunstwerk-op-schildersezel-illustratie.webp')",
     'Jij kiest welk deel van de verkoopprijs naar het goede doel gaat',
     'We geven jouw werk extra zichtbaarheid via onze website en sociale media',
     "url('kunstwerk-interesse.php')",
@@ -66,7 +66,7 @@ if (str_contains($lotSection, 'Persoonlijke begeleiding')) {
     fwrite(STDERR, "Unexpected third artwork benefit.\n");
     exit(1);
 }
-$image = $root . '/catalogus-public/assets/artwork-industrial-abstract.webp';
+$image = $root . '/catalogus-public/assets/kunstwerk-op-schildersezel-illustratie.webp';
 if (!is_file($image) || filesize($image) < 1000 ||
     !getimagesize($image) ||
     getimagesize($image)[2] !== IMAGETYPE_WEBP) {

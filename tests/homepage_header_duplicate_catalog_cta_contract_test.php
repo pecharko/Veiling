@@ -1,8 +1,8 @@
 <?php
 declare(strict_types=1);
 
-// The rightmost duplicate catalog CTA must be removed without affecting
-// the primary catalog navigation or the hero buttons.
+// The rightmost duplicate catalog CTA must be removed while preserving
+// the primary catalog navigation.
 $home = file_get_contents(dirname(__DIR__) . '/catalogus-public/index.php');
 if (!is_string($home)) throw new RuntimeException('Homepage source unavailable.');
 if (!preg_match('~<nav class="header-nav front-nav" aria-label="Hoofdnavigatie">(.*?)</nav>~s', $home, $matches)) {
@@ -19,9 +19,7 @@ if (str_contains($nav, '>Home</a>') || str_contains($nav, 'front-nav-home')) {
 foreach (['>Bekijk kavels</a>', 'id="favoriteLink"', '>Kunstenaars</a>', '>Het goede doel</a>', '>Vorige editie</a>', "url('vorige-editie.php')"] as $expected) {
     if (!str_contains($nav, $expected)) throw new RuntimeException('Expected header navigation missing: '.$expected);
 }
-if (!preg_match('~<nav class="front-hero-actions"[^>]*>(.*?)</nav>~s', $home, $hero)
-    || str_contains($hero[1], 'href="#catalogus"')
-    || !str_contains($hero[1], '>Deelnemende kunstenaars</a>')) {
-    throw new RuntimeException('Homepage hero CTAs must remain intact.');
+if (str_contains($home, 'class="front-hero-actions"')) {
+    throw new RuntimeException('The homepage hero must avoid duplicate navigation.');
 }
-echo "PASS homepage duplicate catalog header CTA removed while navigation and hero buttons remain.\n";
+echo "PASS homepage navigation and hero links avoid duplicates.\n";

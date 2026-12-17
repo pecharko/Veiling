@@ -58,9 +58,7 @@ $artists = $stmt->fetchAll(PDO::FETCH_ASSOC);
       <h2>Binnenkort beschikbaar</h2>
       <p>Binnenkort vind je hier een overzicht van de deelnemende kunstenaars.</p>
     </section>
-  <?php elseif (!$artists): ?>
-    <p class="artists-overview-empty">Binnenkort ontdek je hier de deelnemende kunstenaars.</p>
-  <?php else: ?>
+  <?php elseif ($artists): ?>
     <div class="artists-overview-grid">
       <?php foreach ($artists as $artist):
         $recentlyPublished = public_catalog_recently_published($artist['published_at']);
@@ -90,6 +88,9 @@ $artists = $stmt->fetchAll(PDO::FETCH_ASSOC);
       </a>
       <?php endforeach; ?>
     </div>
+  <?php endif; ?>
+  <?php if ($artistsOverviewEnabled && count($artists) < 3): ?>
+    <p class="artists-overview-empty">Binnenkort worden er nog meer kunstenaars bekend gemaakt.</p>
   <?php endif; ?>
   <div class="artists-overview-bottom-action" style="display:block;margin-top:0;padding-top:clamp(60px,5vw,80px)">
     <a class="back-link" href="<?=e(url('index.php'))?>">← Terug naar startpagina</a>

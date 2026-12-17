@@ -8,23 +8,11 @@ if (!is_string($home) || !is_string($artists)) {
     throw new RuntimeException('Homepage or artists page missing.');
 }
 
-if (!preg_match('~<nav class="front-hero-actions"[^>]*>(.*?)</nav>~s', $home, $match)) {
-    throw new RuntimeException('Homepage title bar must contain a navigation row.');
+if (!str_contains($home, 'class="front-feature-card front-feature-artists" aria-label="Deelnemende kunstenaars"')
+    || !str_contains($home, '>Deelnemende kunstenaars</span>')) {
+    throw new RuntimeException('The participating artists link belongs on the artists card.');
 }
-$actions = $match[1];
-$links = [
-    'kunstenaars.php' => 'Deelnemende kunstenaars',
-    'goede-doel.php' => 'Meer over het goede doel',
-    'vorige-editie.php' => 'Vorige editie',
-];
-$expected = '';
-foreach ($links as $path => $label) {
-    $expected .= '<a class="front-btn front-btn-outline" href="<?=e(url(\'' . $path . '\'))?>">' . $label . '</a>';
-}
-if (preg_replace('~>\s+<~', '><', trim($actions)) !== $expected) {
-    throw new RuntimeException('The title bar must show exactly the three expected links in order.');
-}
-if (!str_contains($home, "assets/homepage-bundle.css'))?>?v=2")) {
+if (!str_contains($home, "assets/homepage-bundle.css'))?>?v=7")) {
     throw new RuntimeException('Homepage title bar CSS needs the updated cache version.');
 }
 if (!str_contains($artists, 'if ($artistsOverviewEnabled) {')) {
@@ -46,4 +34,4 @@ if (file_get_contents($assets . 'homepage-bundle.css') !== $expected) {
     );
 }
 
-echo "PASS homepage title bar shows exactly three links in the expected order.\n";
+echo "PASS homepage links for the artists card and the published charity card.\n";

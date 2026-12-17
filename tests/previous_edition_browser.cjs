@@ -12,7 +12,7 @@ const fs = require('node:fs');
     page.on('pageerror', error => errors.push(error.message));
     page.on('response', response => { if (response.status() >= 400) errors.push(`${response.status()} ${response.url()}`); });
     await page.goto('http://localhost:8090/index.php');
-    await page.locator('.front-hero-actions').getByRole('link', { name: 'Vorige editie', exact: true }).click();
+    await page.locator('.front-nav').getByRole('link', { name: 'Vorige editie', exact: true }).click();
     await page.waitForURL('**/vorige-editie.php');
     assert.equal((await context.cookies()).some(cookie => cookie.name === 'catalog_admin'), false, 'No anonymous admin session');
     const photos = page.locator('.impression-photo-image img');
