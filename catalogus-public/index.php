@@ -98,7 +98,7 @@ $title = (string)($s['title'] ?? 'Veilingcatalogus');
 $subtitle = (string)($s['subtitle'] ?? 'Een bijzondere selectie');
 ?><!doctype html>
 <html lang="nl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#850015"><meta name="description" content="<?=e($published ? "Bekijk de kavels, foto's en beschrijvingen van " . $title . ". Bieden gebeurt uitsluitend op locatie." : $title . ". Een veiling voor het goede doel, georganiseerd door 41 Lokeren.")?>"><title><?=e($title)?> | 41 Lokeren</title><?php if (!admin_preview_active()): ?><link rel="canonical" href="https://41lokeren.be/<?= $page > 1 ? '?pagina=' . $page : '' ?>"><?php endif; ?><link rel="icon" type="image/png" sizes="48x48" href="<?=e(url('favicon.png', ['v' => 19]))?>"><link rel="stylesheet" href="<?=e(url('assets/catalogus.css'))?>?v=214">
-<link rel="stylesheet" href="<?=e(url('assets/homepage-bundle.css'))?>?v=9">
+<link rel="stylesheet" href="<?=e(url('assets/homepage-bundle.css'))?>?v=10">
 </head>
 <body data-favorites="<?=$onlyFavorites ? '1' : '0'?>">
   <?php admin_preview_banner(); ?>
@@ -167,9 +167,11 @@ $subtitle = (string)($s['subtitle'] ?? 'Een bijzondere selectie');
 
     <div class="shell front-feature-grid">
       <a class="front-feature-card front-feature-artists" aria-label="Deelnemende kunstenaars" href="<?=e(url('kunstenaars.php'))?>">
-        <img src="<?=e(public_photo_url('assets/deelnemende-kunstenaars-v2.webp'))?>"
-             alt="Ontdek onze deelnemende kunstenaars"
-             width="1366" height="750" loading="lazy" decoding="async">
+        <span class="front-feature-artists-banner">
+          <img src="<?=e(public_photo_url('assets/deelnemende-kunstenaars-v3.webp'))?>"
+               alt="" width="1366" height="750" loading="lazy" decoding="async">
+          <span class="front-feature-artists-title" aria-hidden="true">Ontdek onze deelnemende kunstenaars</span>
+        </span>
         <span class="front-btn front-btn-primary" aria-hidden="true">Deelnemende kunstenaars</span>
       </a>
       <?php if ($showGoodCauses): ?>
