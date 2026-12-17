@@ -168,7 +168,7 @@ $subtitle = (string)($s['subtitle'] ?? 'Een bijzondere selectie');
     <div class="shell front-feature-grid">
       <a class="front-feature-card front-feature-artists" aria-label="Deelnemende kunstenaars" href="<?=e(url('kunstenaars.php'))?>">
         <span class="front-feature-artists-banner">
-          <img src="<?=e(public_photo_url('assets/deelnemende-kunstenaars-v3.webp'))?>"
+          <img src="<?=e(public_photo_url('assets/deelnemende-kunstenaars-v4.webp'))?>"
                alt="" width="1366" height="750" loading="lazy" decoding="async">
           <span class="front-feature-artists-title" aria-hidden="true">Ontdek onze deelnemende kunstenaars</span>
         </span>
@@ -239,11 +239,13 @@ $subtitle = (string)($s['subtitle'] ?? 'Een bijzondere selectie');
   <?php if ($splitPreview): ?>
     <div class="front-recruit front-recruit-artist catalog-preview-intro">
       <div class="shell front-recruit-artist-grid">
-        <div class="front-recruit-photo">
-          <img src="<?=e(public_photo_url('assets/catalogus-verkocht-veilinghamer.webp'))?>"
-               srcset="<?=e(public_photo_url('assets/catalogus-verkocht-veilinghamer-520.webp'))?> 520w,
-                 <?=e(public_photo_url('assets/catalogus-verkocht-veilinghamer.webp'))?> 820w"
-               sizes="(max-width: 650px) max(160px, calc(100vw - 32px)), (max-width: 1050px) 360px, 315px" alt="Een abstract schilderij met een veilinghamer en een kaartje Verkocht" width="820" height="820" loading="lazy">
+        <div class="front-recruit-photo front-recruit-illustration">
+          <img src="<?=e(public_photo_url('assets/catalogus-veilinghamer-illustratie.webp'))?>"
+               srcset="<?=e(public_photo_url('assets/catalogus-veilinghamer-illustratie-520.webp'))?> 520w,
+                 <?=e(public_photo_url('assets/catalogus-veilinghamer-illustratie.webp'))?> 820w"
+               sizes="(max-width: 900px) 144px, (max-width: 1050px) 185px, 315px"
+               alt="Illustratie van een abstract schilderij met een veilinghamer en een kaartje Verkocht"
+               width="820" height="820" loading="lazy" decoding="async">
         </div>
         <div class="catalog-preview-explain-copy front-recruit-copy">
           <h2 id="catalogus-titel">Veiling en marktplaats.</h2>

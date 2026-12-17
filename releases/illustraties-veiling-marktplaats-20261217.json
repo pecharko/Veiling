@@ -1,0 +1,25 @@
+{
+  "schema": 1,
+  "files": [
+    {
+      "path": "catalogus-public/assets/catalogus-veilinghamer-illustratie-520.webp",
+      "source_sha256": "859fe77e8b8ae44a82b45fc9da1ec4f2016a977ece125c61330de60ad4c48e3c",
+      "remote_sha256": "ABSENT"
+    },
+    {
+      "path": "catalogus-public/assets/catalogus-veilinghamer-illustratie.webp",
+      "source_sha256": "5f6a49de416fe7bda23f043f5ae95ccd4f3871cb08781919f8726b6381276f12",
+      "remote_sha256": "ABSENT"
+    },
+    {
+      "path": "catalogus-public/assets/deelnemende-kunstenaars-v4.webp",
+      "source_sha256": "a2dd19095d68458955b9e14661197448eced8d7dde798d44ef243b060a1a6e79",
+      "remote_sha256": "ABSENT"
+    },
+    {
+      "path": "catalogus-public/index.php",
+      "source_sha256": "d3e67b00014a34f64e66ab364922544c82d324c2237e014057b7d9e1d9a762de",
+      "remote_sha256": "8e23c395eaa107f660941f75fa23021f3b23099e4be416d5e23609123522e98c"
+    }
+  ]
+}

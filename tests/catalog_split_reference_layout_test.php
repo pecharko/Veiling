@@ -4,7 +4,7 @@ $root=dirname(__DIR__);
 $home=file_get_contents($root.'/catalogus-public/index.php');
 $css=file_get_contents($root.'/catalogus-public/assets/catalogus.css');
 if (!is_string($home) || !is_string($css)) throw new RuntimeException('Layout files missing');
-foreach (['catalog-preview-explain-copy', 'catalog-preview-tab-icon', 'catalogus-verkocht-veilinghamer.webp', 'catalog-preview-help', 'Bied mee tijdens de benefietveiling', 'Koop het meteen tijdens de kijkdagen'] as $piece) {
+foreach (['catalog-preview-explain-copy', 'catalog-preview-tab-icon', 'catalogus-veilinghamer-illustratie.webp', 'catalog-preview-help', 'Bied mee tijdens de benefietveiling', 'Koop het meteen tijdens de kijkdagen'] as $piece) {
     if (!str_contains($home,$piece)) throw new RuntimeException('Reference layout incomplete: '.$piece);
 }
 if (!preg_match('~id="catalogus" aria-labelledby="catalogus-titel">\s*<\?php if \(\$splitPreview\): \?>(.*?)<\?php endif; \?>.*?<\?php else: \?>(.*?)<\?php endif; \?>~s', $home, $catalogIntro)
@@ -13,7 +13,7 @@ if (!preg_match('~id="catalogus" aria-labelledby="catalogus-titel">\s*<\?php if 
     || !str_contains($catalogIntro[1], 'class="catalog-preview-explain-copy front-recruit-copy"')
     || !str_contains($catalogIntro[1], '<p class="front-recruit-lead">Ontdek bijzondere stukken en kies hoe je meedoet.</p>')
     || !str_contains($home, "\$splitPreview ? ' catalog-section--split' : ' shell'")
-    || !preg_match('~class="shell front-recruit-artist-grid".*?class="front-recruit-photo".*?class="catalog-preview-explain-copy front-recruit-copy".*?class="catalog-preview-tabs front-recruit-benefits"~s', $catalogIntro[1])
+    || !preg_match('~class="shell front-recruit-artist-grid".*?class="front-recruit-photo front-recruit-illustration".*?class="catalog-preview-explain-copy front-recruit-copy".*?class="catalog-preview-tabs front-recruit-benefits"~s', $catalogIntro[1])
     || !str_contains($css, '.catalog-section.catalog-section--split{padding-top:0}')) {
     throw new RuntimeException('The split catalog needs the recruitment grid, typography and no top gap.');
 }
