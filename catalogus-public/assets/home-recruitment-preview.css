@@ -32,13 +32,16 @@
 .front-recruit-lot .front-recruit-benefits ul{margin-bottom:18px}
 @media(max-width:650px){.front-recruit-lot .front-recruit-photo img{object-position:center 45%}}
 
-@media (max-width:650px) {
+.front-recruit-artist .front-recruit-illustration img{filter:saturate(.8)}
+
+@media (max-width:900px) {
   .front-recruit-illustration {
     align-self:center;
-    width:min(100%, 380px);
+    justify-self:center;
+    width:min(100%, 144px);
     height:auto;
+    min-height:0;
     max-height:none;
-    aspect-ratio:5 / 4;
+    aspect-ratio:1;
   }
-  .front-recruit-illustration img {object-position:center}
 }
