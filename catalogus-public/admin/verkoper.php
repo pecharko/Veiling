@@ -313,7 +313,11 @@ admin_top($editId===null?'Nieuwe '.$screenLabel:ucfirst($screenLabel).' bewerken
         <?php if (buddy_can_assign($actorRole)): ?>
           <?php $buddyOptions=buddy_choices($pdo); ?>
           <label>Buddy<select name="buddy_admin_id">
-            <?php if (!isset($buddyOptions[$displayBuddy??0])): ?><option value="<?=e((string)$displayBuddy)?>"><?=e(buddy_label($pdo,$displayBuddy))?></option><?php endif; ?>
+            <?php if ($displayBuddy===null): ?>
+              <option value="" selected disabled>Kies een buddy</option>
+            <?php elseif (!isset($buddyOptions[$displayBuddy])): ?>
+              <option value="<?=(int)$displayBuddy?>" selected><?=e(buddy_label($pdo,$displayBuddy))?></option>
+            <?php endif; ?>
             <?php foreach ($buddyOptions as $buddyOptionId=>$buddyOptionLabel): ?>
               <option value="<?=(int)$buddyOptionId?>" <?=(int)$displayBuddy===(int)$buddyOptionId?'selected':''?>><?=e($buddyOptionLabel)?></option>
             <?php endforeach; ?>
