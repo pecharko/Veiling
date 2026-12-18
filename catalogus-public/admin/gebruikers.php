@@ -127,10 +127,10 @@ if (is_post()) {
                     }
                 }
                 $assignments = $pdo->prepare(
-                    "SELECT CONCAT(IF(seller_type='kunstenaar','Kunstenaar ','Verkoper '), '#', id, ' ', name) AS dossier
+                    "SELECT CONCAT(IF(seller_type='kunstenaar','Kunstenaar ','Verkoper '), '#', id, ' ', name) COLLATE utf8mb4_unicode_ci AS dossier
                      FROM lot_sellers WHERE buddy_admin_id=?
                      UNION ALL
-                     SELECT CONCAT('Kavel ',lot_number,' ',title) FROM lots WHERE buddy_admin_id=?
+                     SELECT CONCAT('Kavel ',lot_number,' ',title) COLLATE utf8mb4_unicode_ci FROM lots WHERE buddy_admin_id=?
                      ORDER BY dossier LIMIT 6"
                 );
                 $assignments->execute([$target,$target]);
