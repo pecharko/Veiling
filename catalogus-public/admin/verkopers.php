@@ -2,6 +2,7 @@
 declare(strict_types=1);
 require dirname(__DIR__,2).'/private/bootstrap.php';
 require_once dirname(__DIR__,2).'/private/lot_sellers.php';
+require_once dirname(__DIR__,2).'/private/admin_names.php';
 require_once dirname(__DIR__,2).'/private/catalog_mutex.php';
 require_auth();
 require_once dirname(__DIR__,2).'/private/artist_submissions.php';
@@ -23,7 +24,9 @@ $requestedSource=$_GET['source']??'';
 $filterSource=$sellerScreen==='kunstenaar' && is_string($requestedSource) && isset($sourceOptions[$requestedSource]) ? $requestedSource : '';
 $tileLabels=['without_lots'=>'Zonder kavels','with_lots'=>'Met kavels','incomplete'=>'Profiel onvolledig','bank_missing'=>'Bankgegevens missing'];
 if ($sellerScreen==='kunstenaar') $tileLabels['duplicates']='Duplicates';
-$requestedTile=$_GET['tile']??'';
+$canFilterMissingBuddy=buddy_can_assign(effective_admin_role());
+if ($canFilterMissingBuddy) $tileLabels['buddy_missing']='Zonder buddy';
+$requestedTile=$_GET['tile']??(($canFilterMissingBuddy && ($_GET['buddy']??'')==='missing')?'buddy_missing':'');
 $tileFilter=is_string($requestedTile) && isset($tileLabels[$requestedTile]) ? $requestedTile : '';
 if (is_post()) {
   check_csrf();
@@ -71,6 +74,7 @@ if (is_post()) {
       $returnParams=['status'=>$returnStatus,'readiness'=>$returnReadiness,'q'=>$returnSearch,'per_page'=>in_array((int)($_GET['per_page']??20),[20,50,100],true)?(int)$_GET['per_page']:20];
       if ($filterSource!=='') $returnParams['source']=$filterSource;
        if (($_GET['mine']??'')==='1') $returnParams['mine']='1';
+       if (in_array($_GET['buddy']??'', ['mine','missing'], true)) $returnParams['buddy']=$_GET['buddy'];
        if ($tileFilter!=='') $returnParams['tile']=$tileFilter;
       foreach (['kunstenaar','particulier'] as $returnGroup) {
         $key='pagina_'.$returnGroup;
@@ -79,7 +83,10 @@ if (is_post()) {
       header('Location: '.url($screenUrl,$returnParams).'#seller-row-'.(int)$sellerId,true,303);
       exit;
     }
-    seller_require_edit($pdo,(int)$sellerId,effective_admin_role(),(int)$_SESSION['admin_id']);
+    $seller=seller_require_edit($pdo,(int)$sellerId,effective_admin_role(),(int)$_SESSION['admin_id']);
+    if (!seller_can_delete_as_owner(effective_admin_role(),(int)$_SESSION['admin_id'],$seller)) {
+      http_response_code(403); exit('Geen bewerkingsrechten om deze verkoper te verwijderen.');
+    }
     seller_delete($pdo,(int)$sellerId,effective_admin_role(),(int)$_SESSION['admin_id']);
     if ($sellerScreen==='kunstenaar') {
       flash('Kunstenaar en bijbehorende foto’s verwijderd.');
@@ -129,10 +136,11 @@ $filterStatus=in_array(($_GET['status']??''),['new','published','unpublished','r
 $filterReadiness=in_array(($_GET['readiness']??''),['no_portrait','missing_text','texts_ready','complete'],true)?(string)$_GET['readiness']:'';
 $search=mb_substr(trim((string)($_GET['q']??'')),0,100);
 $perPage=in_array((int)($_GET['per_page']??20),[20,50,100],true)?(int)($_GET['per_page']??20):20;
-$mine=($_GET['mine']??'')==='1';
+$buddyScope=($_GET['buddy']??'')==='mine' ? 'mine' : '';
+$mine=$buddyScope==='' && ($_GET['mine']??'')==='1';
 $ownSellerId=(int)$_SESSION['admin_id'];
 function seller_page_url(string $groupType,int $page): string {
-  $params=array_intersect_key($_GET,array_flip(['q','status','readiness','per_page','pagina_kunstenaar','pagina_particulier','mine','tile','source']));
+  $params=array_intersect_key($_GET,array_flip(['q','status','readiness','per_page','pagina_kunstenaar','pagina_particulier','mine','buddy','tile','source']));
   $params['pagina_'.$groupType]=$page;
   return url($GLOBALS['sellerScreen']==='kunstenaar'?'admin/kunstenaars.php':'admin/verkopers.php',$params).'#seller-list-'.$groupType.'-heading';
 }
@@ -156,6 +164,7 @@ $screenRows=[];
 $refusedRows=[];
 foreach ($rows as $row) {
   if ($row['seller_type']!==$sellerScreen) continue;
+  if ($buddyScope==='mine' && (int)($row['buddy_admin_id']??0)!==$ownSellerId) continue;
   $row['bank_missing']=(bool)$row['has_payout_lots'] && !seller_bank_fields_complete($row);
   if ($sellerScreen==='kunstenaar' && (int)$row['artist_published']===ARTIST_REFUSED) {
     $refusedRows[]=$row;
@@ -166,11 +175,11 @@ foreach ($rows as $row) {
 $showRefused=$sellerScreen==='kunstenaar' && $filterStatus==='refused';
 $activeTile = $sellerScreen==='kunstenaar' ? match (true) {
   $showRefused => 'refused',
-  in_array($tileFilter,['incomplete','bank_missing','duplicates','without_lots'],true) => $tileFilter,
+  in_array($tileFilter,['incomplete','bank_missing','buddy_missing','duplicates','without_lots'],true) => $tileFilter,
   $filterReadiness==='no_portrait' => 'no_portrait',
   $filterStatus!=='' => $filterStatus,
   default => 'total',
-} : (in_array($tileFilter,['with_lots','without_lots','bank_missing'],true) ? $tileFilter : 'total');
+} : (in_array($tileFilter,['with_lots','without_lots','bank_missing','buddy_missing'],true) ? $tileFilter : 'total');
 $matchesSource=static fn(array $row):bool => $filterSource==='' || (empty($row['submission_hash'])?'intern':'extern')===$filterSource;
 $stats=[
   'total'=>count($screenRows),
@@ -183,16 +192,19 @@ $stats=[
   'no_portrait'=>count(array_filter($screenRows,static fn($row)=>($row['publication_readiness']??'')==='no_portrait')),
   'incomplete'=>count(array_filter($screenRows,static fn($row)=>($row['publication_readiness']??'')!=='complete')),
   'bank_missing'=>count(array_filter($screenRows,static fn($row)=>$row['bank_missing'] && $matchesSource($row))),
+  'buddy_missing'=>count(array_filter($screenRows,static fn($row)=>$row['buddy_admin_id']===null && $matchesSource($row))),
   'duplicates'=>count(array_filter($screenRows,static fn($row)=>$row['duplicate_profile'] && $matchesSource($row))),
 ];
 function seller_dashboard_url(array $params=[]): string {
   $base=[];
   if (($GLOBALS['mine']??false)===true) $base['mine']='1';
+  if ($GLOBALS['buddyScope']!=='') $base['buddy']=$GLOBALS['buddyScope'];
   if ($GLOBALS['filterSource']!=='') $base['source']=$GLOBALS['filterSource'];
   return url($GLOBALS['screenUrl'],array_merge($base,$params));
 }
 $scopeParams=array_intersect_key($_GET,array_flip(['q','status','readiness','per_page','tile','source']));
 if ($showRefused) unset($scopeParams['status']);
+if ($tileFilter==='buddy_missing') $scopeParams['tile']='buddy_missing';
 $myParams=$scopeParams;
 $myParams['mine']='1';
 $facetRows=array_filter($showRefused?$refusedRows:$screenRows,static function($row) use ($filterStatus,$tileFilter,$search):bool {
@@ -202,6 +214,7 @@ $facetRows=array_filter($showRefused?$refusedRows:$screenRows,static function($r
   if ($tileFilter==='with_lots' && (int)$row['lot_count']===0) return false;
   if ($tileFilter==='incomplete' && ($row['publication_readiness']??'')==='complete') return false;
   if ($tileFilter==='bank_missing' && !$row['bank_missing']) return false;
+  if ($tileFilter==='buddy_missing' && $row['buddy_admin_id']!==null) return false;
   if ($tileFilter==='duplicates' && !$row['duplicate_profile']) return false;
   return $search==='' || mb_stripos((string)$row['name'],$search)!==false
     || mb_stripos((string)$row['artist_name'],$search)!==false;
@@ -240,19 +253,22 @@ if ($sellerScreen==='kunstenaar') {
   <div class="dashboard-scope" data-dashboard-filter-part="scope" aria-label="Hoofdfilter voor het volledige <?=e($sellerScreen==='kunstenaar'?'kunstenaarsoverzicht':'verkopersoverzicht')?>">
     <div class="dashboard-scope-heading"><strong>Filter het volledige overzicht</strong></div>
     <div class="dashboard-scope-options" role="group" aria-label="Welke <?=e($sellerScreen==='kunstenaar'?'kunstenaars':'verkopers')?> tonen?">
-      <a class="dashboard-stat dashboard-scope-option <?=!$showRefused&&!$mine?'is-selected':''?>" href="<?=e(url($screenUrl,$scopeParams))?>" <?=!$showRefused&&!$mine?'aria-current="page"':''?>><span class="dashboard-icon" aria-hidden="true">◇</span><span><strong>Alle <?=$sellerScreen==='kunstenaar'?'kunstenaars':'verkopers'?></strong><small>Van alle medewerkers</small></span><span class="dashboard-scope-check" aria-hidden="true"><?=!$showRefused&&!$mine?'✓':''?></span></a>
-      <a class="dashboard-stat dashboard-scope-option <?=!$showRefused&&$mine?'is-selected':''?>" href="<?=e(url($screenUrl,$myParams))?>" <?=!$showRefused&&$mine?'aria-current="page"':''?>><span class="dashboard-icon" aria-hidden="true">◉</span><span><strong>Mijn <?=$sellerScreen==='kunstenaar'?'kunstenaars':'verkopers'?></strong><small>Alleen door mij aangemaakt</small></span><span class="dashboard-scope-check" aria-hidden="true"><?=!$showRefused&&$mine?'✓':''?></span></a>
+      <a class="dashboard-stat dashboard-scope-option <?=!$showRefused&&!$mine&&$buddyScope===''?'is-selected':''?>" href="<?=e(url($screenUrl,$scopeParams))?>" <?=!$showRefused&&!$mine&&$buddyScope===''?'aria-current="page"':''?>><span class="dashboard-icon" aria-hidden="true">◇</span><span><strong>Alle <?=$sellerScreen==='kunstenaar'?'kunstenaars':'verkopers'?></strong><small>Van alle medewerkers</small></span><span class="dashboard-scope-check" aria-hidden="true"><?=!$showRefused&&!$mine&&$buddyScope===''?'✓':''?></span></a>
+      <a class="dashboard-stat dashboard-scope-option <?=!$showRefused&&$buddyScope==='mine'?'is-selected':''?>" href="<?=e(url($screenUrl,['buddy'=>'mine']+($tileFilter==='buddy_missing'?array_diff_key($scopeParams,['tile'=>true]):$scopeParams)))?>" <?=!$showRefused&&$buddyScope==='mine'?'aria-current="page"':''?>><span class="dashboard-icon" aria-hidden="true">◎</span><span><strong>Mijn buddy-items</strong><small>Toegewezen aan mij</small></span><span class="dashboard-scope-check" aria-hidden="true"><?=!$showRefused&&$buddyScope==='mine'?'✓':''?></span></a>
+      <a class="dashboard-stat dashboard-scope-option <?=!$showRefused&&$mine?'is-selected':''?>" href="<?=e(url($screenUrl,$myParams))?>" <?=!$showRefused&&$mine?'aria-current="page"':''?>><span class="dashboard-icon" aria-hidden="true">◉</span><span><strong>Aangemaakt door mij</strong></span><span class="dashboard-scope-check" aria-hidden="true"><?=!$showRefused&&$mine?'✓':''?></span></a>
     </div>
   </div>
   <div class="dashboard-stats seller-dashboard-stats" data-dashboard-filter-part="stats" aria-label="Statistieken <?=$sellerScreen==='kunstenaar'?'kunstenaars':'verkopers'?>">
     <?php
     $artistOverview=$sellerScreen==='kunstenaar';
     $bankTile=['Bankgegevens missing','!',['tile'=>'bank_missing']];
+    $buddyTile=['Zonder buddy','!',['tile'=>'buddy_missing']];
     $tiles=['total'=>['Totaal','◇',[]]] + ($artistOverview ? [
       'no_portrait'=>['Zonder portret','!',['readiness'=>'no_portrait']],
       'incomplete'=>['Profiel onvolledig','!',['tile'=>'incomplete']],
       'without_lots'=>['Kunstenaars zonder kavel','!',['tile'=>'without_lots']],
       'bank_missing'=>$bankTile,
+      'buddy_missing'=>$buddyTile,
       'duplicates'=>['Duplicates','!',['tile'=>'duplicates']],
       'new'=>['Nieuw','✦',['status'=>'new']],
       'published'=>['Gepubliceerd','◉',['status'=>'published']],
@@ -260,20 +276,22 @@ if ($sellerScreen==='kunstenaar') {
       'refused'=>['Geweigerd','×',['status'=>'refused']],
     ] : [
       'bank_missing'=>$bankTile,
+      'buddy_missing'=>$buddyTile,
       'without_lots'=>['Zonder kavels','!',['tile'=>'without_lots']],
       'with_lots'=>['Met kavels','▧',['tile'=>'with_lots']],
     ]);
     foreach ($tiles as $tileKey=>[$label,$icon,$params]):
       $count=$stats[$tileKey];
-      if ($count===0) continue;
+      if ($tileKey==='buddy_missing' && (!$canFilterMissingBuddy || $buddyScope==='mine')) continue;
+      if ($count===0 && ($tileKey!=='buddy_missing' || $mine)) continue;
       $href=match ($tileKey) {
-        'total'=>url($screenUrl,$mine?['mine'=>'1']:[]),
+        'total'=>url($screenUrl,$buddyScope!==''?['buddy'=>$buddyScope]:($mine?['mine'=>'1']:[])),
         'refused'=>url($screenUrl,$params),
         default=>seller_dashboard_url($params),
       };
-      $warning=in_array($tileKey,['no_portrait','incomplete','bank_missing','duplicates','without_lots'],true);
+      $warning=in_array($tileKey,['no_portrait','incomplete','bank_missing','buddy_missing','duplicates','without_lots'],true);
     ?>
-      <a class="dashboard-stat<?=$warning?' is-warning':''?>" href="<?=e($href)?>" <?=$activeTile===$tileKey?'aria-current="page"':''?>
+      <a class="dashboard-stat<?=$warning?' is-warning':''?><?=$tileKey==='buddy_missing'?' is-buddy-warning':''?>" href="<?=e($href)?>" <?=$activeTile===$tileKey?'aria-current="page"':''?>
         <?php if ($tileKey==='bank_missing'): ?>aria-label="<?=e(($artistOverview?'Kunstenaars':'Verkopers').' met ontbrekende bankgegevens tonen')?>"<?php endif; ?>>
         <span class="dashboard-icon" aria-hidden="true"><?=e($icon)?></span>
         <div><small><?=e($tileKey==='bank_missing'?$label:mb_strtoupper($label))?></small><div>
@@ -302,6 +320,7 @@ if ($sellerScreen==='kunstenaar') {
       <?php if ($mine): ?><input type="hidden" name="mine" value="1"><?php endif; ?>
       <?php if ($tileFilter!==''): ?><input type="hidden" name="tile" value="<?=e($tileFilter)?>"><?php endif; ?>
       <label><span class="sr-only">Aantal verkopers per pagina</span><select name="per_page" aria-label="Verkopers per pagina"><?php foreach([20,50,100] as $limit): ?><option value="<?=$limit?>" <?=$perPage===$limit?'selected':''?>><?=$limit?> per pagina</option><?php endforeach; ?></select></label>
+      <?php if ($buddyScope!==''): ?><input type="hidden" name="buddy" value="<?=e($buddyScope)?>"><?php endif; ?>
       <noscript><button class="primary" type="submit">Zoeken</button></noscript>
     </form>
     <p class="sr-only" role="status" data-dashboard-filter-status></p>
@@ -322,9 +341,9 @@ if ($sellerScreen==='kunstenaar') {
       <table class="dashboard-table seller-table">
         <thead><tr>
           <?php if ($groupType==='kunstenaar'): ?>
-            <th scope="col">Portret</th><th scope="col">Kunstenaar</th><th scope="col">Source</th><th scope="col">Duplicate</th><th scope="col">Publicatie</th><th scope="col">Klaar om te publiceren</th><th scope="col">Kavels</th><th scope="col">Bank</th><th scope="col">Acties</th>
+            <th scope="col">Portret</th><th scope="col">Kunstenaar</th><th scope="col">Buddy</th><th scope="col">Source</th><th scope="col">Duplicate</th><th scope="col">Publicatie</th><th scope="col">Klaar om te publiceren</th><th scope="col">Kavels</th><th scope="col">Bank</th><th scope="col">Acties</th>
           <?php else: ?>
-            <th scope="col">Naam</th><th scope="col">Kavels</th><th scope="col">Bank</th><th scope="col">Acties</th>
+            <th scope="col">Naam</th><th scope="col">Buddy</th><th scope="col">Kavels</th><th scope="col">Bank</th><th scope="col">Acties</th>
           <?php endif; ?>
         </tr></thead>
         <tbody>
@@ -344,6 +363,18 @@ if ($sellerScreen==='kunstenaar') {
                   <?php endif; ?>
                 </td>
                 <td class="dashboard-title"><a href="<?=e(url($canEditSeller?$editorUrl:$screenUrl,$canEditSeller?['id'=>(int)$r['id']]:['view'=>1,'id'=>(int)$r['id'],'type'=>'kunstenaar']))?>"><?=e((string)$r['artist_name'])?></a></td>
+              <?php else: ?>
+                <td class="dashboard-title"><a href="<?=e(url($canEditSeller?$editorUrl:$screenUrl,$canEditSeller?['id'=>(int)$r['id']]:['view'=>1,'id'=>(int)$r['id'],'type'=>'particulier']))?>"><?=e((string)$r['name'])?></a></td>
+              <?php endif; ?>
+              <td>
+                <?php if ($r['buddy_admin_id']===null): ?>
+                  <span class="seller-readiness dashboard-bank-missing">Zonder buddy</span>
+                <?php else: ?>
+                  <?=e(admin_name_label($r['buddy_name']))?>
+                  <?php if (!(int)$r['buddy_active']): ?><small>Gedeactiveerd</small><?php endif; ?>
+                <?php endif; ?>
+              </td>
+              <?php if ($groupType==='kunstenaar'): ?>
                 <td><span class="seller-readiness <?=empty($r['submission_hash'])?'artist-origin-internal':'artist-origin-external'?>"><?=empty($r['submission_hash'])?'intern':'extern'?></span>
                   <?php if (empty($r['submission_hash'])): ?><small>Aangemaakt door <?=e($r['creator_name'] ?: 'Onbekend')?></small><?php endif; ?></td>
                 <td><?php if ($r['duplicate_profile']): ?><span class="seller-readiness dashboard-bank-missing">Duplicate</span><?php endif; ?></td>
@@ -353,8 +384,6 @@ if ($sellerScreen==='kunstenaar') {
                   $readinessHelp=['no_portrait'=>'Een opgeslagen portretfoto ontbreekt','missing_text'=>'Slogan of korte voorstelling ontbreekt','texts_ready'=>'Portret, slogan en voorstelling aanwezig; nog geen werkfoto','complete'=>'Portret, slogan, voorstelling en minstens één werkfoto aanwezig'];
                 ?>
                 <td><span class="seller-readiness is-<?=e($readiness)?>" title="<?=e($readinessHelp[$readiness])?>"><?=e($readinessLabels[$readiness])?></span></td>
-              <?php else: ?>
-                <td class="dashboard-title"><a href="<?=e(url($canEditSeller?$editorUrl:$screenUrl,$canEditSeller?['id'=>(int)$r['id']]:['view'=>1,'id'=>(int)$r['id'],'type'=>'particulier']))?>"><?=e((string)$r['name'])?></a></td>
               <?php endif; ?>
               <td><span class="seller-lot-count"><?=(int)$r['lot_count']?></span></td>
               <td>
@@ -411,7 +440,7 @@ if ($sellerScreen==='kunstenaar') {
                     </form></details>
                   <?php endif; ?>
                 <?php endif; ?>
-                <?php $canDeleteSeller=$canEditSeller && ($r['seller_type']!=='kunstenaar' || $artistStatus!==1) && (
+                <?php $canDeleteSeller=seller_can_delete_as_owner(effective_admin_role(),(int)$_SESSION['admin_id'],$r) && ($r['seller_type']!=='kunstenaar' || $artistStatus!==1) && (
                   $r['seller_type']==='kunstenaar' && $artistStatus===ARTIST_REFUSED
                     ? seller_can_delete_refused_artist(effective_admin_role(),$r)
                     : empty($r['submission_hash'])
@@ -420,7 +449,7 @@ if ($sellerScreen==='kunstenaar') {
               </div></td>
             </tr>
           <?php endforeach; ?>
-          <?php if (!$groupRows): ?><tr><td colspan="<?=$groupType==='kunstenaar'?9:4?>">Geen <?=e(mb_strtolower($groupLabel))?> gevonden. <a href="<?=e(url($screenUrl))?>">Wis filters</a>.</td></tr><?php endif; ?>
+          <?php if (!$groupRows): ?><tr><td colspan="<?=$groupType==='kunstenaar'?10:5?>">Geen <?=e(mb_strtolower($groupLabel))?> gevonden. <a href="<?=e(url($screenUrl))?>">Wis filters</a>.</td></tr><?php endif; ?>
         </tbody>
       </table>
     </div>

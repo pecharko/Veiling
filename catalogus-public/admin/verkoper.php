@@ -25,6 +25,7 @@ if (isset($_GET['id'])) {
   $editId=filter_var($_GET['id'],FILTER_VALIDATE_INT,['options'=>['min_range'=>1]]);
   if ($editId===false) { http_response_code(404); exit('Verkoper niet gevonden.'); }
 }
+$existing=null;
 $values=$defaults;
 $values['seller_type']=$sellerScreen;
 // Check ownership on every edit view and before any write, including photo actions.
@@ -39,6 +40,9 @@ if (isset($_GET['download_photo'])) {
   $photoId=filter_var($_GET['download_photo'],FILTER_VALIDATE_INT,['options'=>['min_range'=>1]]);
   if ($sellerScreen!=='kunstenaar' || $editId===null || $photoId===false) {
     http_response_code(404); exit('Foto niet gevonden.');
+  }
+  if (!seller_can_edit_artist_fields($actorRole,$existing)) {
+    http_response_code(403); exit('Geen toegang tot het fotobeheer.');
   }
   seller_image_download($pdo,$editId,$photoId);
 }
@@ -85,6 +89,12 @@ if (is_post()) {
     }
     if ($action==='upload-photo' || $action==='delete-photo') {
       if ($editId===null) throw new InvalidArgumentException('Bewaar eerst de verkoper.');
+      $photoSeller=seller_require_edit($pdo,$editId,$actorRole,$actorId);
+      if (!seller_can_edit_artist_fields($actorRole,$photoSeller)) {
+        $message='De kunstenaarsfoto’s van een gepubliceerd profiel zijn alleen-lezen voor de buddy.';
+        if ($ajaxPhoto) $ajaxReply(403,['error'=>$message]);
+        http_response_code(403); exit($message);
+      }
       $kind=(string)($_POST['image_kind']??'');
       $slot=filter_var($_POST['slot']??null,FILTER_VALIDATE_INT);
       if ($slot===false || $slot===null) throw new InvalidArgumentException('Ongeldige fotopositie.');
@@ -102,13 +112,16 @@ if (is_post()) {
       flash($action==='upload-photo'?'Foto bewaard.':'Foto verwijderd.');
       redirect($editorUrl,['id'=>$editId]+($fromLot?['from_lot'=>1,'lot_id'=>$returnLotId]:[]));
     }
+    $lockedSeller=$editId===null ? null : seller_require_edit($pdo,$editId,$actorRole,$actorId);
+    $editArtistFields=$lockedSeller===null || seller_can_edit_artist_fields($actorRole,$lockedSeller);
+    $notifyArtist=$notifyArtist && $editArtistFields;
     $savedId=seller_save($pdo,$editId,$_POST,$actorId,$actorRole);
     if ($values['seller_type']!=='kunstenaar') seller_image_clear($pdo,$savedId);
     // New artists submit portrait/work images in one save request; each image
     // is committed separately. Do not imply that an already saved image failed.
     $savedPhotos=[];
     $failedPhotos=[];
-    if ($values['seller_type']==='kunstenaar') {
+    if ($values['seller_type']==='kunstenaar' && $editArtistFields) {
       foreach (['work'=>3,'portrait'=>1] as $kind=>$maxSlot) {
         for ($slot=1;$slot<=$maxSlot;$slot++) {
           $key='photo_'.$kind.'_'.$slot;
@@ -277,7 +290,7 @@ admin_top($editId===null?'Nieuwe '.$screenLabel:ucfirst($screenLabel).' bewerken
             </label>
             <button type="submit" class="secondary">Wijzig status</button>
           </form>
-          <p class="lot-editor-help">Publiceren kan alleen als de kunstenaar een opgeslagen portretfoto heeft.<?php if (!empty($values['submission_hash']) && $artistStatus===1): ?> Trek eerst de publicatie in om deze kunstenaar te weigeren.<?php endif; ?></p>
+          <p class="lot-editor-help">Publiceren kan alleen als de kunstenaar een opgeslagen portretfoto en een actieve buddy heeft.<?php if (!empty($values['submission_hash']) && $artistStatus===1): ?> Trek eerst de publicatie in om deze kunstenaar te weigeren.<?php endif; ?></p>
           <?php if (!empty($values['submission_hash']) && $artistStatus!==1 && $artistHasLots): ?>
             <p class="lot-editor-help">Ontkoppel eerst alle kavels om deze kunstenaar te weigeren.</p>
           <?php elseif (!empty($values['submission_hash']) && $artistStatus!==1): ?>
@@ -295,6 +308,24 @@ admin_top($editId===null?'Nieuwe '.$screenLabel:ucfirst($screenLabel).' bewerken
       <?=csrf_field()?>
       <input type="hidden" name="action" value="save">
       <input type="hidden" name="seller_id" value="<?=$editId!==null?(int)$editId:''?>">
+      <?php $displayBuddy=$existing===null ? $actorId : ($existing['buddy_admin_id']??null); ?>
+      <div class="seller-fields-section">
+        <?php if (buddy_can_assign($actorRole)): ?>
+          <?php $buddyOptions=buddy_choices($pdo); ?>
+          <label>Buddy<select name="buddy_admin_id" required>
+            <?php if ($displayBuddy===null): ?>
+              <option value="" selected disabled>Kies een buddy</option>
+            <?php elseif (!isset($buddyOptions[$displayBuddy])): ?>
+              <option value="<?=(int)$displayBuddy?>" selected><?=e(buddy_label($pdo,$displayBuddy))?></option>
+            <?php endif; ?>
+            <?php foreach ($buddyOptions as $buddyOptionId=>$buddyOptionLabel): ?>
+              <option value="<?=(int)$buddyOptionId?>" <?=(int)$displayBuddy===(int)$buddyOptionId?'selected':''?>><?=e($buddyOptionLabel)?></option>
+            <?php endforeach; ?>
+          </select></label>
+        <?php else: ?>
+          <p><strong>Buddy</strong> <?=e(buddy_label($pdo,$displayBuddy))?></p>
+        <?php endif; ?>
+      </div>
       <div class="seller-fields-section">
         <h3>Algemene gegevens</h3>
         <div class="seller-fields-grid">
@@ -324,6 +355,9 @@ admin_top($editId===null?'Nieuwe '.$screenLabel:ucfirst($screenLabel).' bewerken
           <p class="lot-editor-help">Bankgegevens mogen leeg blijven. Een ingevuld IBAN wordt bij het opslaan gecontroleerd en verschijnt niet in de publieke catalogus.</p>
         <?php endif; ?>
       </div>
+      <?php if ($existing!==null && !seller_can_edit_artist_fields($actorRole,$existing)): ?>
+        <p class="lot-editor-help">De kunstenaarsgegevens en foto’s zijn alleen-lezen. Je kunt algemene gegevens en bankgegevens aanpassen.</p>
+      <?php else: ?>
       <div class="seller-fields-section seller-artist-fields" id="seller-artist-fields" <?=$values['seller_type']==='kunstenaar'?'':'hidden'?>>
         <h3>Kunstenaarsgegevens</h3>
         <?php if ($sellerScreen==='kunstenaar' && $editId!==null && $artistStatus===1): ?>
@@ -390,6 +424,7 @@ admin_top($editId===null?'Nieuwe '.$screenLabel:ucfirst($screenLabel).' bewerken
           <p class="lot-editor-help">JPG, PNG, WebP, HEIC of HEIF · maximaal 16 MB en 48 megapixel per foto. Foto’s worden automatisch verkleind tot maximaal 1800 pixels en als WebP bewaard. Bij een nieuwe kunstenaar worden de foto’s bewaard zodra je op <?=e($newSaveLabel)?> klikt. Bij een bestaande <?=e($screenLabel)?> worden ze meteen opgeslagen.</p>
         </div>
       </div>
+      <?php endif; ?>
       <div class="seller-form-actions">
         <a class="secondary" href="<?=e($fromLot?$returnLotUrl:url($screenUrl))?>" <?=$fromLot?'data-return-to-lot="1"':''?>>Annuleren</a>
         <button class="primary seller-save-trigger" type="submit" id="seller-save-button"><?=e($editId!==null?'Wijzigingen opslaan':$newSaveLabel)?></button>

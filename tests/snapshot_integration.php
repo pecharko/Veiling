@@ -531,6 +531,29 @@ snap_restore($pdo, $goodCausesSnapshot);
 verify($goodCausesPublished() === 1, 'Restore preserves the published setting');
 snap_restore($pdo, $artistOverviewOnSnapshot);
 verify($goodCausesPublished() === 0, 'Snapshots predating the setting restore the original announcement');
+// Restore a v12 archive made before the buddy columns existed, using the exact migration.
+$buddyActor=(int)$pdo->query('SELECT id FROM admins WHERE is_active=1 ORDER BY id LIMIT 1')->fetchColumn();
+$pdo->prepare('UPDATE lot_sellers SET created_by_admin_id=? WHERE id=?')->execute([$buddyActor,$sellerId]);
+$pdo->prepare('UPDATE lots SET created_by_admin_id=? WHERE id=?')->execute([$buddyActor,$lotId]);
+$pdo->exec('ALTER TABLE lots DROP FOREIGN KEY fk_lots_buddy, DROP COLUMN buddy_admin_id');
+$pdo->exec('ALTER TABLE lot_sellers DROP FOREIGN KEY fk_sellers_buddy, DROP COLUMN buddy_admin_id');
+$preBuddySnapshot=snap_create($pdo);
+[$preBuddyData]=snap_verified($preBuddySnapshot);
+verify(!array_key_exists('buddy_admin_id',$preBuddyData['tables']['lot_sellers'][0])
+    && !array_key_exists('buddy_admin_id',$preBuddyData['tables']['lots'][0]),
+    'Snapshot code supports the schema before the buddy migration');
+$buddyMigration=file_get_contents($root.'/database/migrations/20261218_catalog_buddies.sql');
+if (!is_string($buddyMigration)) throw new RuntimeException('Buddy migration missing');
+$pdo->exec($buddyMigration);
+$buddyState=static fn(): array => $pdo->query('SELECT s.buddy_admin_id AS seller_buddy,l.buddy_admin_id AS lot_buddy
+    FROM lots l JOIN lot_sellers s ON s.id=l.seller_id WHERE l.id='.(int)$lotId)->fetch();
+verify((int)$buddyState()['seller_buddy']===$buddyActor && $buddyState()['lot_buddy']===null,
+    'Buddy migration assigns the active maker and the linked lot inherits that buddy');
+$pdo->prepare('UPDATE lot_sellers SET buddy_admin_id=NULL WHERE id=?')->execute([$sellerId]);
+snap_restore($pdo,$preBuddySnapshot);
+verify((int)$buddyState()['seller_buddy']===$buddyActor && $buddyState()['lot_buddy']===null,
+    'Restoring a pre-buddy v12 snapshot assigns the active maker and preserves inheritance');
+if (!unlink(snap_path($preBuddySnapshot))) throw new RuntimeException('Could not clean isolated pre-buddy snapshot');
 if (!unlink(snap_path($goodCausesSnapshot))) throw new RuntimeException('Could not clean isolated good causes snapshot');
 if (!unlink(snap_path($homepageSnapshot))) throw new RuntimeException('Could not clean isolated homepage test snapshot');
 

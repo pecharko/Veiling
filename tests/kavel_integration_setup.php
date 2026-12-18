@@ -284,4 +284,5 @@ if ($publicOrderSql === false) throw new RuntimeException('Missing public order 
 foreach (explode(';', $publicOrderSql) as $statement) {
   if (trim($statement) !== '') $pdo->exec($statement);
 }
+$pdo->exec(file_get_contents($dir . '/database/migrations/20261218_catalog_buddies.sql'));
 echo "Isolated MySQL schema ready; production is not accessed.\n";

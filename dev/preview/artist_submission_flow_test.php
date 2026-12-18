@@ -85,7 +85,7 @@ try {
     expect(abs(time()-$submittedAt->getTimestamp())<60,'Submission stores its creation time in UTC');
     expect((int)$byId[$id]['duplicate_profile']===1 && (int)$byId[$internalId]['duplicate_profile']===1,'Both duplicates visible');
     expect($byId[$internalId]['creator_role']==='assistant' && $byId[$internalId]['submission_hash']===null,'Internal origin preserved');
-    $edit=$byId[$id]; $edit['artist_intro']='Bijgewerkt in beheer';
+    $edit=$byId[$id]; $edit['artist_intro']='Bijgewerkt in beheer'; $edit['buddy_admin_id']=$actor;
     catalog_data_lock($pdo);
     try { seller_save($pdo,$id,$edit,$actor,'administrator'); }
     finally { catalog_data_unlock($pdo); }

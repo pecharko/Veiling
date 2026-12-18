@@ -33,7 +33,7 @@ if(!str_contains($lotAudit,'UTC_TIMESTAMP()'))
 if(!str_contains($preview,'20261111_lot_audit.sql'))
   throw new RuntimeException('Isolated preview lot audit migration missing');
 foreach(['function seller_can_edit(','seller_require_edit','seller_can_edit($role,$actorId,$current)',
-  'seller_can_edit($role,$actorId,$record)'] as $term)
+  'seller_can_delete_as_owner($role,$actorId,$record)'] as $term)
   if(!str_contains($sellerLib,$term))throw new RuntimeException('Seller ownership protection missing '.$term);
 foreach(['seller_require_edit($pdo','seller_can_edit(effective_admin_role()'] as $term)
   if(!str_contains($sellerEditor.$sellerList,$term)) throw new RuntimeException('Seller view/write guard missing '.$term);
@@ -46,4 +46,22 @@ if(seller_can_edit('assistant',10,$other)
   || !seller_can_edit('veilingmeester',10,$other)
   || !seller_can_edit('administrator',10,$other))
   throw new RuntimeException('Seller ownership helper gave incorrect permission');
-echo "PASS lot audit and assistant-only-own-seller rights contract.\n";
+
+$assignedArtist=['seller_type'=>'kunstenaar','created_by_admin_id'=>20,'buddy_admin_id'=>30,'artist_published'=>2];
+if (!seller_can_edit('assistant',20,$assignedArtist) || !seller_can_edit('assistant',30,$assignedArtist)
+  || seller_can_edit('assistant',40,$assignedArtist) || seller_can_delete_as_owner('assistant',30,$assignedArtist))
+  throw new RuntimeException('Buddy did not add limited edit access alongside the maker');
+$assignedArtist['artist_published']=1;
+if (!seller_can_edit('assistant',30,$assignedArtist) || seller_can_edit_artist_fields('assistant',$assignedArtist)
+  || !seller_can_edit_artist_fields('veilingmeester',$assignedArtist))
+  throw new RuntimeException('Published artist field access is incorrect');
+require_once $root.'/private/lot_permissions.php';
+$linkedLot=['status'=>'draft','seller_id'=>1,'created_by_admin_id'=>20,'buddy_admin_id'=>40,'effective_buddy_id'=>30];
+if (!lot_can_edit('assistant',20,$linkedLot) || !lot_can_edit('assistant',30,$linkedLot)
+  || !lot_can_delete('assistant',20,$linkedLot) || lot_can_delete('assistant',30,$linkedLot)
+  || lot_can_edit('assistant',40,$linkedLot) || lot_can_edit('assistant',30,['status'=>'published']+$linkedLot))
+  throw new RuntimeException('Linked lot access did not respect the maker, inherited buddy and publication status');
+$linkedLot['effective_buddy_id']=null;
+if (lot_can_edit('assistant',40,$linkedLot))
+  throw new RuntimeException('Linked lot without a buddy must not inherit a stale standalone assignment');
+echo "PASS lot audit, maker ownership and buddy permissions.\n";

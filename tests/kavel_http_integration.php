@@ -251,6 +251,8 @@ try {
     && count($lookupData['items']??[])===1
     && (int)$lookupData['items'][0]['id']===$sellerId
     && $lookupData['items'][0]['type']==='kunstenaar'
+    && str_starts_with($lookupData['items'][0]['buddy_text'],'De buddy van de kunstenaar is ')
+    && !str_contains($lookupBody,'ci-admin@example.invalid')
     && !str_contains($lookupBody,'demo@example.invalid')
     && !str_contains($lookupBody,'CI privé'),
     'Seller picker resolves selected artist without exposing private contact data');
@@ -535,6 +537,18 @@ try {
     && !by_number(876571), 'A payout requires a seller, even on a direct POST');
   db()->exec("INSERT INTO lot_sellers (seller_type,name) VALUES ('particulier','Testverkoper zonder IBAN')");
   $noBankSeller=(int)db()->lastInsertId();
+  $sellerWithoutBuddyUrl='/admin/verkoper.php?id='.$noBankSeller;
+  $sellerWithoutBuddyPost=['csrf'=>token($html),'action'=>'save','seller_id'=>(string)$noBankSeller,
+    'seller_type'=>'particulier','name'=>'Andere naam zonder buddy','email'=>'buddy-ci@example.invalid'];
+  [$status,$body]=request_page($sellerWithoutBuddyUrl,$sellerWithoutBuddyPost);
+  claim($status===200 && str_contains($body,'Kies een actieve gebruiker als buddy.')
+    && db()->query('SELECT name FROM lot_sellers WHERE id='.$noBankSeller)->fetchColumn()==='Testverkoper zonder IBAN',
+    'Seller editor refuses saving without a buddy and preserves the original name');
+  $actorForSeller=(int)db()->query("SELECT id FROM admins WHERE email='ci-admin@example.invalid'")->fetchColumn();
+  $sellerWithoutBuddyPost['name']='Testverkoper zonder IBAN';
+  [$status]=request_page($sellerWithoutBuddyUrl,$sellerWithoutBuddyPost+['buddy_admin_id'=>(string)$actorForSeller]);
+  claim($status===303 && (int)db()->query('SELECT buddy_admin_id FROM lot_sellers WHERE id='.$noBankSeller)->fetchColumn()===$actorForSeller,
+    'Seller editor stores a selected active buddy');
   [$payoutStatus,,$payoutLocation]=request_page('/admin/kavel.php',$payoutPost+['seller_id'=>(string)$noBankSeller]);
   $payoutLot=by_number(876571);
   $payoutId=(int)($payoutLot['id']??0);
@@ -1254,6 +1268,9 @@ try {
       && !str_contains($publishedRow, 'dashboard-edit')
       && !str_contains($assistantOverviewPage, '>Bekijken</a>'),
     'Assistant sees Bewerk only on editable lots; view-only action is absent');
+  claim(str_contains($assistantOverviewPage,'<th scope="col">Titel</th><th scope="col">Buddy</th>')
+      && str_contains($otherDraftRow,'<span class="seller-readiness dashboard-bank-missing">Zonder buddy</span>'),
+    'Lot overview shows the Buddy column and the warning for an unassigned lot');
   claim(str_contains($ownDraftRow, 'dashboard-lot-publication')
       && str_contains($otherDraftRow, 'dashboard-lot-publication')
       && str_contains($publishedRow, 'dashboard-lot-publication')
@@ -1293,9 +1310,9 @@ try {
     'With-lots fixture explicitly has an own seller linked to an existing lot');
   [$myPrivateStatus, $myPrivatePage] = request_page('/admin/verkopers.php?mine=1');
   // Kavelverkoper Demo was created earlier by the SAME administrator and has a lot.
-  // Both records belong in 'Mijn verkopers'; the with-lots tile keeps only the linked one.
+  // The creator filter includes both records; the with-lots tile keeps only the linked one.
   claim($myPrivateStatus===200
-      && str_contains($myPrivatePage,'Mijn verkopers')
+      && str_contains($myPrivatePage,'<strong>Aangemaakt door mij</strong>')
       && str_contains($myPrivatePage,'Fictieve assistentverkoper')
       && str_contains($myPrivatePage,'Kavelverkoper Demo')
       && str_contains($myPrivatePage,'Filter het volledige overzicht')
@@ -1325,7 +1342,7 @@ try {
     && (int)db()->query('SELECT artist_published FROM lot_sellers WHERE id='.$ownArtistId)->fetchColumn()===2,
     'Assistant creates artist with new status by default');
   [$myArtistStatus, $myArtistPage] = request_page('/admin/kunstenaars.php?mine=1');
-  claim($myArtistStatus===200 && str_contains($myArtistPage,'Mijn kunstenaars')
+  claim($myArtistStatus===200 && str_contains($myArtistPage,'<strong>Aangemaakt door mij</strong>')
       && str_contains($myArtistPage,'Eigen Atelier')
       && str_contains($myArtistPage,'<small>NIEUW</small>')
       && str_contains($myArtistPage,'<small>PROFIEL ONVOLLEDIG</small>')
@@ -1334,6 +1351,40 @@ try {
   db()->exec("INSERT INTO lot_sellers(seller_type,name,artist_name,artist_published)
     VALUES ('kunstenaar','CI kunstenaar met kavel','CI kunstenaar met kavel',2)");
   $linkedArtistId=(int)db()->lastInsertId();
+  $draftUrl='/admin/kavel.php?id='.$emptyLotId;
+  $draftPost=['csrf'=>token($assistantOverviewPage),'action'=>'save','id'=>(string)$emptyLotId,
+    'lot_number'=>'401','title'=>'Own draft','status'=>'draft','sale_location'=>'markt'];
+  [$unassignedLinkStatus,$unassignedLinkPage]=request_page($draftUrl,$draftPost+['seller_id'=>(string)$linkedArtistId]);
+  claim($unassignedLinkStatus===200 && str_contains($unassignedLinkPage,'Wijs eerst een buddy toe')
+    && by_number(401)['seller_id']===null,'Assistant cannot link a draft to an artist without a buddy');
+  [$assignedLinkStatus]=request_page($draftUrl,$draftPost+['seller_id'=>(string)$ownArtistId]);
+  [$buddyDashboardStatus,$buddyDashboard]=request_page('/admin/index.php?buddy=mine&q=401');
+  claim($assignedLinkStatus===303 && (int)by_number(401)['seller_id']===$ownArtistId
+    && by_number(401)['buddy_admin_id']===null && $buddyDashboardStatus===200
+    && str_contains($buddyDashboard,'id="dashboard-lot-'.$emptyLotId.'"')
+    && !str_contains($rowById($buddyDashboard,$emptyLotId),'>Zonder buddy</span>'),
+    'Assistant can link a draft and the inherited buddy appears in the overview');
+  [$unlinkStatus]=request_page($draftUrl,$draftPost+['seller_id'=>'','donation_confirmed'=>'1']);
+  claim($unlinkStatus===303 && by_number(401)['seller_id']===null
+    && (int)by_number(401)['buddy_admin_id']===$actor,'Unlink assigns the active original maker as buddy');
+  $unlinkBuddyEmail='ci-unlink-buddy@example.invalid';
+  $insertFilterUser->execute([$unlinkBuddyEmail,'assistant',1]);
+  $unlinkBuddyId=(int)db()->lastInsertId();
+  try {
+    db()->prepare("UPDATE admins SET role='administrator' WHERE id=?")->execute([$actor]);
+    [$status]=request_page($draftUrl,$draftPost+['seller_id'=>(string)$ownArtistId]);
+    claim($status===303 && by_number(401)['buddy_admin_id']===null,'Linked lot keeps the inherited assignment');
+    [$status,$body]=request_page($draftUrl);
+    claim($status===200 && str_contains($body,'<select name="buddy_admin_id" disabled>'),
+      'Linked editor keeps the standalone buddy list disabled while linked');
+    [$status]=request_page($draftUrl,$draftPost+['seller_id'=>'','donation_confirmed'=>'1','buddy_admin_id'=>(string)$unlinkBuddyId]);
+    claim($status===303 && by_number(401)['seller_id']===null
+      && (int)by_number(401)['buddy_admin_id']===$unlinkBuddyId,'Administrator can choose an active buddy when unlinking a lot');
+  } finally {
+    db()->prepare('UPDATE lots SET seller_id=NULL,buddy_admin_id=? WHERE id=?')->execute([$actor,$emptyLotId]);
+    db()->prepare("UPDATE admins SET role='assistant' WHERE id=?")->execute([$actor]);
+    $deleteFilterUser->execute([$unlinkBuddyEmail]);
+  }
   $linkArtistLot=db()->prepare('UPDATE lots SET seller_id=? WHERE id=?');
   try {
     $linkArtistLot->execute([$linkedArtistId,$existingLotId]);
@@ -1433,19 +1484,20 @@ try {
       $publicationRole.' cannot delete the published internal artist or portrait via POST');
   }
   db()->prepare("UPDATE admins SET role='assistant' WHERE id=?")->execute([$actor]);
-  [$lockedArtistStatus]=request_page('/admin/kunstenaar-bewerken.php?id='.$ownArtistId);
-  claim($lockedArtistStatus===403, 'Assistant cannot open own published artist editor');
+  [$lockedArtistStatus,$lockedArtistPage]=request_page('/admin/kunstenaar-bewerken.php?id='.$ownArtistId);
+  claim($lockedArtistStatus===200 && !str_contains($lockedArtistPage,'name="artist_name"'), 'Assigned assistant can open the published artist editor with limited fields');
   [$lockedArtistDownload]=request_page($ownDownload);
   claim($lockedArtistDownload===403,'Assistant cannot download through the editor after publication');
   [$lockedArtistSaveStatus]=request_page('/admin/kunstenaar-bewerken.php?id='.$ownArtistId, [
     'csrf'=>token($ownArtistEditor),'action'=>'save','seller_id'=>(string)$ownArtistId,
-    'seller_type'=>'kunstenaar','name'=>'Unauthorized change','email'=>'eigen-kunstenaar@example.invalid',
+    'seller_type'=>'kunstenaar','name'=>'Buddy wijziging','email'=>'eigen-kunstenaar@example.invalid',
     'street'=>'Voorbeeldstraat','house_number'=>'7','postal_code'=>'9160','municipality'=>'Lokeren',
-    'artist_name'=>'Eigen Atelier','artist_url'=>'https://example.org'
+    'artist_name'=>'Ongeoorloofde naamswijziging','artist_url'=>'https://example.org'
   ]);
-  claim($lockedArtistSaveStatus===403
-    && db()->query('SELECT name FROM lot_sellers WHERE id='.$ownArtistId)->fetchColumn()==='Eigen testkunstenaar',
-    'Assistant cannot save changes to own published artist');
+  claim($lockedArtistSaveStatus===303
+    && db()->query('SELECT name FROM lot_sellers WHERE id='.$ownArtistId)->fetchColumn()==='Buddy wijziging'
+    && db()->query('SELECT artist_name FROM lot_sellers WHERE id='.$ownArtistId)->fetchColumn()==='Eigen Atelier',
+    'Buddy can edit general fields and cannot change the published artist name');
   [$lockedArtistPhotoStatus]=request_page('/admin/kunstenaar-bewerken.php?id='.$ownArtistId, [
     'csrf'=>token($ownArtistEditor),'action'=>'delete-photo','seller_id'=>(string)$ownArtistId,
     'kind'=>'work','slot'=>'1'
@@ -1983,6 +2035,23 @@ try {
     db()->prepare("INSERT INTO seller_images (seller_id,image_kind,slot,path)
       SELECT ?,'portrait',1,path FROM seller_images WHERE id=?")->execute([$hiddenArtistId,$ownPortraitId]);
     $artistEditorUrl = '/admin/kunstenaar-bewerken.php?id='.$hiddenArtistId;
+    [$noBuddyStatus,$noBuddyPage]=request_page($artistEditorUrl, [
+      'csrf'=>token($artistEditorOrder),'action'=>'artist-publication',
+      'seller_id'=>(string)$hiddenArtistId,'artist_status'=>'published'
+    ]);
+    claim($noBuddyStatus===200 && str_contains($noBuddyPage,'Kies een actieve gebruiker als buddy.')
+      && (int)db()->query('SELECT artist_published FROM lot_sellers WHERE id='.$hiddenArtistId)->fetchColumn()===2,
+      'Artist with a portrait and no buddy cannot be published');
+    $artistWithoutBuddyPost=['csrf'=>token($artistEditorOrder),'action'=>'save','seller_id'=>(string)$hiddenArtistId,
+      'seller_type'=>'kunstenaar','name'=>'CI Verborgen kunstenaar','email'=>'buddy-artist-ci@example.invalid',
+      'artist_name'=>'CI Verborgen kunstenaar','artist_intro'=>'Nieuwe voorstelling'];
+    [$status,$body]=request_page($artistEditorUrl,$artistWithoutBuddyPost+['buddy_admin_id'=>'']);
+    claim($status===200 && str_contains($body,'Kies een actieve gebruiker als buddy.')
+      && db()->query('SELECT artist_intro FROM lot_sellers WHERE id='.$hiddenArtistId)->fetchColumn()!=='Nieuwe voorstelling',
+      'Artist editor refuses saving with an empty buddy and preserves the profile');
+    [$status]=request_page($artistEditorUrl,$artistWithoutBuddyPost+['buddy_admin_id'=>(string)$actor]);
+    claim($status===303 && (int)db()->query('SELECT buddy_admin_id FROM lot_sellers WHERE id='.$hiddenArtistId)->fetchColumn()===$actor,
+      'Artist editor stores a selected active buddy');
     [$status] = request_page($artistEditorUrl,['csrf'=>token($artistEditorOrder),
       'action'=>'artist-publication','seller_id'=>(string)$hiddenArtistId,'artist_status'=>'published']);
     [, $updatedArtistOrder] = request_page($artistOrderPage);
