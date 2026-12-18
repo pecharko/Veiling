@@ -1,0 +1,15 @@
+{
+  "schema": 1,
+  "files": [
+    {
+      "path": "catalogus-public/admin/index.php",
+      "source_sha256": "a11ab41cc5d0d2c1719e099ce8ee60b0a74f940c34d17523bcef07f3a80f6bb2",
+      "remote_sha256": "79711241abb5e9c10f2c66da41aad00c28dadd0554576ac77f6841c0f48c2688"
+    },
+    {
+      "path": "catalogus-public/admin/verkopers.php",
+      "source_sha256": "aa184f2aa4b53d05bd049984631fbc2c69fb4e194a6b96bdf49a8e3273f8749c",
+      "remote_sha256": "c8ba2643aa3342871588c4461021f8d2f835665bd2c9845d7f2693de78b8ef1d"
+    }
+  ]
+}
