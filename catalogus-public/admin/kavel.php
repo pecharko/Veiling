@@ -378,7 +378,7 @@ $selectedSeller=null;
 $sellerBankMissing=false;
 if (filter_var($d['seller_id']??null,FILTER_VALIDATE_INT,['options'=>['min_range'=>1]])!==false) {
   try {
-    $sellerQuery=$pdo->prepare("SELECT s.id,s.name,s.artist_name,s.seller_type,s.artist_published,s.created_by_admin_id,s.buddy_admin_id,si.path AS portrait_path FROM lot_sellers s LEFT JOIN seller_images si ON si.seller_id=s.id AND si.image_kind='portrait' AND si.slot=1 WHERE s.id=? AND NOT (s.seller_type='kunstenaar' AND s.artist_published=3)");
+    $sellerQuery=$pdo->prepare("SELECT s.id,s.name,s.artist_name,s.seller_type,s.artist_published,s.created_by_admin_id,s.buddy_admin_id,buddy.name AS buddy_name,buddy.is_active AS buddy_active,si.path AS portrait_path FROM lot_sellers s LEFT JOIN admins buddy ON buddy.id=s.buddy_admin_id LEFT JOIN seller_images si ON si.seller_id=s.id AND si.image_kind='portrait' AND si.slot=1 WHERE s.id=? AND NOT (s.seller_type='kunstenaar' AND s.artist_published=3)");
     $sellerQuery->execute([(int)$d['seller_id']]);
     $selectedSeller=$sellerQuery->fetch(PDO::FETCH_ASSOC) ?: null;
     if ($selectedSeller && $error==='' && (int)($lot['seller_percentage']??0)>0) {
@@ -492,19 +492,23 @@ if ($error === $cancelAuctionWarning) {
                 </div>
               </dialog>
             </div>
-            <?php $displayBuddy=$selectedSeller ? $selectedSeller['buddy_admin_id'] : ($lot['buddy_admin_id']??($lot ? null : (int)$_SESSION['admin_id'])); ?>
-            <?php if (!$selectedSeller && $canEditLot && buddy_can_assign(effective_admin_role())): ?>
-              <?php $buddyOptions=buddy_choices($pdo); ?>
-              <label class="lot-full" data-lot-buddy-field>Buddy<select name="buddy_admin_id">
-                <?php if (!isset($buddyOptions[$displayBuddy??0])): ?><option value="<?=e((string)$displayBuddy)?>"><?=e(buddy_label($pdo,$displayBuddy))?></option><?php endif; ?>
-                <?php foreach ($buddyOptions as $buddyOptionId=>$buddyOptionLabel): ?>
-                  <option value="<?=(int)$buddyOptionId?>" <?=(int)$displayBuddy===(int)$buddyOptionId?'selected':''?>><?=e($buddyOptionLabel)?></option>
-                <?php endforeach; ?>
-              </select></label>
-              <p class="lot-editor-help lot-full">Bij een gekoppelde kunstenaar of verkoper krijgt het kavel automatisch diens buddy.</p>
-            <?php else: ?>
-              <p class="lot-editor-help lot-full"><strong>Buddy</strong> <?=e(buddy_label($pdo,$displayBuddy))?><?= $selectedSeller ? ' · via de gekoppelde kunstenaar of verkoper' : '' ?></p>
-            <?php endif; ?>
+            <p class="lot-editor-help lot-full" data-lot-linked-buddy <?=$selectedSeller?'':'hidden'?>><?=$selectedSeller?e(lot_seller_buddy_text($selectedSeller)):''?></p>
+            <div class="lot-full" data-lot-buddy-field <?=$selectedSeller?'hidden':''?>>
+              <?php $displayBuddy=$lot['buddy_admin_id']??($lot ? null : (int)$_SESSION['admin_id']); ?>
+              <?php if (!empty($lot['seller_id'])): ?>
+                <p class="lot-editor-help">Bij loskoppelen wordt de actieve maker de buddy. Als de maker niet actief is, word jij de buddy.</p>
+              <?php elseif ($canEditLot && buddy_can_assign(effective_admin_role())): ?>
+                <?php $buddyOptions=buddy_choices($pdo); ?>
+                <label>Buddy<select name="buddy_admin_id" <?=$selectedSeller?'disabled':''?>>
+                  <?php if (!isset($buddyOptions[$displayBuddy??0])): ?><option value="<?=e((string)$displayBuddy)?>"><?=e(buddy_label($pdo,$displayBuddy))?></option><?php endif; ?>
+                  <?php foreach ($buddyOptions as $buddyOptionId=>$buddyOptionLabel): ?>
+                    <option value="<?=(int)$buddyOptionId?>" <?=(int)$displayBuddy===(int)$buddyOptionId?'selected':''?>><?=e($buddyOptionLabel)?></option>
+                  <?php endforeach; ?>
+                </select></label>
+              <?php else: ?>
+                <p class="lot-editor-help"><strong>Buddy</strong> <?=e(buddy_label($pdo,$displayBuddy))?></p>
+              <?php endif; ?>
+            </div>
             <label class="lot-full"><span class="lot-editor-label">Titel <span class="lot-required">*</span></span><input type="text" name="title" value="<?=e($d['title'])?>" maxlength="50" required placeholder="Bijvoorbeeld: Champagnepakket"></label>
             <label class="lot-full">Ondertitel<input type="text" name="subtitle" value="<?=e($d['subtitle'])?>" maxlength="50" placeholder="Aanvullende informatie"></label>
           </div>

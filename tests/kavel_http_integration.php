@@ -251,6 +251,8 @@ try {
     && count($lookupData['items']??[])===1
     && (int)$lookupData['items'][0]['id']===$sellerId
     && $lookupData['items'][0]['type']==='kunstenaar'
+    && str_starts_with($lookupData['items'][0]['buddy_text'],'De buddy van de kunstenaar is ')
+    && !str_contains($lookupBody,'ci-admin@example.invalid')
     && !str_contains($lookupBody,'demo@example.invalid')
     && !str_contains($lookupBody,'CI privé'),
     'Seller picker resolves selected artist without exposing private contact data');

@@ -1,5 +1,6 @@
 <?php
 declare(strict_types=1);
+require_once __DIR__ . '/admin_names.php';
 
 function buddy_can_assign(string $role): bool {
   return in_array($role, ['administrator','veilingmeester'], true);
@@ -29,6 +30,14 @@ function buddy_label(PDO $pdo, mixed $value): string {
   $st=$pdo->prepare("SELECT CONCAT(COALESCE(NULLIF(TRIM(name),''),email),IF(is_active=1,'',' (gedeactiveerd)')) FROM admins WHERE id=?");
   $st->execute([$value]);
   return (string)($st->fetchColumn() ?: 'Zonder buddy');
+}
+
+function lot_seller_buddy_text(array $seller): string {
+  $type=$seller['seller_type']==='kunstenaar' ? 'kunstenaar' : 'verkoper';
+  if ($seller['buddy_admin_id']===null) return 'Deze '.$type.' heeft nog geen buddy.';
+  $name=admin_name_label($seller['buddy_name']);
+  if (!(int)$seller['buddy_active']) $name.=' (gedeactiveerd)';
+  return 'De buddy van de '.$type.' is '.$name.'.';
 }
 
 /** A linked lot resolves the seller's assignment instead of storing a copy. */
