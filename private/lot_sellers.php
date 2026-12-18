@@ -433,6 +433,11 @@ function seller_save(PDO $pdo, ?int $id, array $input, int $actorId, string $rol
           $data['buddy_admin_id']=buddy_require_active($pdo,$newBuddy);
         }
       }
+      if (($data['buddy_admin_id']??$current['buddy_admin_id'])===null) {
+        throw new InvalidArgumentException(buddy_can_assign($role)
+          ? 'Kies een actieve gebruiker als buddy.'
+          : 'Laat een veilingmeester of administrator eerst een buddy toewijzen.');
+      }
       $keys=array_keys($data);
       // Compare canonical validated values against the locked DB row. A plain
       // save of an unchanged form must not advance the last-editor audit fields.

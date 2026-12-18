@@ -312,7 +312,7 @@ admin_top($editId===null?'Nieuwe '.$screenLabel:ucfirst($screenLabel).' bewerken
       <div class="seller-fields-section">
         <?php if (buddy_can_assign($actorRole)): ?>
           <?php $buddyOptions=buddy_choices($pdo); ?>
-          <label>Buddy<select name="buddy_admin_id">
+          <label>Buddy<select name="buddy_admin_id" required>
             <?php if ($displayBuddy===null): ?>
               <option value="" selected disabled>Kies een buddy</option>
             <?php elseif (!isset($buddyOptions[$displayBuddy])): ?>

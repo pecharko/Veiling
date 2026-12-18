@@ -533,8 +533,20 @@ try {
   [$payoutStatus,$payoutPage]=request_page('/admin/kavel.php',$payoutPost);
   claim($payoutStatus===200 && str_contains($payoutPage,'Selecteer een verkoper voor een verkoperspercentage')
     && !by_number(876571), 'A payout requires a seller, even on a direct POST');
-  db()->exec("INSERT INTO lot_sellers (seller_type,name,buddy_admin_id) SELECT 'particulier','Testverkoper zonder IBAN',id FROM admins WHERE email='ci-admin@example.invalid'");
+  db()->exec("INSERT INTO lot_sellers (seller_type,name) VALUES ('particulier','Testverkoper zonder IBAN')");
   $noBankSeller=(int)db()->lastInsertId();
+  $sellerWithoutBuddyUrl='/admin/verkoper.php?id='.$noBankSeller;
+  $sellerWithoutBuddyPost=['csrf'=>token($html),'action'=>'save','seller_id'=>(string)$noBankSeller,
+    'seller_type'=>'particulier','name'=>'Andere naam zonder buddy','email'=>'buddy-ci@example.invalid'];
+  [$status,$body]=request_page($sellerWithoutBuddyUrl,$sellerWithoutBuddyPost);
+  claim($status===200 && str_contains($body,'Kies een actieve gebruiker als buddy.')
+    && db()->query('SELECT name FROM lot_sellers WHERE id='.$noBankSeller)->fetchColumn()==='Testverkoper zonder IBAN',
+    'Seller editor refuses saving without a buddy and preserves the original name');
+  $actorForSeller=(int)db()->query("SELECT id FROM admins WHERE email='ci-admin@example.invalid'")->fetchColumn();
+  $sellerWithoutBuddyPost['name']='Testverkoper zonder IBAN';
+  [$status]=request_page($sellerWithoutBuddyUrl,$sellerWithoutBuddyPost+['buddy_admin_id'=>(string)$actorForSeller]);
+  claim($status===303 && (int)db()->query('SELECT buddy_admin_id FROM lot_sellers WHERE id='.$noBankSeller)->fetchColumn()===$actorForSeller,
+    'Seller editor stores a selected active buddy');
   [$payoutStatus,,$payoutLocation]=request_page('/admin/kavel.php',$payoutPost+['seller_id'=>(string)$noBankSeller]);
   $payoutLot=by_number(876571);
   $payoutId=(int)($payoutLot['id']??0);
@@ -2006,7 +2018,16 @@ try {
     claim($noBuddyStatus===200 && str_contains($noBuddyPage,'Kies een actieve gebruiker als buddy.')
       && (int)db()->query('SELECT artist_published FROM lot_sellers WHERE id='.$hiddenArtistId)->fetchColumn()===2,
       'Artist with a portrait and no buddy cannot be published');
-    db()->prepare('UPDATE lot_sellers SET buddy_admin_id=? WHERE id=?')->execute([$actor,$hiddenArtistId]);
+    $artistWithoutBuddyPost=['csrf'=>token($artistEditorOrder),'action'=>'save','seller_id'=>(string)$hiddenArtistId,
+      'seller_type'=>'kunstenaar','name'=>'CI Verborgen kunstenaar','email'=>'buddy-artist-ci@example.invalid',
+      'artist_name'=>'CI Verborgen kunstenaar','artist_intro'=>'Nieuwe voorstelling'];
+    [$status,$body]=request_page($artistEditorUrl,$artistWithoutBuddyPost+['buddy_admin_id'=>'']);
+    claim($status===200 && str_contains($body,'Kies een actieve gebruiker als buddy.')
+      && db()->query('SELECT artist_intro FROM lot_sellers WHERE id='.$hiddenArtistId)->fetchColumn()!=='Nieuwe voorstelling',
+      'Artist editor refuses saving with an empty buddy and preserves the profile');
+    [$status]=request_page($artistEditorUrl,$artistWithoutBuddyPost+['buddy_admin_id'=>(string)$actor]);
+    claim($status===303 && (int)db()->query('SELECT buddy_admin_id FROM lot_sellers WHERE id='.$hiddenArtistId)->fetchColumn()===$actor,
+      'Artist editor stores a selected active buddy');
     [$status] = request_page($artistEditorUrl,['csrf'=>token($artistEditorOrder),
       'action'=>'artist-publication','seller_id'=>(string)$hiddenArtistId,'artist_status'=>'published']);
     [, $updatedArtistOrder] = request_page($artistOrderPage);
