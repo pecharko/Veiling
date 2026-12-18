@@ -76,23 +76,18 @@ if (is_post()) {
   }
 }
 
-$buddyScope=match ($_GET['buddy']??'') {
-  'mine' => 'mine',
-  'missing' => buddy_can_assign(effective_admin_role()) ? 'missing' : '',
-  default => '',
-};
+$buddyScope=($_GET['buddy']??'')==='mine' ? 'mine' : '';
 $mine = $buddyScope==='' && ($_GET['mine'] ?? '') === '1';
+$canFilterMissingBuddy=buddy_can_assign(effective_admin_role());
+$missingBuddyFilter=$canFilterMissingBuddy
+  && (($_GET['buddy_missing']??'')==='1' || ($_GET['buddy']??'')==='missing');
 $buddyExpression=lot_buddy_expression();
 [$scopeCondition,$scopeArgs]=match (true) {
   $buddyScope==='mine' => [$buddyExpression.'=?',[(int)$_SESSION['admin_id']]],
-  $buddyScope==='missing' => [$buddyExpression.' IS NULL',[]],
   $mine => ['l.created_by_admin_id=?',[(int)$_SESSION['admin_id']]],
   default => ['',[]],
 };
-$scopeLabel=match ($buddyScope) {
-  'mine'=>'Mijn buddy-items', 'missing'=>'Zonder buddy',
-  default=>$mine ? 'Mijn kavels' : 'Alle kavels',
-};
+$scopeLabel=$buddyScope==='mine' ? 'Mijn buddy-items' : ($mine ? 'Mijn kavels' : 'Alle kavels');
 $bankDetailsMissing = "l.seller_percentage > 0 AND NOT EXISTS (
   SELECT 1 FROM lot_sellers bank_seller WHERE bank_seller.id=l.seller_id
     AND TRIM(bank_seller.bank_account_name)<>'' AND TRIM(bank_seller.bank_account_iban)<>''
@@ -135,6 +130,7 @@ $filters['status']=$status!=='' ? ['l.status=?',[$status]] : [$notCanceled,[]];
 if ($saleLocation!=='') $filters['sale_location']=['sale_location=?',[$saleLocation]];
 if ($photoFilter==='none') $filters['photos']=['NOT EXISTS (SELECT 1 FROM lot_images li WHERE li.lot_id=l.id)',[]];
 if ($missingBankFilter) $filters['bank']=[$bankDetailsMissing,[]];
+if ($missingBuddyFilter) $filters['buddy_missing']=[$buddyExpression.' IS NULL',[]];
 if ($scopeCondition!=='') $filters['scope']=[$scopeCondition,$scopeArgs];
 $filterQuery = static fn(array $criteria): array => [
   $criteria ? ' WHERE '.implode(' AND ',array_column($criteria,0)) : '',
@@ -179,10 +175,12 @@ function dashboard_stat_url(array $filters, bool $mine, string $buddyScope): str
 }
 function dashboard_page_url(int $page): string { $p=$_GET;$p['pagina']=$page;return url('admin/index.php',$p); }
 $allParams = array_intersect_key($_GET, array_flip(['q','category','status','sale_location','photos','bank_details','per_page']));
+if ($missingBuddyFilter) $allParams['buddy_missing']='1';
 $ownParams = $allParams;
 $ownParams['mine']='1';
 $activeTile = match (true) {
   $status === 'canceled' => 'canceled',
+  $missingBuddyFilter => 'buddy_missing',
   $missingBankFilter => 'bank_missing',
   $photoFilter === 'none' => 'no_photo',
   $status !== '' => $status,
@@ -197,10 +195,7 @@ admin_top('Kaveloverzicht');
     <div class="dashboard-scope-options" role="group" aria-label="Welke kavels tonen?">
       <a class="dashboard-stat dashboard-scope-option <?=($mine||$buddyScope!=='')?'':'is-selected'?>" href="<?=e(url('admin/index.php',$allParams))?>" <?=($mine||$buddyScope!=='')?'':'aria-current="page"'?>><span class="dashboard-icon" aria-hidden="true">◇</span><span><strong>Alle kavels</strong><small>Van alle medewerkers</small></span><span class="dashboard-scope-check" aria-hidden="true"><?=($mine||$buddyScope!=='')?'':'✓'?></span></a>
       <a class="dashboard-stat dashboard-scope-option <?=$mine?'is-selected':''?>" href="<?=e(url('admin/index.php',$ownParams))?>" <?=$mine?'aria-current="page"':''?>><span class="dashboard-icon" aria-hidden="true">◉</span><span><strong>Mijn kavels</strong><small>Alleen door mij aangemaakt</small></span><span class="dashboard-scope-check" aria-hidden="true"><?=$mine?'✓':''?></span></a>
-      <?php foreach (['mine'=>'Mijn buddy-items','missing'=>'Zonder buddy'] as $scope=>$label): ?>
-        <?php if ($scope==='missing' && !buddy_can_assign(effective_admin_role())) continue; ?>
-        <a class="dashboard-stat dashboard-scope-option <?=$buddyScope===$scope?'is-selected':''?>" href="<?=e(url('admin/index.php',['buddy'=>$scope]+$allParams))?>" <?=$buddyScope===$scope?'aria-current="page"':''?>><span><strong><?=e($label)?></strong></span></a>
-      <?php endforeach; ?>
+      <a class="dashboard-stat dashboard-scope-option <?=$buddyScope==='mine'?'is-selected':''?>" href="<?=e(url('admin/index.php',['buddy'=>'mine']+array_diff_key($allParams,['buddy_missing'=>true])))?>" <?=$buddyScope==='mine'?'aria-current="page"':''?>><span class="dashboard-icon" aria-hidden="true">◎</span><span><strong>Mijn buddy-items</strong><small>Toegewezen aan mij</small></span><span class="dashboard-scope-check" aria-hidden="true"><?=$buddyScope==='mine'?'✓':''?></span></a>
     </div>
   </div>
   <div class="dashboard-stats dashboard-lot-stats" data-dashboard-filter-part="stats" aria-label="Catalogusstatistieken">
@@ -209,6 +204,7 @@ admin_top('Kaveloverzicht');
       'total'=>['Totaal','◇',$total,[], $mine?'Al mijn kavels tonen':'Alle kavels tonen'],
       'no_photo'=>['Kavels zonder foto','!',$withoutPhoto,['photos'=>'none'],'Kavels zonder foto tonen'],
       'bank_missing'=>['Bankgegevens missing','!',$withoutBankDetails,['bank_details'=>'missing'],'Kavels met ontbrekende bankgegevens tonen'],
+      'buddy_missing'=>['Zonder buddy','!',$canFilterMissingBuddy ? $scopeCount($buddyExpression.' IS NULL') : 0,['buddy_missing'=>'1'],'Kavels zonder buddy tonen'],
       'draft'=>[$statusLabels['draft'],'✦',$statusCounts['draft']??0,['status'=>'draft'],'Nieuwe kavels tonen'],
       'published'=>[$statusLabels['published'],'◉',$statusCounts['published']??0,['status'=>'published'],'Gepubliceerde kavels tonen'],
       'veiling'=>['Kavels in Veiling','▧',$inAuction,['sale_location'=>'veiling'],'Kavels in Veiling tonen'],
@@ -217,9 +213,9 @@ admin_top('Kaveloverzicht');
       'canceled'=>[$statusLabels['canceled'],'×',$statusCounts['canceled']??0,['status'=>'canceled'],'Geannuleerde kavels tonen'],
     ];
     foreach ($tiles as $tileKey=>[$label,$icon,$tileCount,$params,$accessibleLabel]):
-      if ((int)$tileCount===0) continue;
+      if ($tileKey==='buddy_missing' ? (!$canFilterMissingBuddy || $buddyScope==='mine') : (int)$tileCount===0) continue;
     ?>
-      <a class="dashboard-stat<?=in_array($tileKey,['no_photo','bank_missing','canceled'],true)?' is-warning':''?>" href="<?=e(dashboard_stat_url($params, $mine, $buddyScope))?>" aria-label="<?=e($accessibleLabel)?>" <?=$activeTile===$tileKey?'aria-current="page"':''?>>
+      <a class="dashboard-stat<?=in_array($tileKey,['no_photo','bank_missing','buddy_missing','canceled'],true)?' is-warning':''?><?=$tileKey==='buddy_missing'?' is-buddy-warning':''?>" href="<?=e(dashboard_stat_url($params, $mine, $buddyScope))?>" aria-label="<?=e($accessibleLabel)?>" <?=$activeTile===$tileKey?'aria-current="page"':''?>>
         <span class="dashboard-icon" aria-hidden="true"><?=e($icon)?></span>
         <div><small><?=e($tileKey==='bank_missing'?$label:mb_strtoupper($label))?></small><div>
           <strong><?=(int)$tileCount?></strong>
@@ -229,7 +225,7 @@ admin_top('Kaveloverzicht');
     <?php endforeach; ?>
   </div>
   <section class="dashboard-panel" aria-labelledby="dashboard-lots-title">
-    <div class="dashboard-panel-heading"><div><h2 id="dashboard-lots-title"><?=$status==='canceled'?'Geannuleerde kavels':$scopeLabel?></h2><p data-dashboard-filter-part="count"><span data-dashboard-result-count><?=e((string)$filtered)?> resultaten</span>. Ongepubliceerde kavels blijven onzichtbaar voor bezoekers.</p></div><div class="dashboard-lot-actions"><?php if (lot_can_create(effective_admin_role())): ?><a class="primary" href="<?=e(url('admin/kavel.php'))?>">+ Nieuw kavel</a><?php endif; ?></div></div>
+    <div class="dashboard-panel-heading"><div><h2 id="dashboard-lots-title"><?=$status==='canceled'?'Geannuleerde kavels':($missingBuddyFilter?'Kavels zonder buddy':$scopeLabel)?></h2><p data-dashboard-filter-part="count"><span data-dashboard-result-count><?=e((string)$filtered)?> resultaten</span>. Ongepubliceerde kavels blijven onzichtbaar voor bezoekers.</p></div><div class="dashboard-lot-actions"><?php if (lot_can_create(effective_admin_role())): ?><a class="primary" href="<?=e(url('admin/kavel.php'))?>">+ Nieuw kavel</a><?php endif; ?></div></div>
     <form class="dashboard-filters" method="get" role="search" data-dashboard-filters>
       <label class="dashboard-search"><span class="sr-only">Zoek kavel of titel</span><input type="search" name="q" placeholder="Zoek kavel of titel…" value="<?=e($q)?>"></label>
       <?php require dirname(__DIR__,2).'/private/dashboard_filter_fields.php'; ?>
@@ -237,6 +233,7 @@ admin_top('Kaveloverzicht');
       <label><span class="sr-only">Aantal kavels per pagina</span><select name="per_page" aria-label="Kavels per pagina"><?php foreach([20,50,100] as $limit): ?><option value="<?=$limit?>" <?=$perPage===$limit?'selected':''?>><?=$limit?> per pagina</option><?php endforeach; ?></select></label>
       <?php if ($photoFilter==='none'): ?><input type="hidden" name="photos" value="none"><?php endif; ?>
       <?php if ($missingBankFilter): ?><input type="hidden" name="bank_details" value="missing"><?php endif; ?>
+      <?php if ($missingBuddyFilter): ?><input type="hidden" name="buddy_missing" value="1"><?php endif; ?>
       <?php if ($mine): ?><input type="hidden" name="mine" value="1"><?php endif; ?>
       <?php if ($buddyScope!==''): ?><input type="hidden" name="buddy" value="<?=e($buddyScope)?>"><?php endif; ?>
       <noscript><button class="primary" type="submit">Zoeken</button></noscript>
