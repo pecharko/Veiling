@@ -13,10 +13,12 @@ function lot_can_create(string $role): bool {
 function lot_can_edit(string $role, int $actorId, array $lot): bool {
   if (in_array($role, ['administrator', 'veilingmeester'], true)) return true;
   if ($role !== 'assistant' || $actorId <= 0) return false;
+  $buddyId = array_key_exists('effective_buddy_id', $lot)
+    ? $lot['effective_buddy_id']
+    : (empty($lot['seller_id']) ? ($lot['buddy_admin_id'] ?? null) : null);
   return ($lot['status'] ?? '') === 'draft'
-    && isset($lot['created_by_admin_id'])
-    && $lot['created_by_admin_id'] !== null
-    && (int)$lot['created_by_admin_id'] === $actorId;
+    && ((int)($lot['created_by_admin_id'] ?? 0) === $actorId
+      || (int)$buddyId === $actorId);
 }
 
 function lot_can_change_publication(string $role): bool {

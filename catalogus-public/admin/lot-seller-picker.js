@@ -14,6 +14,17 @@
 
   const donation=form.querySelector('[name="donation_confirmed"]');
   const createLinks=[...document.querySelectorAll('[data-create-seller]')];
+  const buddyField=form.querySelector('[data-lot-buddy-field]');
+  if (buddyField) {
+    const buddySelect=buddyField.querySelector('select');
+    const syncBuddy=()=>{
+      buddyField.hidden=select.value!=='';
+      buddySelect.disabled=buddyField.hidden;
+    };
+    select.addEventListener('change',syncBuddy);
+    syncBuddy();
+  }
+
   const warning='Er is geen verkoper geselecteerd, deze kavel wordt beschouwd als geschonken voor de veiling er zal geen uitbetaling gebeuren naar de schenker, ga jij hiermee akkoord?';
   let requestNumber=0, timeout=null, controller=null, filter='', lastFocus=null, refreshOnFocus=false;
   function showSelectedIcon(item) {

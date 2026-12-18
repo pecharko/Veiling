@@ -71,6 +71,7 @@ if (is_post()) {
       $returnParams=['status'=>$returnStatus,'readiness'=>$returnReadiness,'q'=>$returnSearch,'per_page'=>in_array((int)($_GET['per_page']??20),[20,50,100],true)?(int)$_GET['per_page']:20];
       if ($filterSource!=='') $returnParams['source']=$filterSource;
        if (($_GET['mine']??'')==='1') $returnParams['mine']='1';
+       if (in_array($_GET['buddy']??'', ['mine','missing'], true)) $returnParams['buddy']=$_GET['buddy'];
        if ($tileFilter!=='') $returnParams['tile']=$tileFilter;
       foreach (['kunstenaar','particulier'] as $returnGroup) {
         $key='pagina_'.$returnGroup;
@@ -79,7 +80,10 @@ if (is_post()) {
       header('Location: '.url($screenUrl,$returnParams).'#seller-row-'.(int)$sellerId,true,303);
       exit;
     }
-    seller_require_edit($pdo,(int)$sellerId,effective_admin_role(),(int)$_SESSION['admin_id']);
+    $seller=seller_require_edit($pdo,(int)$sellerId,effective_admin_role(),(int)$_SESSION['admin_id']);
+    if (!seller_can_delete_as_owner(effective_admin_role(),(int)$_SESSION['admin_id'],$seller)) {
+      http_response_code(403); exit('Geen bewerkingsrechten om deze verkoper te verwijderen.');
+    }
     seller_delete($pdo,(int)$sellerId,effective_admin_role(),(int)$_SESSION['admin_id']);
     if ($sellerScreen==='kunstenaar') {
       flash('Kunstenaar en bijbehorende foto’s verwijderd.');
@@ -129,10 +133,15 @@ $filterStatus=in_array(($_GET['status']??''),['new','published','unpublished','r
 $filterReadiness=in_array(($_GET['readiness']??''),['no_portrait','missing_text','texts_ready','complete'],true)?(string)$_GET['readiness']:'';
 $search=mb_substr(trim((string)($_GET['q']??'')),0,100);
 $perPage=in_array((int)($_GET['per_page']??20),[20,50,100],true)?(int)($_GET['per_page']??20):20;
-$mine=($_GET['mine']??'')==='1';
+$buddyScope=match ($_GET['buddy']??'') {
+  'mine'=>'mine',
+  'missing'=>buddy_can_assign(effective_admin_role()) ? 'missing' : '',
+  default=>'',
+};
+$mine=$buddyScope==='' && ($_GET['mine']??'')==='1';
 $ownSellerId=(int)$_SESSION['admin_id'];
 function seller_page_url(string $groupType,int $page): string {
-  $params=array_intersect_key($_GET,array_flip(['q','status','readiness','per_page','pagina_kunstenaar','pagina_particulier','mine','tile','source']));
+  $params=array_intersect_key($_GET,array_flip(['q','status','readiness','per_page','pagina_kunstenaar','pagina_particulier','mine','buddy','tile','source']));
   $params['pagina_'.$groupType]=$page;
   return url($GLOBALS['sellerScreen']==='kunstenaar'?'admin/kunstenaars.php':'admin/verkopers.php',$params).'#seller-list-'.$groupType.'-heading';
 }
@@ -156,6 +165,8 @@ $screenRows=[];
 $refusedRows=[];
 foreach ($rows as $row) {
   if ($row['seller_type']!==$sellerScreen) continue;
+  if ($buddyScope==='mine' && (int)($row['buddy_admin_id']??0)!==$ownSellerId) continue;
+  if ($buddyScope==='missing' && $row['buddy_admin_id']!==null) continue;
   $row['bank_missing']=(bool)$row['has_payout_lots'] && !seller_bank_fields_complete($row);
   if ($sellerScreen==='kunstenaar' && (int)$row['artist_published']===ARTIST_REFUSED) {
     $refusedRows[]=$row;
@@ -188,6 +199,7 @@ $stats=[
 function seller_dashboard_url(array $params=[]): string {
   $base=[];
   if (($GLOBALS['mine']??false)===true) $base['mine']='1';
+  if ($GLOBALS['buddyScope']!=='') $base['buddy']=$GLOBALS['buddyScope'];
   if ($GLOBALS['filterSource']!=='') $base['source']=$GLOBALS['filterSource'];
   return url($GLOBALS['screenUrl'],array_merge($base,$params));
 }
@@ -240,8 +252,12 @@ if ($sellerScreen==='kunstenaar') {
   <div class="dashboard-scope" data-dashboard-filter-part="scope" aria-label="Hoofdfilter voor het volledige <?=e($sellerScreen==='kunstenaar'?'kunstenaarsoverzicht':'verkopersoverzicht')?>">
     <div class="dashboard-scope-heading"><strong>Filter het volledige overzicht</strong></div>
     <div class="dashboard-scope-options" role="group" aria-label="Welke <?=e($sellerScreen==='kunstenaar'?'kunstenaars':'verkopers')?> tonen?">
-      <a class="dashboard-stat dashboard-scope-option <?=!$showRefused&&!$mine?'is-selected':''?>" href="<?=e(url($screenUrl,$scopeParams))?>" <?=!$showRefused&&!$mine?'aria-current="page"':''?>><span class="dashboard-icon" aria-hidden="true">◇</span><span><strong>Alle <?=$sellerScreen==='kunstenaar'?'kunstenaars':'verkopers'?></strong><small>Van alle medewerkers</small></span><span class="dashboard-scope-check" aria-hidden="true"><?=!$showRefused&&!$mine?'✓':''?></span></a>
+      <a class="dashboard-stat dashboard-scope-option <?=!$showRefused&&!$mine&&$buddyScope===''?'is-selected':''?>" href="<?=e(url($screenUrl,$scopeParams))?>" <?=!$showRefused&&!$mine&&$buddyScope===''?'aria-current="page"':''?>><span class="dashboard-icon" aria-hidden="true">◇</span><span><strong>Alle <?=$sellerScreen==='kunstenaar'?'kunstenaars':'verkopers'?></strong><small>Van alle medewerkers</small></span><span class="dashboard-scope-check" aria-hidden="true"><?=!$showRefused&&!$mine&&$buddyScope===''?'✓':''?></span></a>
       <a class="dashboard-stat dashboard-scope-option <?=!$showRefused&&$mine?'is-selected':''?>" href="<?=e(url($screenUrl,$myParams))?>" <?=!$showRefused&&$mine?'aria-current="page"':''?>><span class="dashboard-icon" aria-hidden="true">◉</span><span><strong>Mijn <?=$sellerScreen==='kunstenaar'?'kunstenaars':'verkopers'?></strong><small>Alleen door mij aangemaakt</small></span><span class="dashboard-scope-check" aria-hidden="true"><?=!$showRefused&&$mine?'✓':''?></span></a>
+      <?php foreach (['mine'=>'Mijn buddy-items','missing'=>'Zonder buddy'] as $scope=>$label): ?>
+        <?php if ($scope==='missing' && !buddy_can_assign(effective_admin_role())) continue; ?>
+        <a class="dashboard-stat dashboard-scope-option <?=$buddyScope===$scope?'is-selected':''?>" href="<?=e(url($screenUrl,['buddy'=>$scope]+$scopeParams))?>" <?=$buddyScope===$scope?'aria-current="page"':''?>><span><strong><?=e($label)?></strong></span></a>
+      <?php endforeach; ?>
     </div>
   </div>
   <div class="dashboard-stats seller-dashboard-stats" data-dashboard-filter-part="stats" aria-label="Statistieken <?=$sellerScreen==='kunstenaar'?'kunstenaars':'verkopers'?>">
@@ -267,7 +283,7 @@ if ($sellerScreen==='kunstenaar') {
       $count=$stats[$tileKey];
       if ($count===0) continue;
       $href=match ($tileKey) {
-        'total'=>url($screenUrl,$mine?['mine'=>'1']:[]),
+        'total'=>url($screenUrl,$buddyScope!==''?['buddy'=>$buddyScope]:($mine?['mine'=>'1']:[])),
         'refused'=>url($screenUrl,$params),
         default=>seller_dashboard_url($params),
       };
@@ -302,6 +318,7 @@ if ($sellerScreen==='kunstenaar') {
       <?php if ($mine): ?><input type="hidden" name="mine" value="1"><?php endif; ?>
       <?php if ($tileFilter!==''): ?><input type="hidden" name="tile" value="<?=e($tileFilter)?>"><?php endif; ?>
       <label><span class="sr-only">Aantal verkopers per pagina</span><select name="per_page" aria-label="Verkopers per pagina"><?php foreach([20,50,100] as $limit): ?><option value="<?=$limit?>" <?=$perPage===$limit?'selected':''?>><?=$limit?> per pagina</option><?php endforeach; ?></select></label>
+      <?php if ($buddyScope!==''): ?><input type="hidden" name="buddy" value="<?=e($buddyScope)?>"><?php endif; ?>
       <noscript><button class="primary" type="submit">Zoeken</button></noscript>
     </form>
     <p class="sr-only" role="status" data-dashboard-filter-status></p>
@@ -411,7 +428,7 @@ if ($sellerScreen==='kunstenaar') {
                     </form></details>
                   <?php endif; ?>
                 <?php endif; ?>
-                <?php $canDeleteSeller=$canEditSeller && ($r['seller_type']!=='kunstenaar' || $artistStatus!==1) && (
+                <?php $canDeleteSeller=seller_can_delete_as_owner(effective_admin_role(),(int)$_SESSION['admin_id'],$r) && ($r['seller_type']!=='kunstenaar' || $artistStatus!==1) && (
                   $r['seller_type']==='kunstenaar' && $artistStatus===ARTIST_REFUSED
                     ? seller_can_delete_refused_artist(effective_admin_role(),$r)
                     : empty($r['submission_hash'])

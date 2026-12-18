@@ -533,7 +533,7 @@ try {
   [$payoutStatus,$payoutPage]=request_page('/admin/kavel.php',$payoutPost);
   claim($payoutStatus===200 && str_contains($payoutPage,'Selecteer een verkoper voor een verkoperspercentage')
     && !by_number(876571), 'A payout requires a seller, even on a direct POST');
-  db()->exec("INSERT INTO lot_sellers (seller_type,name) VALUES ('particulier','Testverkoper zonder IBAN')");
+  db()->exec("INSERT INTO lot_sellers (seller_type,name,buddy_admin_id) SELECT 'particulier','Testverkoper zonder IBAN',id FROM admins WHERE email='ci-admin@example.invalid'");
   $noBankSeller=(int)db()->lastInsertId();
   [$payoutStatus,,$payoutLocation]=request_page('/admin/kavel.php',$payoutPost+['seller_id'=>(string)$noBankSeller]);
   $payoutLot=by_number(876571);
@@ -1433,19 +1433,20 @@ try {
       $publicationRole.' cannot delete the published internal artist or portrait via POST');
   }
   db()->prepare("UPDATE admins SET role='assistant' WHERE id=?")->execute([$actor]);
-  [$lockedArtistStatus]=request_page('/admin/kunstenaar-bewerken.php?id='.$ownArtistId);
-  claim($lockedArtistStatus===403, 'Assistant cannot open own published artist editor');
+  [$lockedArtistStatus,$lockedArtistPage]=request_page('/admin/kunstenaar-bewerken.php?id='.$ownArtistId);
+  claim($lockedArtistStatus===200 && !str_contains($lockedArtistPage,'name="artist_name"'), 'Assigned assistant can open the published artist editor with limited fields');
   [$lockedArtistDownload]=request_page($ownDownload);
   claim($lockedArtistDownload===403,'Assistant cannot download through the editor after publication');
   [$lockedArtistSaveStatus]=request_page('/admin/kunstenaar-bewerken.php?id='.$ownArtistId, [
     'csrf'=>token($ownArtistEditor),'action'=>'save','seller_id'=>(string)$ownArtistId,
-    'seller_type'=>'kunstenaar','name'=>'Unauthorized change','email'=>'eigen-kunstenaar@example.invalid',
+    'seller_type'=>'kunstenaar','name'=>'Buddy wijziging','email'=>'eigen-kunstenaar@example.invalid',
     'street'=>'Voorbeeldstraat','house_number'=>'7','postal_code'=>'9160','municipality'=>'Lokeren',
-    'artist_name'=>'Eigen Atelier','artist_url'=>'https://example.org'
+    'artist_name'=>'Ongeoorloofde naamswijziging','artist_url'=>'https://example.org'
   ]);
-  claim($lockedArtistSaveStatus===403
-    && db()->query('SELECT name FROM lot_sellers WHERE id='.$ownArtistId)->fetchColumn()==='Eigen testkunstenaar',
-    'Assistant cannot save changes to own published artist');
+  claim($lockedArtistSaveStatus===303
+    && db()->query('SELECT name FROM lot_sellers WHERE id='.$ownArtistId)->fetchColumn()==='Buddy wijziging'
+    && db()->query('SELECT artist_name FROM lot_sellers WHERE id='.$ownArtistId)->fetchColumn()==='Eigen Atelier',
+    'Buddy can edit general fields and cannot change the published artist name');
   [$lockedArtistPhotoStatus]=request_page('/admin/kunstenaar-bewerken.php?id='.$ownArtistId, [
     'csrf'=>token($ownArtistEditor),'action'=>'delete-photo','seller_id'=>(string)$ownArtistId,
     'kind'=>'work','slot'=>'1'
@@ -1983,6 +1984,14 @@ try {
     db()->prepare("INSERT INTO seller_images (seller_id,image_kind,slot,path)
       SELECT ?,'portrait',1,path FROM seller_images WHERE id=?")->execute([$hiddenArtistId,$ownPortraitId]);
     $artistEditorUrl = '/admin/kunstenaar-bewerken.php?id='.$hiddenArtistId;
+    [$noBuddyStatus,$noBuddyPage]=request_page($artistEditorUrl, [
+      'csrf'=>token($artistEditorOrder),'action'=>'artist-publication',
+      'seller_id'=>(string)$hiddenArtistId,'artist_status'=>'published'
+    ]);
+    claim($noBuddyStatus===200 && str_contains($noBuddyPage,'Kies een actieve gebruiker als buddy.')
+      && (int)db()->query('SELECT artist_published FROM lot_sellers WHERE id='.$hiddenArtistId)->fetchColumn()===2,
+      'Artist with a portrait and no buddy cannot be published');
+    db()->prepare('UPDATE lot_sellers SET buddy_admin_id=? WHERE id=?')->execute([$actor,$hiddenArtistId]);
     [$status] = request_page($artistEditorUrl,['csrf'=>token($artistEditorOrder),
       'action'=>'artist-publication','seller_id'=>(string)$hiddenArtistId,'artist_status'=>'published']);
     [, $updatedArtistOrder] = request_page($artistOrderPage);

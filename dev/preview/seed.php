@@ -401,6 +401,15 @@ function preview_seed_popularity(PDO $pdo): void {
         echo "Fictieve populaire kavels voorbereid voor de lokale preview.\n";
     }
 }
+$buddyColumns=0;
+foreach (['lot_sellers','lots'] as $table) {
+    $buddyColumns+=(int)(bool)$pdo->query("SHOW COLUMNS FROM `$table` LIKE 'buddy_admin_id'")->fetch();
+}
+if ($buddyColumns===0) {
+    $pdo->exec(file_get_contents(dirname(__DIR__,2).'/database/migrations/20261218_catalog_buddies.sql'));
+} elseif ($buddyColumns!==2) {
+    throw new RuntimeException('Partial buddy schema in preview.');
+}
 require __DIR__.'/artist-submissions.php';
 if ((int)$pdo->query('SELECT COUNT(*) FROM lots')->fetchColumn() !== 0) {
     preview_seed_public_artist($pdo);

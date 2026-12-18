@@ -11,16 +11,16 @@ const SNAP_INSERT = [
  'artist_submission_refusals'=>['submission_hash'],
  'settings'=>['id','title','subtitle','introduction','event_date','event_time','location','address','contact_email','practical_info','show_artist_recruitment','show_artwork_recruitment','is_published','is_site_online','catalog_split_active','show_report_issue_link','show_artists_overview','show_good_causes','updated_at'],
  'lot_categories'=>['id','name'],
- 'lot_sellers'=>['id','seller_type','name','email','mobile_number','internal_comment','bank_account_name','bank_account_iban','submission_hash','creator_role','artist_name','artist_url','artist_instagram_url','artist_intro','artist_slogan','artist_published','public_position','created_by_admin_id','created_by_name','created_at','updated_by_admin_id','updated_by_name','updated_at'],
- 'lots'=>['id','lot_number','title','subtitle','category','description','details','estimate_min','estimate_max','market_price','starting_bid','auction_only','created_by_admin_id','status','sale_location','auction_number','seller_id','seller_percentage','public_position','published_at','created_at','updated_at','last_edited_by_admin_id','last_edited_at'],
+ 'lot_sellers'=>['id','buddy_admin_id','seller_type','name','email','mobile_number','internal_comment','bank_account_name','bank_account_iban','submission_hash','creator_role','artist_name','artist_url','artist_instagram_url','artist_intro','artist_slogan','artist_published','public_position','created_by_admin_id','created_by_name','created_at','updated_by_admin_id','updated_by_name','updated_at'],
+ 'lots'=>['id','buddy_admin_id','lot_number','title','subtitle','category','description','details','estimate_min','estimate_max','market_price','starting_bid','auction_only','created_by_admin_id','status','sale_location','auction_number','seller_id','seller_percentage','public_position','published_at','created_at','updated_at','last_edited_by_admin_id','last_edited_at'],
  'lot_images'=>['id','lot_id','path','sort_order','source_name','created_at'],
  'seller_images'=>['id','seller_id','image_kind','slot','path','created_at'],
 ];
 // These fields are optional in v12, including snapshots from before the public order existed.
 const SNAP_OPTIONAL_COLUMNS = [
  'settings'=>['is_site_online','catalog_split_active','show_report_issue_link','show_artists_overview','show_artist_recruitment','show_artwork_recruitment','show_good_causes'],
- 'lots'=>['public_position','published_at'],
- 'lot_sellers'=>['public_position'],
+ 'lots'=>['public_position','published_at','buddy_admin_id'],
+ 'lot_sellers'=>['public_position','buddy_admin_id'],
 ];
 function snap_dir(): string {return __DIR__.'/backups';}
 function snap_uploads(): string {return dirname(__DIR__).'/catalogus-public/uploads';}
@@ -414,6 +414,7 @@ function snap_restore(PDO $pdo,string $name): void {
    $pdo->beginTransaction();
    // Preserve live authentication state. Accounts, login history, invitations
    // and password resets are deliberately excluded from snapshot and restore.
+   $buddyAccounts=$pdo->query('SELECT id,is_active FROM admins ORDER BY id FOR SHARE')->fetchAll(PDO::FETCH_KEY_PAIR);
    // The seller foreign key deletes artist status history alongside each seller.
    // Delete other catalog children before parents; restore categories before lots.
    foreach(['lot_images','seller_images','lots','lot_sellers','lot_categories','settings'] as $table)
@@ -424,7 +425,7 @@ function snap_restore(PDO $pdo,string $name): void {
      if(!$pdo->query("SHOW COLUMNS FROM `".$table."` LIKE '".$optional."'")->fetch()) {
       if (in_array($table,['lots','lot_sellers'],true)
           && array_filter($database['tables'][$table],static fn(array $row): bool => isset($row[$optional]))) {
-       $feature=$optional==='published_at' ? 'publicatiedatum' : 'publieksvolgorde';
+       $feature=match ($optional) { 'published_at'=>'publicatiedatum', 'buddy_admin_id'=>'buddytoewijzing', default=>'publieksvolgorde' };
        throw new RuntimeException('Databasemigratie voor '.$feature.' ontbreekt. Dit snapshot kan niet worden hersteld.');
       }
       $columns=array_values(array_filter($columns,fn($column)=>$column!==$optional));
@@ -433,8 +434,15 @@ function snap_restore(PDO $pdo,string $name): void {
     $cols=implode(',',$columns);$marks=implode(',',array_fill(0,count($columns),'?'));
     $insert=$table==='artist_submission_refusals'?'INSERT IGNORE INTO ':'INSERT INTO ';
     $stmt=$pdo->prepare($insert.$table.' ('.$cols.') VALUES ('.$marks.')');
-    foreach($database['tables'][$table] as $row)
+    foreach($database['tables'][$table] as $row) {
+     if (in_array('buddy_admin_id',$columns,true)) {
+      // Old snapshots may use the active maker. Stale account references stay unassigned.
+      $maker=(int)($row['created_by_admin_id']??0);
+      $buddy=array_key_exists('buddy_admin_id',$row) ? $row['buddy_admin_id'] : (($buddyAccounts[$maker]??0) ? $maker : null);
+      $row['buddy_admin_id']=empty($row['seller_id']) && isset($buddyAccounts[(int)$buddy]) ? (int)$buddy : null;
+     }
      $stmt->execute(array_map(fn($col)=>$row[$col] ?? ($table==='settings' && in_array($col,['is_site_online','show_artists_overview','show_artist_recruitment','show_artwork_recruitment'],true) ? 1 : ($table==='settings' && in_array($col,['catalog_split_active','show_report_issue_link','show_good_causes'],true) ? 0 : null)), $columns));
+   }
    }
    // Keep permanent lot-number reservations monotonic across snapshot restores.
    // A restore may reintroduce lots deleted after the snapshot was taken.

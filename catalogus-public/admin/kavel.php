@@ -15,7 +15,9 @@ require_auth();
 $pdo=db();
 $id=max(0,(int)($_GET['id']??$_POST['id']??0));
 $lot = null;
-if($id){$st=$pdo->prepare('SELECT * FROM lots WHERE id=?');$st->execute([$id]);$lot=$st->fetch();if(!$lot){http_response_code(404);exit('Kavel niet gevonden.');}}
+$buddyExpression=lot_buddy_expression();
+$lotQuery='SELECT l.*, '.$buddyExpression.' AS effective_buddy_id FROM lots l WHERE l.id=?';
+if($id){$st=$pdo->prepare($lotQuery);$st->execute([$id]);$lot=$st->fetch();if(!$lot){http_response_code(404);exit('Kavel niet gevonden.');}}
 $error='';
 if(is_post()){
   check_csrf();
@@ -24,7 +26,7 @@ if(is_post()){
   // Re-read from storage after taking the catalog mutex; POST cannot dictate
   // authorization, current publication status or ownership.
   if ($id) {
-    $authSt = $pdo->prepare('SELECT * FROM lots WHERE id=?');
+    $authSt = $pdo->prepare($lotQuery);
     $authSt->execute([$id]);
     $lot = $authSt->fetch();
     if (!$lot) { http_response_code(404); exit('Kavel niet gevonden.'); }
@@ -216,6 +218,27 @@ if(is_post()){
           // All lot changes and shifts must succeed together.
           $sellerBankMissing = $sellerPercentage>0 && $sellerId!==null && !seller_has_bank_details($pdo,$sellerId);
           $pdo->beginTransaction();
+          $actorId=(int)$_SESSION['admin_id'];
+          $previousSellerId=(int)($lot['seller_id']??0);
+          $buddyId=$lot['buddy_admin_id']??null;
+          if ($sellerId!==null) {
+            if ($previousSellerId!==$sellerId) {
+              $sellerBuddy=$pdo->prepare('SELECT buddy_admin_id FROM lot_sellers WHERE id=? FOR SHARE');
+              $sellerBuddy->execute([$sellerId]);
+              if (!$sellerBuddy->fetchColumn()) {
+                throw new InvalidArgumentException('Wijs eerst een buddy toe aan de kunstenaar of verkoper voordat je dit kavel koppelt.');
+              }
+            }
+            $buddyId=null;
+          } elseif ($previousSellerId>0) {
+            $buddyId=buddy_active_account($pdo,$lot['created_by_admin_id']??null)
+              ?? buddy_require_active($pdo,$actorId);
+          } elseif (buddy_can_assign($role) && isset($_POST['buddy_admin_id']) && $_POST['buddy_admin_id']!==''
+              && (!is_scalar($_POST['buddy_admin_id']) || (string)$_POST['buddy_admin_id']!==(string)$buddyId)) {
+            $buddyId=buddy_require_active($pdo,$_POST['buddy_admin_id']);
+          } elseif (!$id) {
+            $buddyId=buddy_require_active($pdo,$actorId);
+          }
           // A newly assigned ordinary lot number is never reusable, even after delete.
           // The permanent registry is part of this same transaction.
           if (!$id || (int)$lot['lot_number'] !== $nr) {
@@ -228,16 +251,17 @@ if(is_post()){
             $auctionNumber = next_auction_number($pdo);
           }
           $values=[$nr,$title,$subtitle,$category,$description,$details,$marketPrice===''?null:(string)(int)$marketPrice,$startingBid===''?null:(string)(int)$startingBid,(int)$auctionOnly,$status,$saleLocation,$auctionNumber,$sellerId,$sellerPercentage];
-          $lotFieldsChanged=!$id || lot_effective_fields_changed($lot,$values);
+          $lotFieldsChanged=!$id || lot_effective_fields_changed($lot,$values)
+            || (int)$buddyId !== (int)($lot['buddy_admin_id']??0);
           if($id){
             if($lotFieldsChanged) {
-              $st=$pdo->prepare('UPDATE lots SET lot_number=?,title=?,subtitle=?,category=?,description=?,details=?,market_price=?,starting_bid=?,auction_only=?,status=?,sale_location=?,auction_number=?,seller_id=?,seller_percentage=? WHERE id=?');
-              $st->execute([...$values,$id]);
+              $st=$pdo->prepare('UPDATE lots SET lot_number=?,title=?,subtitle=?,category=?,description=?,details=?,market_price=?,starting_bid=?,auction_only=?,status=?,sale_location=?,auction_number=?,seller_id=?,seller_percentage=?,buddy_admin_id=? WHERE id=?');
+              $st->execute([...$values,$buddyId,$id]);
               lot_audit_touch($pdo,$id,(int)$_SESSION['admin_id']);
             }
           } else {
-            $st=$pdo->prepare('INSERT INTO lots (lot_number,title,subtitle,category,description,details,market_price,starting_bid,auction_only,status,sale_location,auction_number,seller_id,seller_percentage,created_by_admin_id) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)');
-            $st->execute([...$values,(int)$_SESSION['admin_id']]);
+            $st=$pdo->prepare('INSERT INTO lots (lot_number,title,subtitle,category,description,details,market_price,starting_bid,auction_only,status,sale_location,auction_number,seller_id,seller_percentage,created_by_admin_id,buddy_admin_id) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)');
+            $st->execute([...$values,$actorId,$buddyId]);
             $id=(int)$pdo->lastInsertId();
           }
           if ($status === 'published' && ($lot['status'] ?? null) !== 'published') {
@@ -290,6 +314,9 @@ if(is_post()){
             if ($sellerBankMissing) redirect('admin/kavel.php',['id'=>$id]);
           }
           redirect('admin/index.php');
+        }catch(InvalidArgumentException $ex){
+          if ($pdo->inTransaction()) $pdo->rollBack();
+          $error=$ex->getMessage();
         }catch(PDOException $ex){
           if ($pdo->inTransaction()) $pdo->rollBack();
           if($ex->getCode()==='23000'){
@@ -348,7 +375,7 @@ $selectedSeller=null;
 $sellerBankMissing=false;
 if (filter_var($d['seller_id']??null,FILTER_VALIDATE_INT,['options'=>['min_range'=>1]])!==false) {
   try {
-    $sellerQuery=$pdo->prepare("SELECT s.id,s.name,s.artist_name,s.seller_type,s.artist_published,s.created_by_admin_id,si.path AS portrait_path FROM lot_sellers s LEFT JOIN seller_images si ON si.seller_id=s.id AND si.image_kind='portrait' AND si.slot=1 WHERE s.id=? AND NOT (s.seller_type='kunstenaar' AND s.artist_published=3)");
+    $sellerQuery=$pdo->prepare("SELECT s.id,s.name,s.artist_name,s.seller_type,s.artist_published,s.created_by_admin_id,s.buddy_admin_id,si.path AS portrait_path FROM lot_sellers s LEFT JOIN seller_images si ON si.seller_id=s.id AND si.image_kind='portrait' AND si.slot=1 WHERE s.id=? AND NOT (s.seller_type='kunstenaar' AND s.artist_published=3)");
     $sellerQuery->execute([(int)$d['seller_id']]);
     $selectedSeller=$sellerQuery->fetch(PDO::FETCH_ASSOC) ?: null;
     if ($selectedSeller && $error==='' && (int)($lot['seller_percentage']??0)>0) {
@@ -360,7 +387,7 @@ $selectedSellerName=$selectedSeller===null ? '' : (string)($selectedSeller['sell
 $selectedSellerType=$selectedSeller===null ? '' : ($selectedSeller['seller_type']==='kunstenaar'?'Kunstenaar':'Particulier');
 $selectedSellerPortrait=$selectedSeller!==null && $selectedSeller['seller_type']==='kunstenaar' && seller_artist_has_portrait_path((string)($selectedSeller['portrait_path']??'')) ? url((string)$selectedSeller['portrait_path']) : null;
 admin_top($lot?'Kavel '.str_pad((string)$lot['lot_number'],3,'0',STR_PAD_LEFT).' bewerken':'Nieuw kavel');
-if (!$canEditLot) echo '<div class="alert warning" role="alert">Alleen de maker van een eigen conceptkavel, de Veilingmeester of de Administrator mag dit kavel wijzigen. Dit kavel is alleen-lezen.</div>';
+if (!$canEditLot) echo '<div class="alert warning" role="alert">Alleen de maker of buddy van een conceptkavel, de Veilingmeester of de Administrator mag dit kavel wijzigen. Dit kavel is alleen-lezen.</div>';
 $cancelAuctionWarning = 'Zet dit kavel eerst afzonderlijk over naar Markt en sla op voordat je het kunt annuleren.';
 if ($error === $cancelAuctionWarning) {
   // Progressive enhancement: warning remains readable when JavaScript is disabled.
@@ -462,6 +489,19 @@ if ($error === $cancelAuctionWarning) {
                 </div>
               </dialog>
             </div>
+            <?php $displayBuddy=$selectedSeller ? $selectedSeller['buddy_admin_id'] : ($lot['buddy_admin_id']??($lot ? null : (int)$_SESSION['admin_id'])); ?>
+            <?php if (!$selectedSeller && $canEditLot && buddy_can_assign(effective_admin_role())): ?>
+              <?php $buddyOptions=buddy_choices($pdo); ?>
+              <label class="lot-full" data-lot-buddy-field>Buddy<select name="buddy_admin_id">
+                <?php if (!isset($buddyOptions[$displayBuddy??0])): ?><option value="<?=e((string)$displayBuddy)?>"><?=e(buddy_label($pdo,$displayBuddy))?></option><?php endif; ?>
+                <?php foreach ($buddyOptions as $buddyOptionId=>$buddyOptionLabel): ?>
+                  <option value="<?=(int)$buddyOptionId?>" <?=(int)$displayBuddy===(int)$buddyOptionId?'selected':''?>><?=e($buddyOptionLabel)?></option>
+                <?php endforeach; ?>
+              </select></label>
+              <p class="lot-editor-help lot-full">Bij een gekoppelde kunstenaar of verkoper krijgt het kavel automatisch diens buddy.</p>
+            <?php else: ?>
+              <p class="lot-editor-help lot-full"><strong>Buddy</strong> <?=e(buddy_label($pdo,$displayBuddy))?><?= $selectedSeller ? ' · via de gekoppelde kunstenaar of verkoper' : '' ?></p>
+            <?php endif; ?>
             <label class="lot-full"><span class="lot-editor-label">Titel <span class="lot-required">*</span></span><input type="text" name="title" value="<?=e($d['title'])?>" maxlength="50" required placeholder="Bijvoorbeeld: Champagnepakket"></label>
             <label class="lot-full">Ondertitel<input type="text" name="subtitle" value="<?=e($d['subtitle'])?>" maxlength="50" placeholder="Aanvullende informatie"></label>
           </div>

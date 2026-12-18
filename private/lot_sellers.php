@@ -1,6 +1,7 @@
 <?php
 declare(strict_types=1);
 require_once __DIR__ . '/lot_bank.php';
+require_once __DIR__ . '/catalog_buddies.php';
 require_once __DIR__ . '/lot_artist.php';
 require_once __DIR__ . '/seller_mobile.php';
 require_once __DIR__ . '/seller_audit.php';
@@ -45,7 +46,7 @@ function seller_set_artist_publication(PDO $pdo,int $sellerId,int $status,string
   }
   $pdo->beginTransaction();
   try {
-    $st=$pdo->prepare('SELECT seller_type,artist_published,submission_hash FROM lot_sellers WHERE id=? FOR UPDATE');
+    $st=$pdo->prepare('SELECT seller_type,artist_published,submission_hash,buddy_admin_id FROM lot_sellers WHERE id=? FOR UPDATE');
     $st->execute([$sellerId]);
     $seller=$st->fetch(PDO::FETCH_ASSOC);
     if (!$seller || $seller['seller_type']!=='kunstenaar') throw new InvalidArgumentException('Kunstenaar niet gevonden.');
@@ -65,6 +66,7 @@ function seller_set_artist_publication(PDO $pdo,int $sellerId,int $status,string
       if (!is_string($portrait) || !seller_artist_has_portrait_path($portrait)) {
         throw new InvalidArgumentException('Publiceren kan alleen met een opgeslagen portretfoto van de kunstenaar.');
       }
+      buddy_require_active($pdo,$seller['buddy_admin_id']);
     }
     $publicationChanged=(int)$seller['artist_published']!==$status;
     if ($publicationChanged) {
@@ -275,14 +277,24 @@ function seller_send_artist_publication_mail(int $sellerId, string $artistName, 
   return false;
 }
 
-/** Only creator ownership gives assistants seller edit/delete rights. */
 function seller_can_edit(string $role,int $actorId,array $seller): bool {
   if (!seller_can_manage($role) || $actorId<=0) return false;
-  if ($role==='administrator' || $role==='veilingmeester') return true;
-  // Even the creator loses all edit, photo and delete rights once published.
-  if (($seller['seller_type']??'')==='kunstenaar' && (int)($seller['artist_published']??0)===1) return false;
-  return isset($seller['created_by_admin_id']) && (int)$seller['created_by_admin_id']===$actorId;
+  if (buddy_can_assign($role)) return true;
+  if ((int)($seller['buddy_admin_id']??0)===$actorId) return true;
+  return seller_can_delete_as_owner($role,$actorId,$seller);
 }
+
+function seller_can_delete_as_owner(string $role,int $actorId,array $seller): bool {
+  if (!seller_can_manage($role) || $actorId<=0) return false;
+  if (buddy_can_assign($role)) return true;
+  return (int)($seller['created_by_admin_id']??0)===$actorId
+    && !(($seller['seller_type']??'')==='kunstenaar' && (int)($seller['artist_published']??0)===1);
+}
+
+function seller_can_edit_artist_fields(string $role,array $seller): bool {
+  return buddy_can_assign($role) || (int)($seller['artist_published']??0)!==1;
+}
+
 function seller_require_edit(PDO $pdo,int $sellerId,string $role,int $actorId): array {
   if ($sellerId<1) throw new InvalidArgumentException('Verkoper niet gevonden.');
   $st=$pdo->prepare('SELECT * FROM lot_sellers WHERE id=?');
@@ -395,11 +407,7 @@ function seller_has_payout_lots(PDO $pdo, int $sellerId): bool {
 /** Caller must have checked admin role, CSRF and catalog mutex. */
 function seller_save(PDO $pdo, ?int $id, array $input, int $actorId, string $role): int {
   if ($actorId<1 || !seller_can_manage($role)) throw new InvalidArgumentException('Ongeldige bewerkingsrechten.');
-  $data=seller_clean($input);
-  // A form opened before the field was added must not erase a saved comment.
-  if ($id!==null && !array_key_exists('internal_comment',$input)) unset($data['internal_comment']);
   $actorName=seller_actor_name($pdo,$actorId);
-  $keys=array_keys($data);
   $pdo->beginTransaction();
   try {
     if ($id!==null) {
@@ -408,10 +416,24 @@ function seller_save(PDO $pdo, ?int $id, array $input, int $actorId, string $rol
       $current=$check->fetch(PDO::FETCH_ASSOC);
       if (!$current) throw new InvalidArgumentException('Verkoper niet gevonden.');
       if (!seller_can_edit($role,$actorId,$current)) throw new InvalidArgumentException('Geen bewerkingsrechten voor deze verkoper.');
-      // Seller type is immutable after creation, for every role (including administrator).
-      if ($current['seller_type']!==$data['seller_type']) {
+      if ($current['seller_type']!==($input['seller_type']??null)) {
         throw new InvalidArgumentException('Het type verkoper kan na aanmaak niet worden gewijzigd.');
       }
+      $editArtistFields=seller_can_edit_artist_fields($role,$current);
+      if ($editArtistFields) {
+        $data=seller_clean($input);
+      } else {
+        $general=array_intersect_key($input,array_flip(['name','email','mobile_number','internal_comment','bank_account_name','bank_account_iban']));
+        $data=array_intersect_key(seller_clean(['seller_type'=>'particulier']+$general),$general);
+      }
+      if (!array_key_exists('internal_comment',$input)) unset($data['internal_comment']);
+      if (buddy_can_assign($role) && array_key_exists('buddy_admin_id',$input)) {
+        $newBuddy=$input['buddy_admin_id'];
+        if (!is_scalar($newBuddy) || (string)$newBuddy!==(string)$current['buddy_admin_id']) {
+          $data['buddy_admin_id']=buddy_require_active($pdo,$newBuddy);
+        }
+      }
+      $keys=array_keys($data);
       // Compare canonical validated values against the locked DB row. A plain
       // save of an unchanged form must not advance the last-editor audit fields.
       $changed=false;
@@ -425,7 +447,7 @@ function seller_save(PDO $pdo, ?int $id, array $input, int $actorId, string $rol
       $sets=implode(',',array_map(static fn($key)=>$key.'=?',$keys));
       $stmt=$pdo->prepare('UPDATE lot_sellers SET '.$sets.',updated_by_admin_id=?,updated_by_name=?,updated_at=UTC_TIMESTAMP() WHERE id=?');
       $stmt->execute([...array_values($data),$actorId,$actorName,$id]);
-      if (($input['notify_artist_update']??'')==='1' && $current['seller_type']==='kunstenaar' && (int)$current['artist_published']===1) {
+      if ($editArtistFields && ($input['notify_artist_update']??'')==='1' && $current['seller_type']==='kunstenaar' && (int)$current['artist_published']===1) {
         foreach (['artist_name','artist_slogan','artist_intro','artist_url','artist_instagram_url'] as $key) {
           if ((string)($current[$key]??'')!==$data[$key]) {
             seller_queue_artist_profile_update($pdo,$id);
@@ -434,6 +456,8 @@ function seller_save(PDO $pdo, ?int $id, array $input, int $actorId, string $rol
         }
       }
     } else {
+      $data=seller_clean($input);
+      $data['buddy_admin_id']=buddy_require_active($pdo,buddy_can_assign($role) ? ($input['buddy_admin_id']??$actorId) : $actorId);
       // Status 2 means 'Nieuw'. Existing statuses 0 and 1 remain unchanged.
       $data['creator_role']=$role;
       $data['artist_published']=$data['seller_type']==='kunstenaar' ? 2 : 0;
@@ -463,7 +487,7 @@ function seller_delete(PDO $pdo, int $id, string $role, int $actorId): void {
     $stmt->execute([$id]);
     $record=$stmt->fetch(PDO::FETCH_ASSOC);
     if (!$record) throw new InvalidArgumentException('Verkoper niet gevonden.');
-    if (!seller_can_edit($role,$actorId,$record)) throw new InvalidArgumentException('Geen bewerkingsrechten voor deze verkoper.');
+    if (!seller_can_delete_as_owner($role,$actorId,$record)) throw new InvalidArgumentException('Geen rechten om deze verkoper te verwijderen.');
     if ($record['seller_type']==='kunstenaar' && (int)$record['artist_published']===1) {
       throw new InvalidArgumentException('Trek eerst de publicatie in om deze kunstenaar te verwijderen.');
     }

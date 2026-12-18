@@ -126,6 +126,14 @@ if (is_post()) {
                         throw new InvalidArgumentException('De laatste Administrator kan niet worden verwijderd.');
                     }
                 }
+                $assignments = $pdo->prepare('SELECT EXISTS(SELECT 1 FROM lot_sellers WHERE buddy_admin_id=?)
+                    OR EXISTS(SELECT 1 FROM lots WHERE buddy_admin_id=?)');
+                $assignments->execute([$target,$target]);
+                if ($assignments->fetchColumn()) {
+                    $pdo->rollBack();
+                    flash('Dit account is nog buddy. Draag eerst de gekoppelde dossiers over.','warning');
+                    redirect('admin/gebruikers.php',$filterQuery);
+                }
                 $stmt = $pdo->prepare('DELETE FROM admins WHERE id=?');
                 $stmt->execute([$target]);
                 // Remove the deleted account's addresses and any older orphaned records.
