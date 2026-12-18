@@ -1293,9 +1293,9 @@ try {
     'With-lots fixture explicitly has an own seller linked to an existing lot');
   [$myPrivateStatus, $myPrivatePage] = request_page('/admin/verkopers.php?mine=1');
   // Kavelverkoper Demo was created earlier by the SAME administrator and has a lot.
-  // Both records belong in 'Mijn verkopers'; the with-lots tile keeps only the linked one.
+  // The creator filter includes both records; the with-lots tile keeps only the linked one.
   claim($myPrivateStatus===200
-      && str_contains($myPrivatePage,'Mijn verkopers')
+      && str_contains($myPrivatePage,'<strong>Aangemaakt door mij</strong>')
       && str_contains($myPrivatePage,'Fictieve assistentverkoper')
       && str_contains($myPrivatePage,'Kavelverkoper Demo')
       && str_contains($myPrivatePage,'Filter het volledige overzicht')
@@ -1325,7 +1325,7 @@ try {
     && (int)db()->query('SELECT artist_published FROM lot_sellers WHERE id='.$ownArtistId)->fetchColumn()===2,
     'Assistant creates artist with new status by default');
   [$myArtistStatus, $myArtistPage] = request_page('/admin/kunstenaars.php?mine=1');
-  claim($myArtistStatus===200 && str_contains($myArtistPage,'Mijn kunstenaars')
+  claim($myArtistStatus===200 && str_contains($myArtistPage,'<strong>Aangemaakt door mij</strong>')
       && str_contains($myArtistPage,'Eigen Atelier')
       && str_contains($myArtistPage,'<small>NIEUW</small>')
       && str_contains($myArtistPage,'<small>PROFIEL ONVOLLEDIG</small>')
