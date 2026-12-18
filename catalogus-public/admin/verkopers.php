@@ -368,7 +368,7 @@ if ($sellerScreen==='kunstenaar') {
               <?php endif; ?>
               <td>
                 <?php if ($r['buddy_admin_id']===null): ?>
-                  Zonder buddy
+                  <span class="seller-readiness dashboard-bank-missing">Zonder buddy</span>
                 <?php else: ?>
                   <?=e(admin_name_label($r['buddy_name']))?>
                   <?php if (!(int)$r['buddy_active']): ?><small>Gedeactiveerd</small><?php endif; ?>
