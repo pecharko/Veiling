@@ -7,6 +7,7 @@ require_once dirname(__DIR__, 2) . '/private/lot_permissions.php';
 require_once dirname(__DIR__, 2) . '/private/catalog_mutex.php';
 require_once dirname(__DIR__, 2) . '/private/lot_audit.php';
 require_once dirname(__DIR__, 2) . '/private/lot_sellers.php';
+require_once dirname(__DIR__, 2) . '/private/admin_names.php';
 $pdo = db();
 $s = settings();
 // Status updates use the same server-side permissions and publication constraints
@@ -156,7 +157,7 @@ $dashboardFacets=[
 $count=$pdo->prepare('SELECT COUNT(*) FROM lots l '.$w);$count->execute($p);
 $filtered=(int)$count->fetchColumn();
 $pages=max(1,(int)ceil($filtered/$perPage));$page=min($page,$pages);
-$st=$pdo->prepare('SELECT l.*, '.$buddyExpression.' AS effective_buddy_id, seller.buddy_admin_id AS seller_buddy_id, seller.name AS seller_name, seller.seller_type, seller.artist_published, seller.created_by_admin_id AS seller_creator_id, ('.$bankDetailsMissing.') AS seller_bank_details_missing, (SELECT COUNT(*) FROM lot_images li WHERE li.lot_id=l.id) AS photo_count, (SELECT li.path FROM lot_images li WHERE li.lot_id=l.id ORDER BY li.sort_order, li.id LIMIT 1) AS cover FROM lots l LEFT JOIN lot_sellers seller ON seller.id=l.seller_id '.$w.' ORDER BY l.lot_number LIMIT ? OFFSET ?');
+$st=$pdo->prepare('SELECT l.*, '.$buddyExpression.' AS effective_buddy_id, buddy.name AS buddy_name, buddy.is_active AS buddy_active, seller.buddy_admin_id AS seller_buddy_id, seller.name AS seller_name, seller.seller_type, seller.artist_published, seller.created_by_admin_id AS seller_creator_id, ('.$bankDetailsMissing.') AS seller_bank_details_missing, (SELECT COUNT(*) FROM lot_images li WHERE li.lot_id=l.id) AS photo_count, (SELECT li.path FROM lot_images li WHERE li.lot_id=l.id ORDER BY li.sort_order, li.id LIMIT 1) AS cover FROM lots l LEFT JOIN lot_sellers seller ON seller.id=l.seller_id LEFT JOIN admins buddy ON buddy.id=('.$buddyExpression.') '.$w.' ORDER BY l.lot_number LIMIT ? OFFSET ?');
 $i=1;foreach($p as $val)$st->bindValue($i++,$val);
 $st->bindValue($i++,$perPage,PDO::PARAM_INT);$st->bindValue($i,($page-1)*$perPage,PDO::PARAM_INT);$st->execute();$rows=$st->fetchAll();
 /** Profielgereedheid, onafhankelijk van de feitelijke publicatiestatus. */
@@ -240,11 +241,19 @@ admin_top('Kaveloverzicht');
       <noscript><button class="primary" type="submit">Zoeken</button></noscript>
     </form>
     <p class="sr-only" role="status" data-dashboard-filter-status></p>
-    <div class="dashboard-table-scroll" data-dashboard-filter-part="list"><table class="dashboard-table"><thead><tr><th scope="col">Nr.</th><th scope="col">Foto</th><th scope="col">Titel</th><th scope="col">Categorie</th><th scope="col">Verkoper</th><th scope="col">Verkoopplaats</th><th scope="col">Publicatie</th><th scope="col">Klaar om te publiceren</th><th scope="col">Bank</th><th scope="col">Acties</th></tr></thead><tbody>
+    <div class="dashboard-table-scroll" data-dashboard-filter-part="list"><table class="dashboard-table"><thead><tr><th scope="col">Nr.</th><th scope="col">Foto</th><th scope="col">Titel</th><th scope="col">Buddy</th><th scope="col">Categorie</th><th scope="col">Verkoper</th><th scope="col">Verkoopplaats</th><th scope="col">Publicatie</th><th scope="col">Klaar om te publiceren</th><th scope="col">Bank</th><th scope="col">Acties</th></tr></thead><tbody>
     <?php foreach($rows as $row): ?><tr id="dashboard-lot-<?=(int)$row['id']?>">
       <td><strong><?=e(str_pad((string)$row['lot_number'],3,'0',STR_PAD_LEFT))?></strong></td>
       <td class="dashboard-cover-cell"><?php if(!empty($row['cover'])): ?><img class="dashboard-cover" src="<?=e(url($row['cover']))?>" alt="" loading="lazy" width="52" height="52"><?php else: ?><span class="dashboard-cover-empty" aria-label="Geen foto">▧</span><?php endif; ?></td>
       <td class="dashboard-title"><a href="<?=e(url('admin/kavel.php',['id'=>(int)$row['id']]))?>"><?=e($row['title'])?></a></td>
+      <td>
+        <?php if ($row['effective_buddy_id']===null): ?>
+          <span class="seller-readiness dashboard-bank-missing">Zonder buddy</span>
+        <?php else: ?>
+          <?=e(admin_name_label($row['buddy_name']))?>
+          <?php if (!(int)$row['buddy_active']): ?><small>Gedeactiveerd</small><?php endif; ?>
+        <?php endif; ?>
+      </td>
       <td><span class="dashboard-category"><?=e($row['category'])?></span></td>
       <td class="dashboard-seller"><?=($row['seller_name'] ?? '') !== '' ? e((string)$row['seller_name']) : '—'?></td>
       <td><?=e($row['sale_location'] === 'veiling' ? 'Veiling' : 'Markt')?></td>
@@ -296,7 +305,7 @@ admin_top('Kaveloverzicht');
         <?php if (lot_can_edit(effective_admin_role(), (int)$_SESSION['admin_id'], $row)): ?><a class="dashboard-edit" href="<?=e(url('admin/kavel.php',['id'=>(int)$row['id']]))?>">✎ Bewerken</a><?php endif; ?>
       </div></td>
     </tr><?php endforeach; ?>
-    <?php if(!$rows): ?><tr><td colspan="10">Geen kavels gevonden. <a href="<?=e(url('admin/index.php'))?>">Wis filters</a>.</td></tr><?php endif; ?>
+    <?php if(!$rows): ?><tr><td colspan="11">Geen kavels gevonden. <a href="<?=e(url('admin/index.php'))?>">Wis filters</a>.</td></tr><?php endif; ?>
     </tbody></table></div>
     <nav class="dashboard-pagination" data-dashboard-filter-part="pagination" aria-label="Paginering kavels"><span><?=($filtered ? (($page-1)*$perPage+1) : 0)?>–<?=min($filtered,$page*$perPage)?> van <?=$filtered?> kavels</span><?php if($page>1): ?><a href="<?=e(dashboard_page_url($page-1))?>">← Vorige</a><?php endif; ?><span>Pagina <?=$page?> / <?=$pages?></span><?php if($page<$pages): ?><a href="<?=e(dashboard_page_url($page+1))?>">Volgende →</a><?php endif; ?></nav>
   </section>

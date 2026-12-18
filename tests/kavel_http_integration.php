@@ -1266,6 +1266,9 @@ try {
       && !str_contains($publishedRow, 'dashboard-edit')
       && !str_contains($assistantOverviewPage, '>Bekijken</a>'),
     'Assistant sees Bewerk only on editable lots; view-only action is absent');
+  claim(str_contains($assistantOverviewPage,'<th scope="col">Titel</th><th scope="col">Buddy</th>')
+      && str_contains($otherDraftRow,'<span class="seller-readiness dashboard-bank-missing">Zonder buddy</span>'),
+    'Lot overview shows the Buddy column and the warning for an unassigned lot');
   claim(str_contains($ownDraftRow, 'dashboard-lot-publication')
       && str_contains($otherDraftRow, 'dashboard-lot-publication')
       && str_contains($publishedRow, 'dashboard-lot-publication')
@@ -1356,8 +1359,9 @@ try {
   [$buddyDashboardStatus,$buddyDashboard]=request_page('/admin/index.php?buddy=mine&q=401');
   claim($assignedLinkStatus===303 && (int)by_number(401)['seller_id']===$ownArtistId
     && by_number(401)['buddy_admin_id']===null && $buddyDashboardStatus===200
-    && str_contains($buddyDashboard,'id="dashboard-lot-'.$emptyLotId.'"'),
-    'Assistant can link a draft and it appears in the inherited buddy filter');
+    && str_contains($buddyDashboard,'id="dashboard-lot-'.$emptyLotId.'"')
+    && !str_contains($rowById($buddyDashboard,$emptyLotId),'>Zonder buddy</span>'),
+    'Assistant can link a draft and the inherited buddy appears in the overview');
   [$unlinkStatus]=request_page($draftUrl,$draftPost+['seller_id'=>'','donation_confirmed'=>'1']);
   claim($unlinkStatus===303 && by_number(401)['seller_id']===null
     && (int)by_number(401)['buddy_admin_id']===$actor,'Unlink assigns the active original maker as buddy');
