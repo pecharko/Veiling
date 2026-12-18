@@ -16,6 +16,7 @@
   const createLinks=[...document.querySelectorAll('[data-create-seller]')];
   const buddyField=form.querySelector('[data-lot-buddy-field]');
   const buddySelect=buddyField?.querySelector('select');
+  const buddyFormChoice=buddyField?.querySelector('[name="buddy_form_choice"]');
   const linkedBuddy=form.querySelector('[data-lot-linked-buddy]');
 
   const warning='Er is geen verkoper geselecteerd, deze kavel wordt beschouwd als geschonken voor de veiling er zal geen uitbetaling gebeuren naar de schenker, ga jij hiermee akkoord?';
@@ -46,6 +47,10 @@
     }
     if (buddyField) buddyField.hidden=Boolean(item);
     if (buddySelect) buddySelect.disabled=Boolean(item);
+    if (buddyFormChoice && buddySelect) {
+      buddyFormChoice.value=buddySelect.value;
+      buddyFormChoice.disabled=!item;
+    }
     if (linkedBuddy) {
       linkedBuddy.textContent=item?.buddy_text ?? '';
       linkedBuddy.hidden=!item;

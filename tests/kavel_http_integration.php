@@ -1367,6 +1367,24 @@ try {
   [$unlinkStatus]=request_page($draftUrl,$draftPost+['seller_id'=>'','donation_confirmed'=>'1']);
   claim($unlinkStatus===303 && by_number(401)['seller_id']===null
     && (int)by_number(401)['buddy_admin_id']===$actor,'Unlink assigns the active original maker as buddy');
+  $unlinkBuddyEmail='ci-unlink-buddy@example.invalid';
+  $insertFilterUser->execute([$unlinkBuddyEmail,'assistant',1]);
+  $unlinkBuddyId=(int)db()->lastInsertId();
+  try {
+    db()->prepare("UPDATE admins SET role='administrator' WHERE id=?")->execute([$actor]);
+    [$status]=request_page($draftUrl,$draftPost+['seller_id'=>(string)$ownArtistId]);
+    claim($status===303 && by_number(401)['buddy_admin_id']===null,'Linked lot keeps the inherited assignment');
+    [$status,$body]=request_page($draftUrl);
+    claim($status===200 && str_contains($body,'<select name="buddy_admin_id" disabled>'),
+      'Linked editor keeps the standalone buddy list disabled while linked');
+    [$status]=request_page($draftUrl,$draftPost+['seller_id'=>'','donation_confirmed'=>'1','buddy_admin_id'=>(string)$unlinkBuddyId]);
+    claim($status===303 && by_number(401)['seller_id']===null
+      && (int)by_number(401)['buddy_admin_id']===$unlinkBuddyId,'Administrator can choose an active buddy when unlinking a lot');
+  } finally {
+    db()->prepare('UPDATE lots SET seller_id=NULL,buddy_admin_id=? WHERE id=?')->execute([$actor,$emptyLotId]);
+    db()->prepare("UPDATE admins SET role='assistant' WHERE id=?")->execute([$actor]);
+    $deleteFilterUser->execute([$unlinkBuddyEmail]);
+  }
   $linkArtistLot=db()->prepare('UPDATE lots SET seller_id=? WHERE id=?');
   try {
     $linkArtistLot->execute([$linkedArtistId,$existingLotId]);

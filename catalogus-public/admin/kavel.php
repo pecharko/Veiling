@@ -233,12 +233,12 @@ if(is_post()){
               }
             }
             $buddyId=null;
+          } elseif (buddy_can_assign($role) && isset($_POST['buddy_admin_id']) && $_POST['buddy_admin_id']!==''
+              && ($previousSellerId>0 || !is_scalar($_POST['buddy_admin_id']) || (string)$_POST['buddy_admin_id']!==(string)$buddyId)) {
+            $buddyId=buddy_require_active($pdo,$_POST['buddy_admin_id']);
           } elseif ($previousSellerId>0) {
             $buddyId=buddy_active_account($pdo,$lot['created_by_admin_id']??null)
               ?? buddy_require_active($pdo,$actorId);
-          } elseif (buddy_can_assign($role) && isset($_POST['buddy_admin_id']) && $_POST['buddy_admin_id']!==''
-              && (!is_scalar($_POST['buddy_admin_id']) || (string)$_POST['buddy_admin_id']!==(string)$buddyId)) {
-            $buddyId=buddy_require_active($pdo,$_POST['buddy_admin_id']);
           } elseif (!$id) {
             $buddyId=buddy_require_active($pdo,$actorId);
           }
@@ -495,16 +495,26 @@ if ($error === $cancelAuctionWarning) {
             <p class="lot-editor-help lot-full" data-lot-linked-buddy <?=$selectedSeller?'':'hidden'?>><?=$selectedSeller?e(lot_seller_buddy_text($selectedSeller)):''?></p>
             <div class="lot-full" data-lot-buddy-field <?=$selectedSeller?'hidden':''?>>
               <?php $displayBuddy=$lot['buddy_admin_id']??($lot ? null : (int)$_SESSION['admin_id']); ?>
-              <?php if (!empty($lot['seller_id'])): ?>
-                <p class="lot-editor-help">Bij loskoppelen wordt de actieve maker de buddy. Als de maker niet actief is, word jij de buddy.</p>
-              <?php elseif ($canEditLot && buddy_can_assign(effective_admin_role())): ?>
-                <?php $buddyOptions=buddy_choices($pdo); ?>
+              <?php if ($canEditLot && buddy_can_assign(effective_admin_role())): ?>
+                <?php
+                  $buddyOptions=buddy_choices($pdo);
+                  if (!empty($lot['seller_id'])) {
+                    $creator=$lot['created_by_admin_id']??null;
+                    $displayBuddy=isset($buddyOptions[$creator]) ? $creator : (int)$_SESSION['admin_id'];
+                  }
+                  $submittedBuddy=filter_var($submitted['buddy_admin_id']??$submitted['buddy_form_choice']??null,
+                    FILTER_VALIDATE_INT,['options'=>['min_range'=>1]]);
+                  if (isset($buddyOptions[$submittedBuddy])) $displayBuddy=$submittedBuddy;
+                ?>
+                <input type="hidden" name="buddy_form_choice" value="<?=e((string)$displayBuddy)?>" <?=$selectedSeller?'':'disabled'?>>
                 <label>Buddy<select name="buddy_admin_id" <?=$selectedSeller?'disabled':''?>>
                   <?php if (!isset($buddyOptions[$displayBuddy??0])): ?><option value="<?=e((string)$displayBuddy)?>"><?=e(buddy_label($pdo,$displayBuddy))?></option><?php endif; ?>
                   <?php foreach ($buddyOptions as $buddyOptionId=>$buddyOptionLabel): ?>
                     <option value="<?=(int)$buddyOptionId?>" <?=(int)$displayBuddy===(int)$buddyOptionId?'selected':''?>><?=e($buddyOptionLabel)?></option>
                   <?php endforeach; ?>
                 </select></label>
+              <?php elseif (!empty($lot['seller_id'])): ?>
+                <p class="lot-editor-help">Bij loskoppelen wordt de actieve maker de buddy. Als de maker niet actief is, word jij de buddy.</p>
               <?php else: ?>
                 <p class="lot-editor-help"><strong>Buddy</strong> <?=e(buddy_label($pdo,$displayBuddy))?></p>
               <?php endif; ?>
