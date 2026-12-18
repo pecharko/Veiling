@@ -119,6 +119,12 @@ try {
   ]);
   claim($status === 303, 'Valid login redirects');
 
+  foreach (['index.php','kunstenaars.php','verkopers.php'] as $overview) {
+    [$status,$emptyOverview]=request_page('/admin/'.$overview);
+    claim($status===200 && !str_contains($emptyOverview,'is-buddy-warning'),
+      'Zero-count Zonder buddy tile is omitted in '.$overview);
+  }
+
   $filterUsers = [
     ['ci-filter-active@example.invalid', 'assistant', 1],
     ['ci-filter-inactive@example.invalid', 'assistant', 0],

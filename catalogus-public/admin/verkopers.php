@@ -283,7 +283,7 @@ if ($sellerScreen==='kunstenaar') {
     foreach ($tiles as $tileKey=>[$label,$icon,$params]):
       $count=$stats[$tileKey];
       if ($tileKey==='buddy_missing' && (!$canFilterMissingBuddy || $buddyScope==='mine')) continue;
-      if ($count===0 && ($tileKey!=='buddy_missing' || $mine)) continue;
+      if ($count===0) continue;
       $href=match ($tileKey) {
         'total'=>url($screenUrl,$buddyScope!==''?['buddy'=>$buddyScope]:($mine?['mine'=>'1']:[])),
         'refused'=>url($screenUrl,$params),
