@@ -1,0 +1,65 @@
+{
+  "schema": 1,
+  "files": [
+    {
+      "path": "private/catalog_buddies.php",
+      "source_sha256": "4a7d35e1af6ac4e8a23b3d0064b159e7a6176465810fb81766f82c081e2a05b0",
+      "remote_sha256": "ABSENT"
+    },
+    {
+      "path": "private/lot_permissions.php",
+      "source_sha256": "fbae8d141791e749254b16be0468395ca6de892416fb89a8e90e3109744fa9a6",
+      "remote_sha256": "488198dae3eb90ce81d9d13240a4c6ea820250fe4c0d0afdd9badc3040b5d334"
+    },
+    {
+      "path": "private/lot_sellers.php",
+      "source_sha256": "c87a85c025f134662755a198611e9eb597861afeaa41dea858d83f1c1eef1b02",
+      "remote_sha256": "22af71fca1aa6511fbb91cb60cc5528f913147d7d0b6b523a191fcbe8924eb52"
+    },
+    {
+      "path": "catalogus-public/admin/seller-search.php",
+      "source_sha256": "64ecf53992cb9caffa4e7af4603d877628d01259a4622520d1f6cb0a1243d8b5",
+      "remote_sha256": "fc5214eef0d628d698ab86cb4318fb137f56270346d928f5444abe11c4a5086f"
+    },
+    {
+      "path": "catalogus-public/admin/lot-seller-picker.js",
+      "source_sha256": "e6307d9063f6f0de8a368be3d7b1f6b37e5b7c76add77c8412eec2f8a0e87b9d",
+      "remote_sha256": "b8f82144e64874df26ddf3ddd6fd509e9bf05b3eba1f79c3ea087c29af12184b"
+    },
+    {
+      "path": "catalogus-public/admin/verkoper.php",
+      "source_sha256": "696cfe31771394f638f924f4cf6c5eda05c1bf001f9407d0660cff8ce93f09a6",
+      "remote_sha256": "cc4987434ac575e24147098280a3d269945114531a954de6d00cb79df3a8a974"
+    },
+    {
+      "path": "catalogus-public/admin/verkopers.php",
+      "source_sha256": "c8ba2643aa3342871588c4461021f8d2f835665bd2c9845d7f2693de78b8ef1d",
+      "remote_sha256": "cbab1c0cece32ae9593653c9fc470829d6a182da96b3df8b8a29c40cc8764db3"
+    },
+    {
+      "path": "catalogus-public/admin/kavel.php",
+      "source_sha256": "a3052a5d08da147a3c55517ab0bec7398f07c463aa27ad830d8e7ae2ccf0712e",
+      "remote_sha256": "42121f8151e3ce575255b22782044c6a52ecae271a89b3d72d79e4276eca87ac"
+    },
+    {
+      "path": "catalogus-public/admin/index.php",
+      "source_sha256": "79711241abb5e9c10f2c66da41aad00c28dadd0554576ac77f6841c0f48c2688",
+      "remote_sha256": "aedad30946e3b54c6605bdc883402a834d3840eec0abea0732d836cf38f77d6a"
+    },
+    {
+      "path": "catalogus-public/admin/gebruikers.php",
+      "source_sha256": "07e8260eb54b4f6c02cc992df4ab5f353090485985db3fe1c87551b45b6f2238",
+      "remote_sha256": "6d0be9890a4bbeb736dc0a4fe0f365b05b93407338f17135298a8acd0bdd5d8e"
+    },
+    {
+      "path": "catalogus-public/admin/rollen.php",
+      "source_sha256": "50856b8984a11ac63d452d6930834aa433ee05e9521e718df8b3e52348765ba7",
+      "remote_sha256": "884dbbdd1d3def779ef55d7ed22eccbc06f2d05fc09fa8ee29d6a9fbf6770e7b"
+    },
+    {
+      "path": "catalogus-public/admin/admin.css",
+      "source_sha256": "1a60e930d5d2f6d00237d4ed110ffde12d5bed660edca096c9dfc8baef2b0b24",
+      "remote_sha256": "55b74fa05686083237f5f27bd1f58f3cce5ea4449d553d4c3d9fea8867a26613"
+    }
+  ]
+}
