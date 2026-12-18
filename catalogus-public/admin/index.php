@@ -213,7 +213,8 @@ admin_top('Kaveloverzicht');
       'canceled'=>[$statusLabels['canceled'],'×',$statusCounts['canceled']??0,['status'=>'canceled'],'Geannuleerde kavels tonen'],
     ];
     foreach ($tiles as $tileKey=>[$label,$icon,$tileCount,$params,$accessibleLabel]):
-      if ($tileKey==='buddy_missing' ? (!$canFilterMissingBuddy || $buddyScope==='mine') : (int)$tileCount===0) continue;
+      if ($tileKey==='buddy_missing' && (!$canFilterMissingBuddy || $buddyScope==='mine')) continue;
+      if ((int)$tileCount===0 && ($tileKey!=='buddy_missing' || $mine)) continue;
     ?>
       <a class="dashboard-stat<?=in_array($tileKey,['no_photo','bank_missing','buddy_missing','canceled'],true)?' is-warning':''?><?=$tileKey==='buddy_missing'?' is-buddy-warning':''?>" href="<?=e(dashboard_stat_url($params, $mine, $buddyScope))?>" aria-label="<?=e($accessibleLabel)?>" <?=$activeTile===$tileKey?'aria-current="page"':''?>>
         <span class="dashboard-icon" aria-hidden="true"><?=e($icon)?></span>
