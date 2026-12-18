@@ -1334,6 +1334,21 @@ try {
   db()->exec("INSERT INTO lot_sellers(seller_type,name,artist_name,artist_published)
     VALUES ('kunstenaar','CI kunstenaar met kavel','CI kunstenaar met kavel',2)");
   $linkedArtistId=(int)db()->lastInsertId();
+  $draftUrl='/admin/kavel.php?id='.$emptyLotId;
+  $draftPost=['csrf'=>token($assistantOverviewPage),'action'=>'save','id'=>(string)$emptyLotId,
+    'lot_number'=>'401','title'=>'Own draft','status'=>'draft','sale_location'=>'markt'];
+  [$unassignedLinkStatus,$unassignedLinkPage]=request_page($draftUrl,$draftPost+['seller_id'=>(string)$linkedArtistId]);
+  claim($unassignedLinkStatus===200 && str_contains($unassignedLinkPage,'Wijs eerst een buddy toe')
+    && by_number(401)['seller_id']===null,'Assistant cannot link a draft to an artist without a buddy');
+  [$assignedLinkStatus]=request_page($draftUrl,$draftPost+['seller_id'=>(string)$ownArtistId]);
+  [$buddyDashboardStatus,$buddyDashboard]=request_page('/admin/index.php?buddy=mine&q=401');
+  claim($assignedLinkStatus===303 && (int)by_number(401)['seller_id']===$ownArtistId
+    && by_number(401)['buddy_admin_id']===null && $buddyDashboardStatus===200
+    && str_contains($buddyDashboard,'id="dashboard-lot-'.$emptyLotId.'"'),
+    'Assistant can link a draft and it appears in the inherited buddy filter');
+  [$unlinkStatus]=request_page($draftUrl,$draftPost+['seller_id'=>'','donation_confirmed'=>'1']);
+  claim($unlinkStatus===303 && by_number(401)['seller_id']===null
+    && (int)by_number(401)['buddy_admin_id']===$actor,'Unlink assigns the active original maker as buddy');
   $linkArtistLot=db()->prepare('UPDATE lots SET seller_id=? WHERE id=?');
   try {
     $linkArtistLot->execute([$linkedArtistId,$existingLotId]);

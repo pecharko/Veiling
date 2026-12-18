@@ -115,6 +115,9 @@ if(is_post()){
     redirect('admin/kavel.php',['id'=>$id]);
   }
   if($action==='delete-lot' && $lot){
+    if (!lot_can_delete(effective_admin_role(), (int)$_SESSION['admin_id'], $lot)) {
+      http_response_code(403); exit('Geen rechten om dit kavel te verwijderen.');
+    }
     // Deletion and gap-free auction numbering are one atomic DB operation.
     // The request-wide catalog mutex also serializes number allocation.
     try {
@@ -597,7 +600,7 @@ if ($error === $cancelAuctionWarning) {
     <?php endif; ?>
   </section>
   <div class="lot-editor-bottom"><a class="secondary" href="<?=e(url('admin/index.php'))?>">Annuleren</a><?php if($canEditLot): ?><button form="lot-editor-form" class="primary" type="submit">Wijzigingen opslaan</button><?php endif; ?></div>
-  <?php if($canEditLot): ?><details class="lot-editor-danger"><summary>Gevarenzone — kavel definitief verwijderen</summary><p>Dit verwijdert het kavel en alle gekoppelde foto's. Deze actie kan niet ongedaan gemaakt worden.</p><form method="post" onsubmit="return confirm('Dit kavel en alle foto\'s definitief verwijderen?')"><?=csrf_field()?><input type="hidden" name="id" value="<?=$id?>"><input type="hidden" name="action" value="delete-lot"><button class="danger" type="submit">Kavel definitief verwijderen</button></form></details><?php endif; ?>
+  <?php if(lot_can_delete(effective_admin_role(), (int)$_SESSION['admin_id'], $lot)): ?><details class="lot-editor-danger"><summary>Gevarenzone — kavel definitief verwijderen</summary><p>Dit verwijdert het kavel en alle gekoppelde foto's. Deze actie kan niet ongedaan gemaakt worden.</p><form method="post" onsubmit="return confirm('Dit kavel en alle foto\'s definitief verwijderen?')"><?=csrf_field()?><input type="hidden" name="id" value="<?=$id?>"><input type="hidden" name="action" value="delete-lot"><button class="danger" type="submit">Kavel definitief verwijderen</button></form></details><?php endif; ?>
   <?php endif; ?>
   <?php if($lot): ?>
     <div class="lot-audit-summary" aria-label="Bewerkingsgeschiedenis">

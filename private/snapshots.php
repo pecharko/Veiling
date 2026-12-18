@@ -442,7 +442,7 @@ function snap_restore(PDO $pdo,string $name): void {
       $row['buddy_admin_id']=empty($row['seller_id']) && isset($buddyAccounts[(int)$buddy]) ? (int)$buddy : null;
      }
      $stmt->execute(array_map(fn($col)=>$row[$col] ?? ($table==='settings' && in_array($col,['is_site_online','show_artists_overview','show_artist_recruitment','show_artwork_recruitment'],true) ? 1 : ($table==='settings' && in_array($col,['catalog_split_active','show_report_issue_link','show_good_causes'],true) ? 0 : null)), $columns));
-   }
+    }
    }
    // Keep permanent lot-number reservations monotonic across snapshot restores.
    // A restore may reintroduce lots deleted after the snapshot was taken.

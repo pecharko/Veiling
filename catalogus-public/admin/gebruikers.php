@@ -126,12 +126,20 @@ if (is_post()) {
                         throw new InvalidArgumentException('De laatste Administrator kan niet worden verwijderd.');
                     }
                 }
-                $assignments = $pdo->prepare('SELECT EXISTS(SELECT 1 FROM lot_sellers WHERE buddy_admin_id=?)
-                    OR EXISTS(SELECT 1 FROM lots WHERE buddy_admin_id=?)');
+                $assignments = $pdo->prepare(
+                    "SELECT CONCAT(IF(seller_type='kunstenaar','Kunstenaar ','Verkoper '), '#', id, ' ', name) AS dossier
+                     FROM lot_sellers WHERE buddy_admin_id=?
+                     UNION ALL
+                     SELECT CONCAT('Kavel ',lot_number,' ',title) FROM lots WHERE buddy_admin_id=?
+                     ORDER BY dossier LIMIT 6"
+                );
                 $assignments->execute([$target,$target]);
-                if ($assignments->fetchColumn()) {
+                $dossiers = $assignments->fetchAll(PDO::FETCH_COLUMN);
+                if ($dossiers) {
                     $pdo->rollBack();
-                    flash('Dit account is nog buddy. Draag eerst de gekoppelde dossiers over.','warning');
+                    $notice = 'Draag eerst de buddydossiers over: '.implode(', ',array_slice($dossiers,0,5));
+                    if (count($dossiers)>5) $notice .= ' en andere dossiers';
+                    flash($notice.'.','warning');
                     redirect('admin/gebruikers.php',$filterQuery);
                 }
                 $stmt = $pdo->prepare('DELETE FROM admins WHERE id=?');

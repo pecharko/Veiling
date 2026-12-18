@@ -58,6 +58,7 @@ if (!seller_can_edit('assistant',30,$assignedArtist) || seller_can_edit_artist_f
 require_once $root.'/private/lot_permissions.php';
 $linkedLot=['status'=>'draft','seller_id'=>1,'created_by_admin_id'=>20,'buddy_admin_id'=>40,'effective_buddy_id'=>30];
 if (!lot_can_edit('assistant',20,$linkedLot) || !lot_can_edit('assistant',30,$linkedLot)
+  || !lot_can_delete('assistant',20,$linkedLot) || lot_can_delete('assistant',30,$linkedLot)
   || lot_can_edit('assistant',40,$linkedLot) || lot_can_edit('assistant',30,['status'=>'published']+$linkedLot))
   throw new RuntimeException('Linked lot access did not respect the maker, inherited buddy and publication status');
 $linkedLot['effective_buddy_id']=null;

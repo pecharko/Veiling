@@ -21,6 +21,10 @@ function lot_can_edit(string $role, int $actorId, array $lot): bool {
       || (int)$buddyId === $actorId);
 }
 
+function lot_can_delete(string $role, int $actorId, array $lot): bool {
+  return lot_can_edit($role, $actorId, ['effective_buddy_id' => null] + $lot);
+}
+
 function lot_can_change_publication(string $role): bool {
   return in_array($role, ['administrator', 'veilingmeester'], true);
 }
