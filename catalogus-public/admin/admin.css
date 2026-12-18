@@ -329,7 +329,8 @@ hr {border:0;border-top:1px solid var(--line);margin:24px 0}
 .seller-delete:disabled{opacity:.45;cursor:not-allowed}
 .seller-editor-card{margin-top:0;padding:28px}
 .seller-editor-card .lot-editor-card-header{margin-bottom:20px}
-.seller-manager-form{display:flex;flex-direction:column;gap:22px}
+.seller-manager-form{--seller-section-gap:22px;display:flex;flex-direction:column;gap:var(--seller-section-gap)}
+.seller-fields-section + .seller-manager-form{margin-block-start:var(--seller-section-gap)}
 .seller-fields-section{padding:20px;border:1px solid #ecdfd6;border-radius:11px;background:#fff}
 .seller-fields-section h3{font-size:17px;margin:0 0 16px;color:#28443a}
 .seller-fields-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}

@@ -2,6 +2,7 @@
 declare(strict_types=1);
 require dirname(__DIR__,2).'/private/bootstrap.php';
 require_once dirname(__DIR__,2).'/private/lot_sellers.php';
+require_once dirname(__DIR__,2).'/private/admin_names.php';
 require_once dirname(__DIR__,2).'/private/catalog_mutex.php';
 require_auth();
 require_once dirname(__DIR__,2).'/private/artist_submissions.php';
@@ -340,9 +341,9 @@ if ($sellerScreen==='kunstenaar') {
       <table class="dashboard-table seller-table">
         <thead><tr>
           <?php if ($groupType==='kunstenaar'): ?>
-            <th scope="col">Portret</th><th scope="col">Kunstenaar</th><th scope="col">Source</th><th scope="col">Duplicate</th><th scope="col">Publicatie</th><th scope="col">Klaar om te publiceren</th><th scope="col">Kavels</th><th scope="col">Bank</th><th scope="col">Acties</th>
+            <th scope="col">Portret</th><th scope="col">Kunstenaar</th><th scope="col">Buddy</th><th scope="col">Source</th><th scope="col">Duplicate</th><th scope="col">Publicatie</th><th scope="col">Klaar om te publiceren</th><th scope="col">Kavels</th><th scope="col">Bank</th><th scope="col">Acties</th>
           <?php else: ?>
-            <th scope="col">Naam</th><th scope="col">Kavels</th><th scope="col">Bank</th><th scope="col">Acties</th>
+            <th scope="col">Naam</th><th scope="col">Buddy</th><th scope="col">Kavels</th><th scope="col">Bank</th><th scope="col">Acties</th>
           <?php endif; ?>
         </tr></thead>
         <tbody>
@@ -362,6 +363,18 @@ if ($sellerScreen==='kunstenaar') {
                   <?php endif; ?>
                 </td>
                 <td class="dashboard-title"><a href="<?=e(url($canEditSeller?$editorUrl:$screenUrl,$canEditSeller?['id'=>(int)$r['id']]:['view'=>1,'id'=>(int)$r['id'],'type'=>'kunstenaar']))?>"><?=e((string)$r['artist_name'])?></a></td>
+              <?php else: ?>
+                <td class="dashboard-title"><a href="<?=e(url($canEditSeller?$editorUrl:$screenUrl,$canEditSeller?['id'=>(int)$r['id']]:['view'=>1,'id'=>(int)$r['id'],'type'=>'particulier']))?>"><?=e((string)$r['name'])?></a></td>
+              <?php endif; ?>
+              <td>
+                <?php if ($r['buddy_admin_id']===null): ?>
+                  Zonder buddy
+                <?php else: ?>
+                  <?=e(admin_name_label($r['buddy_name']))?>
+                  <?php if (!(int)$r['buddy_active']): ?><small>Gedeactiveerd</small><?php endif; ?>
+                <?php endif; ?>
+              </td>
+              <?php if ($groupType==='kunstenaar'): ?>
                 <td><span class="seller-readiness <?=empty($r['submission_hash'])?'artist-origin-internal':'artist-origin-external'?>"><?=empty($r['submission_hash'])?'intern':'extern'?></span>
                   <?php if (empty($r['submission_hash'])): ?><small>Aangemaakt door <?=e($r['creator_name'] ?: 'Onbekend')?></small><?php endif; ?></td>
                 <td><?php if ($r['duplicate_profile']): ?><span class="seller-readiness dashboard-bank-missing">Duplicate</span><?php endif; ?></td>
@@ -371,8 +384,6 @@ if ($sellerScreen==='kunstenaar') {
                   $readinessHelp=['no_portrait'=>'Een opgeslagen portretfoto ontbreekt','missing_text'=>'Slogan of korte voorstelling ontbreekt','texts_ready'=>'Portret, slogan en voorstelling aanwezig; nog geen werkfoto','complete'=>'Portret, slogan, voorstelling en minstens één werkfoto aanwezig'];
                 ?>
                 <td><span class="seller-readiness is-<?=e($readiness)?>" title="<?=e($readinessHelp[$readiness])?>"><?=e($readinessLabels[$readiness])?></span></td>
-              <?php else: ?>
-                <td class="dashboard-title"><a href="<?=e(url($canEditSeller?$editorUrl:$screenUrl,$canEditSeller?['id'=>(int)$r['id']]:['view'=>1,'id'=>(int)$r['id'],'type'=>'particulier']))?>"><?=e((string)$r['name'])?></a></td>
               <?php endif; ?>
               <td><span class="seller-lot-count"><?=(int)$r['lot_count']?></span></td>
               <td>
@@ -438,7 +449,7 @@ if ($sellerScreen==='kunstenaar') {
               </div></td>
             </tr>
           <?php endforeach; ?>
-          <?php if (!$groupRows): ?><tr><td colspan="<?=$groupType==='kunstenaar'?9:4?>">Geen <?=e(mb_strtolower($groupLabel))?> gevonden. <a href="<?=e(url($screenUrl))?>">Wis filters</a>.</td></tr><?php endif; ?>
+          <?php if (!$groupRows): ?><tr><td colspan="<?=$groupType==='kunstenaar'?10:5?>">Geen <?=e(mb_strtolower($groupLabel))?> gevonden. <a href="<?=e(url($screenUrl))?>">Wis filters</a>.</td></tr><?php endif; ?>
         </tbody>
       </table>
     </div>
