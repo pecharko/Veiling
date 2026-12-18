@@ -6,12 +6,18 @@ $read=static function(string $p) use($root):string {
   if ($s===false) throw new RuntimeException('Missing '.$p);
   return $s;
 };
+require_once $root.'/private/lot_sellers.php';
+$publishedArtist=['seller_type'=>'kunstenaar','artist_published'=>1,'created_by_admin_id'=>20,'buddy_admin_id'=>30];
 $checks=[
   'additive migration defaults to unpublished'=>str_contains($read('database/migrations/20261114_artist_publication.sql'), 'artist_published TINYINT(1) NOT NULL DEFAULT 0'),
   'publisher role whitelist'=>str_contains($read('private/lot_sellers.php'), "in_array(\$role,['administrator','veilingmeester'],true)"),
-  'published artist edit disabled for assistants'=>str_contains($read('private/lot_sellers.php'), "if ((\$seller['seller_type']??'')==='kunstenaar' && (int)(\$seller['artist_published']??0)===1) return false;"),
+  'published artist editing is restricted to the assigned buddy or manager' =>
+    !seller_can_edit('assistant',20,$publishedArtist)
+    && seller_can_edit('assistant',30,$publishedArtist)
+    && !seller_can_edit_artist_fields('assistant',$publishedArtist)
+    && seller_can_edit_artist_fields('veilingmeester',$publishedArtist),
   'published artist deletion requires withdrawing publication'=>str_contains($read('private/lot_sellers.php'), 'Trek eerst de publicatie in om deze kunstenaar te verwijderen.'),
-  'seller type permanently immutable for all roles'=>str_contains($read('private/lot_sellers.php'), "if (\$current['seller_type']!==\$data['seller_type'])")
+  'seller type permanently immutable for all roles'=>str_contains($read('private/lot_sellers.php'), "if (\$current['seller_type']!==(\$input['seller_type']??null))")
     && str_contains($read('private/lot_sellers.php'), 'Het type verkoper kan na aanmaak niet worden gewijzigd.'),
   'artist publication requires saved portrait'=>str_contains($read('private/lot_sellers.php'), 'Publiceren kan alleen met een opgeslagen portretfoto')
     && str_contains($read('private/lot_sellers.php'), "image_kind='portrait'")
