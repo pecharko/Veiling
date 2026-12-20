@@ -12,13 +12,17 @@ TARGET = "private/snapshots.php"
 FORMAT = "41lokeren-v9-catalog-only"
 STATUS_AUDIT_FORMAT = "41lokeren-v11-catalog-only"
 PRIVATE_PHOTOS_FORMAT = "41lokeren-v12-catalog-only"
+MARKETPLACE_FORMAT = "41lokeren-v13-catalog-only"
 TABLES = ("settings", "lot_categories", "lot_sellers", "lots", "lot_images", "seller_images", "artist_submission_refusals")
 FORBIDDEN = ("admins", "login_attempts", "admin_invitations", "admin_password_resets")
 
 
-def review_source(source: str, *, status_audit: bool = False, private_photos: bool = False) -> None:
-    format_name = PRIVATE_PHOTOS_FORMAT if private_photos else (STATUS_AUDIT_FORMAT if status_audit else FORMAT)
+def review_source(source: str, *, status_audit: bool = False, private_photos: bool = False, marketplace: bool = False) -> None:
+    private_photos = private_photos or marketplace
+    format_name = MARKETPLACE_FORMAT if marketplace else (PRIVATE_PHOTOS_FORMAT if private_photos else (STATUS_AUDIT_FORMAT if status_audit else FORMAT))
     tables = TABLES[:3] + ("artist_status_audit",) + TABLES[3:] if status_audit or private_photos else TABLES
+    if marketplace:
+        tables += ("marketplace_sale_events",)
     if not source or len(source) > 500_000:
         raise ValueError("Missing or oversized snapshot source")
     expected = "const SNAP_TABLES = [" + ",".join(repr(table) for table in tables) + "];"
@@ -32,7 +36,7 @@ def review_source(source: str, *, status_audit: bool = False, private_photos: bo
     for table in tables:
         if not re.search(r"(?m)^\s*'" + re.escape(table) + r"'\s*=>\s*\[", source):
             raise ValueError("Missing insert column contract: " + table)
-    for table in FORBIDDEN:
+    for table in (*FORBIDDEN, "marketplace_access"):
         if re.search(r"(?m)^\s*'" + re.escape(table) + r"'\s*=>\s*\[", source):
             raise ValueError("Authentication table included in catalog snapshot: " + table)
         if re.search(r"(?i)DELETE\s+FROM\s+`?" + re.escape(table) + r"`?", source):
@@ -43,8 +47,13 @@ def review_source(source: str, *, status_audit: bool = False, private_photos: bo
         for marker in ("snap_artist_photo_entry(", "artist_private_photo_write(", "$format=SNAP_FORMAT;"):
             if marker not in source:
                 raise ValueError("Missing private-photo contract: " + marker)
+    restore_tables = "'lot_images','seller_images','lots','lot_sellers','lot_categories','settings'"
+    if marketplace:
+        restore_tables = "'marketplace_sale_events'," + restore_tables
+        if "'marketplace_sale_events'=>['id','lot_id','lot_number','event_type','previous_price','sale_price','actor_id','actor_name','occurred_at']" not in source:
+            raise ValueError("Missing sale event restore column contract")
     for marker in (
-        "foreach(['lot_images','seller_images','lots','lot_sellers','lot_categories','settings'] as $table)",
+        "foreach([" + restore_tables + "] as $table)",
         "if(($database['format']??null)!==" + format_expr + ")",
         "snap_check_artist_refusals($pdo,$database['tables']);",
         "if ($refused->fetchColumn() || isset($archivedRefusals[$seller['submission_hash']]))",
@@ -61,10 +70,11 @@ def main() -> None:
     path = Path(TARGET)
     if not path.is_file() or path.is_symlink():
         raise SystemExit("Missing or unsafe protected snapshot source")
-    if sys.argv[1:] not in ([], ["--status-audit"], ["--private-photos"]):
+    if sys.argv[1:] not in ([], ["--status-audit"], ["--private-photos"], ["--marketplace"]):
         raise SystemExit("Unknown snapshot review option")
     status_audit = sys.argv[1:] == ["--status-audit"]
-    review_source(path.read_text(encoding="utf-8"), status_audit=status_audit, private_photos=sys.argv[1:] == ["--private-photos"])
+    review_source(path.read_text(encoding="utf-8"), status_audit=status_audit,
+                  private_photos=sys.argv[1:] == ["--private-photos"], marketplace=sys.argv[1:] == ["--marketplace"])
     print("PASS: offline catalog snapshot contract; no release authority")
 
 

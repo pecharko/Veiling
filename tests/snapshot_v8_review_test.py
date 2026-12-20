@@ -5,7 +5,7 @@ import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
-from scripts.snapshot_v8_review import PRIVATE_PHOTOS_FORMAT as FORMAT, review_source
+from scripts.snapshot_v8_review import MARKETPLACE_FORMAT as FORMAT, review_source
 
 SOURCE = ROOT / "private/snapshots.php"
 
@@ -16,41 +16,45 @@ class V8ReviewTests(unittest.TestCase):
         cls.source = SOURCE.read_text(encoding="utf-8")
 
     def test_current_catalog_snapshot(self):
-        review_source(self.source, private_photos=True)
+        review_source(self.source, marketplace=True)
 
     def test_historical_validator_rejects_status_audit_format(self):
         with self.assertRaises(ValueError):
             review_source(self.source)
         with self.assertRaises(ValueError):
             review_source(self.source, status_audit=True)
+        with self.assertRaises(ValueError):
+            review_source(self.source, private_photos=True)
 
     def test_unknown_version_and_missing_table_fail_closed(self):
         for changed in (
             self.source.replace(FORMAT, "41lokeren-v9-unknown"),
             self.source.replace("'lot_categories'=>['id','name'],", ""),
             self.source.replace("'lot_categories','lot_sellers'", "'lot_sellers'"),
+            self.source.replace(",'marketplace_sale_events'];", "];"),
+            self.source.replace("'previous_price','sale_price'", "'sale_price'"),
             self.source.replace(repr(FORMAT), "'41lokeren-v7-lot-audit'", 1),
         ):
             with self.subTest(version=changed[:25]), self.assertRaises(ValueError):
-                review_source(changed, private_photos=True)
+                review_source(changed, marketplace=True)
 
     def test_authentication_import_and_delete_fail_closed(self):
-        for table in ("admins", "login_attempts", "admin_invitations", "admin_password_resets"):
+        for table in ("admins", "login_attempts", "admin_invitations", "admin_password_resets", "marketplace_access"):
             with self.subTest(table=table):
                 with self.assertRaises(ValueError):
-                    review_source(self.source + "\n '" + table + "'=>['id'],\n", private_photos=True)
+                    review_source(self.source + "\n '" + table + "'=>['id'],\n", marketplace=True)
                 with self.assertRaises(ValueError):
-                    review_source(self.source + "\n DELETE FROM " + table + ";\n", private_photos=True)
+                    review_source(self.source + "\n DELETE FROM " + table + ";\n", marketplace=True)
 
     def test_restore_order_and_checksum_gates_fail_closed(self):
         for marker in (
-            "foreach(['lot_images','seller_images','lots','lot_sellers','lot_categories','settings'] as $table)",
+            "foreach(['marketplace_sale_events','lot_images','seller_images','lots','lot_sellers','lot_categories','settings'] as $table)",
             "snap_check_artist_refusals(",
             "snap_require_referenced_photos(",
             "restore_journal_",
         ):
             with self.subTest(marker=marker), self.assertRaises(ValueError):
-                review_source(self.source.replace(marker, "REMOVED"), private_photos=True)
+                review_source(self.source.replace(marker, "REMOVED"), marketplace=True)
 
     def test_historical_deploy_jobs_remain_exclusive_and_fail_closed(self):
         workflows = (

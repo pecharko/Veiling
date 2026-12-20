@@ -2182,7 +2182,7 @@ try {
 
   $bidLot=(int)db()->query("SELECT id FROM lots WHERE sale_location='veiling' LIMIT 1")->fetchColumn();
   $bidPage='/admin/veiling-organisatie.php?startbod=zonder';
-  [, $bidForm]=request_page($bidPage);
+  [, $bidForm]=request_page('/admin/veiling-organisatie.php');
   $oldBid=db()->query('SELECT starting_bid FROM lots WHERE id='.$bidLot)->fetchColumn();
   try {
     $bidPost=['csrf'=>token($bidForm),'action'=>'startbid','lot_id'=>$bidLot,'previous_bid'=>(string)$oldBid];
