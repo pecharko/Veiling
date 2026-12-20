@@ -522,9 +522,7 @@ a.dashboard-bank-missing:focus-visible{outline:2px solid #9b1c1c;outline-offset:
 
 .dashboard-two-tiles{grid-template-columns:repeat(2,minmax(0,1fr))}
 @media(min-width:651px){.marketplace-dashboard .dashboard-filters{grid-template-columns:minmax(0,1.25fr) minmax(0,1fr) 150px}}
-.marketplace-access{max-width:100%;margin-bottom:16px}
-.marketplace-access summary{cursor:pointer;color:#850015;font-weight:700}
-.marketplace-access form{margin-top:12px}
+.marketplace-sale-controls{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:16px}
 :is(.marketplace-dashboard,.auction-dashboard) .dashboard-table-scroll{position:relative}
 .marketplace-lot-actions{align-items:flex-start}
 .marketplace-lot-actions input[type=number]{width:145px;max-width:100%}

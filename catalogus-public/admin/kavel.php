@@ -266,6 +266,9 @@ if(is_post()){
             if($lotFieldsChanged) {
               $st=$pdo->prepare('UPDATE lots SET lot_number=?,title=?,subtitle=?,category=?,description=?,details=?,market_price=?,starting_bid=?,auction_only=?,status=?,sale_location=?,auction_number=?,seller_id=?,seller_percentage=?,buddy_admin_id=? WHERE id=?');
               $st->execute([...$values,$buddyId,$id]);
+              if (isset($lot['market_position']) && ($saleLocation !== 'markt' || $status !== 'published' || $auctionOnly)) {
+                $pdo->prepare('UPDATE lots SET market_position=NULL WHERE id=?')->execute([$id]);
+              }
               lot_audit_touch($pdo,$id,(int)$_SESSION['admin_id']);
             }
           } else {

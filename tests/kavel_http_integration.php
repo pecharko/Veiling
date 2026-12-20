@@ -2027,10 +2027,11 @@ try {
     [$directStatus] = request_page('/admin/index.php',['csrf'=>token($updatedLotOrder),'action'=>'lot-status',
       'lot_id'=>$orderLots[1],'status'=>'sold']);
     claim($directStatus===422,'Market sales cannot bypass registration via the general lot overview');
+    [$enabled] = request_page('/admin/marktplaats.php',['csrf'=>token($updatedLotOrder),'action'=>'sales-toggle','enabled'=>'1']);
     [$status] = request_page('/admin/marktplaats.php',['csrf'=>token($updatedLotOrder),'action'=>'sale',
       'lot_id'=>$orderLots[1],'version'=>'0','price'=>'62']);
     [, $soldOrder] = request_page($lotOrderPage);
-    claim($status===303 && $firstOrderId($soldOrder)===$hiddenLotId, 'Published-to-sold transition keeps the existing order');
+    claim($enabled===303 && $status===303 && $firstOrderId($soldOrder)===$hiddenLotId, 'Published-to-sold transition keeps the existing order');
 
     [, $newLotEditor] = request_page('/admin/kavel.php');
     [$status] = request_page('/admin/kavel.php',['csrf'=>token($newLotEditor),'action'=>'save','id'=>'0',
@@ -2132,29 +2133,38 @@ try {
   $marketToken=token($marketHtml);
   $marketPost=['csrf'=>$marketToken,'action'=>'sale','lot_id'=>$marketId,'version'=>'0'];
   try {
-    foreach (['administrator','veilingmeester'] as $originalRole) {
-      db()->prepare('UPDATE admins SET role=? WHERE id=?')->execute([$originalRole,$actor]);
-      [, $switchForm]=request_page('/admin/rol-wissel.php');
-      [$switched]=request_page('/admin/rol-wissel.php',['csrf'=>token($switchForm),'role'=>'assistant']);
-      [$closed]=request_page($marketPage);
-      db()->exec('UPDATE marketplace_access SET enabled=1,assistant_ids=JSON_ARRAY() WHERE id=1');
-      [$open,$switchedMarket]=request_page($marketPage);
-      [, $switchedOverview]=request_page('/admin/index.php');
-      [$blocked]=request_page($marketPage,['csrf'=>token($switchedMarket),'action'=>'access','enabled'=>'1']);
-      claim($switched===303 && $closed===403 && $open===200 && $blocked===403
-        && str_contains($switchedOverview,'href="/admin/marktplaats.php"')
-        && !str_contains($switchedMarket,'Toegang voor assistenten'),
-        'A switched '.$originalRole.' has only assistant access while the Marketplace is open');
-      request_page('/admin/rol-wissel.php',['csrf'=>token($switchedMarket),'role'=>$originalRole]);
-      db()->exec('UPDATE marketplace_access SET enabled=0 WHERE id=1');
+    $marketPositionsBefore=db()->query('SELECT id,market_position FROM lots ORDER BY id')->fetchAll(PDO::FETCH_KEY_PAIR);
+    db()->exec('UPDATE marketplace_access SET enabled=0 WHERE id=1');
+    foreach (['administrator','veilingmeester'] as $managerRole) {
+      db()->prepare('UPDATE admins SET role=? WHERE id=?')->execute([$managerRole,$actor]);
+      [, $closedMarket]=request_page($marketPage);
+      [$blockedSale]=request_page($marketPage,$marketPost+['price'=>'65']);
+      [$started]=request_page($marketPage,['csrf'=>$marketToken,'action'=>'sales-toggle','enabled'=>'1']);
+      claim($blockedSale===409 && $started===303 && str_contains($closedMarket,'Start verkoop'),
+        'Both marketplace managers can start sales and are blocked from selling before opening');
+      [, $marketOrderPage]=request_page('/admin/marktplaats.php');
+      $move=['csrf'=>$marketToken,'action'=>'reorder','lot_id'=>$marketId,'position'=>'1','order_version'=>$orderVersion($marketOrderPage)];
+      [$filteredMove]=request_page($marketPage,$move);
+      [$moved]=request_page('/admin/marktplaats.php',$move);
+      claim($filteredMove===422 && $moved===303
+        && (int)db()->query('SELECT market_position FROM lots WHERE id='.$marketId)->fetchColumn()===1,
+        'Marketplace managers can move an available lot from the unfiltered market list');
+      [$stopped]=request_page($marketPage,['csrf'=>$marketToken,'action'=>'sales-toggle','enabled'=>'0']);
+      claim($stopped===303,'Marketplace managers can stop sales');
     }
     db()->prepare("UPDATE admins SET role='assistant' WHERE id=?")->execute([$actor]);
-    [$denied]=request_page($marketPage);
-    claim($denied===403,'Marketplace is disabled for assistants by default');
-    db()->prepare('UPDATE marketplace_access SET enabled=1,assistant_ids=? WHERE id=1')->execute([json_encode([$actor])]);
+    [$closedStatus,$closedForAssistant]=request_page($marketPage);
+    [, $assistantOverview]=request_page('/admin/index.php');
+    [$deniedStart]=request_page($marketPage,['csrf'=>$marketToken,'action'=>'sales-toggle','enabled'=>'1']);
+    [$deniedMove]=request_page('/admin/marktplaats.php',$move);
+    claim($closedStatus===200 && $deniedStart===403 && $deniedMove===403
+      && str_contains($assistantOverview,'href="/admin/marktplaats.php"')
+      && str_contains($closedForAssistant,'Verkoop gesloten') && !str_contains($closedForAssistant,'Verkoop registreren'),
+      'All assistants can view Marketplace while sales are closed, without managing sales or order');
+    db()->exec('UPDATE marketplace_access SET enabled=1 WHERE id=1');
     [$allowed,$assistantMarket]=request_page($marketPage);
-    claim($allowed===200 && str_contains($assistantMarket,'CI Marktplaats') && !str_contains($assistantMarket,'Toegang voor assistenten'),
-      'Selected assistant can see all eligible lots without seeing the access list');
+    claim($allowed===200 && str_contains($assistantMarket,'Verkoop registreren') && !str_contains($assistantMarket,'Stop verkoop'),
+      'Any assistant can register sales when a manager opens sales');
     [, $pagedMarket]=request_page($marketPage.'&per_page=50&pagina=99');
     claim(str_contains($pagedMarket,'class="dashboard-filters"') && str_contains($pagedMarket,'class="dashboard-table"')
       && str_contains($pagedMarket,'value="50" selected') && str_contains($pagedMarket,'Pagina 1 / 1')
@@ -2185,7 +2195,7 @@ try {
     claim($denyReversal===403,'Assistant cannot reverse a sale');
     db()->exec('UPDATE marketplace_access SET enabled=0 WHERE id=1');
     [$revoked]=request_page($marketPage,$marketPost+['price'=>'70']);
-    claim($revoked===403,'Disabling access rejects a subsequent submission from an already open form');
+    claim($revoked===409,'Stopping sales rejects a subsequent submission from an already open form');
     db()->prepare("UPDATE admins SET role='administrator' WHERE id=?")->execute([$actor]);
     [$blockedDelete]=request_page('/admin/kavel.php?id='.$marketId,['csrf'=>$marketToken,'action'=>'delete-lot']);
     [$blockedTransfer,$transferBody]=request_page('/admin/kavel.php?id='.$marketId,['csrf'=>$marketToken,'action'=>'save',
@@ -2196,13 +2206,16 @@ try {
     $last=(string)db()->query('SELECT MAX(id) FROM marketplace_sale_events WHERE lot_id='.$marketId)->fetchColumn();
     $newSale=$marketPost;
     $newSale['version']=$last;
+    db()->exec('UPDATE marketplace_access SET enabled=1 WHERE id=1');
     [$resold]=request_page($marketPage,$newSale+['price'=>'82']);
     claim($reversed===303 && $resold===303
       && (int)db()->query('SELECT COUNT(*) FROM marketplace_sale_events WHERE lot_id='.$marketId)->fetchColumn()===3,
       'A reversal followed by resale appends two distinct events');
   } finally {
     db()->prepare("UPDATE admins SET role='administrator' WHERE id=?")->execute([$actor]);
-    db()->exec('UPDATE marketplace_access SET enabled=0,assistant_ids=JSON_ARRAY() WHERE id=1');
+    db()->exec('UPDATE marketplace_access SET enabled=0 WHERE id=1');
+    $restoreMarketPosition=db()->prepare('UPDATE lots SET market_position=? WHERE id=?');
+    foreach ($marketPositionsBefore as $positionId=>$positionValue) $restoreMarketPosition->execute([$positionValue,$positionId]);
     db()->prepare('DELETE FROM marketplace_sale_events WHERE lot_id=?')->execute([$marketId]);
     db()->prepare('DELETE FROM lots WHERE id=?')->execute([$marketId]);
   }
@@ -2217,7 +2230,9 @@ try {
     [$filteredMove]=request_page($bidPage,['csrf'=>token($bidForm),'lot_id'=>$bidLot,'position'=>'1']);
     [$savedBid]=request_page($bidPage,$bidPost+['starting_bid'=>'75']);
     [, $withoutBidPage]=request_page($bidPage);
-    claim(str_contains($bidForm,'>Alle kavels</small>') && str_contains($withoutBidPage,'>Kavels zonder startbod</small>')
+    $noMissingBid=(int)db()->query("SELECT COUNT(*) FROM lots WHERE sale_location='veiling'
+      AND (starting_bid IS NULL OR starting_bid<1 OR starting_bid<>FLOOR(starting_bid))")->fetchColumn()===0;
+    claim(str_contains($bidForm,'>Alle kavels</small>') && str_contains($withoutBidPage,'>Kavels zonder startbod</small>')!==$noMissingBid
       && !str_contains($withoutBidPage,'data-id="'.$bidLot.'"') && !str_contains($withoutBidPage,'id="auction-drop-form"'),
       'Auction filter tiles preserve startbid editing and hide newly completed lots without enabling reorder');
     claim($invalidBid===200 && str_contains($invalidBidBody,'vanaf € 1') && $filteredMove===422

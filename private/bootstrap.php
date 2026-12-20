@@ -299,7 +299,7 @@ function admin_top(string $title): void {
     . $navLink('admin/verkopers.php', 'Verkopers')
     . $navLink('admin/veiling-organisatie.php', 'Veiling organisatie');
   require_once __DIR__.'/marketplace.php';
-  if (marketplace_can_access(marketplace_access(db()), $activeRole, $storedRole, (int)$_SESSION['admin_id'])) {
+  if (marketplace_sales_enabled(db()) !== null) {
     $nav .= $navLink('admin/marktplaats.php', 'Marktplaats');
   }
   if (can_edit_auction()) {

@@ -4,17 +4,43 @@ require_once __DIR__.'/lot_form.php';
 require_once __DIR__.'/lot_audit.php';
 require_once __DIR__.'/admin_names.php';
 
-function marketplace_access(PDO $pdo): ?array {
+require_once __DIR__.'/auction_organisation.php';
+
+const MARKET_AVAILABLE = "l.status='published' AND l.auction_only=0";
+const MARKET_ORDER = "l.market_position IS NULL, l.market_position, l.lot_number, l.id";
+
+function marketplace_sales_enabled(PDO $pdo): ?bool {
     if (!$pdo->query("SHOW TABLES LIKE 'marketplace_access'")->fetchColumn()) return null;
-    $row = $pdo->query('SELECT enabled, assistant_ids FROM marketplace_access WHERE id=1')->fetch();
-    return $row ? ['enabled'=>(bool)$row['enabled'], 'assistants'=>json_decode($row['assistant_ids'], true, 512, JSON_THROW_ON_ERROR)] : null;
+    $enabled = $pdo->query('SELECT enabled FROM marketplace_access WHERE id=1')->fetchColumn();
+    return $enabled === false ? null : (bool)$enabled;
 }
 
-function marketplace_can_access(?array $access, string $role, string $storedRole, int $actor): bool {
-    return $access !== null && (in_array($role, ['administrator','veilingmeester'], true)
-        || ($role === 'assistant' && $access['enabled']
-            && (in_array($actor, $access['assistants'], true)
-                || in_array('assistant', admin_role_switch_targets($storedRole), true))));
+function marketplace_order(PDO $pdo): array {
+    $stmt = $pdo->query("SELECT l.id,l.market_position FROM lots l
+        WHERE l.sale_location='markt' AND ".MARKET_AVAILABLE." ORDER BY ".MARKET_ORDER);
+    return $stmt->fetchAll(PDO::FETCH_KEY_PAIR);
+}
+
+function marketplace_order_version(array $order): string {
+    return hash('sha256',implode(',',array_keys($order)));
+}
+
+// The caller holds the catalog mutex and owns the transaction.
+function marketplace_move(PDO $pdo, int $lot, int $position, mixed $version, int $actor): void {
+    $current = marketplace_order($pdo);
+    if (!is_string($version) || !hash_equals(marketplace_order_version($current),$version)) {
+        throw new DomainException('De marktvolgorde is intussen gewijzigd. Vernieuw de pagina.');
+    }
+    if ($position < 1 || $position > count($current)) throw new InvalidArgumentException('Marktpositie buiten bereik.');
+    $ids = auction_move_ids(array_keys($current),$lot,$position);
+    if ($ids === array_map('intval',array_keys($current))) return;
+    $update = $pdo->prepare('UPDATE lots SET market_position=? WHERE id=?');
+    foreach ($ids as $index => $id) {
+        $newPosition = $index+1;
+        if ((int)$current[$id] === $newPosition) continue;
+        $update->execute([$newPosition,$id]);
+        lot_audit_touch($pdo,$id,$actor);
+    }
 }
 
 // The caller holds the catalog mutex and owns the transaction.
@@ -50,7 +76,7 @@ function marketplace_record(PDO $pdo, int $id, string $action, mixed $amount, mi
     $stmt->execute([$id,$lot['lot_number'],$action,$action === 'sale' ? null : $previous,$price,$actor,
         admin_name_label($name === false ? null : $name)]);
     if ($action !== 'correction') {
-        $pdo->prepare('UPDATE lots SET status=? WHERE id=?')->execute([$action === 'sale' ? 'sold' : 'published',$id]);
+        $pdo->prepare('UPDATE lots SET status=?,market_position=NULL WHERE id=?')->execute([$action === 'sale' ? 'sold' : 'published',$id]);
     }
     lot_audit_touch($pdo,$id,$actor);
 }

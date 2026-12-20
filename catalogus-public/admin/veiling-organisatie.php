@@ -77,7 +77,9 @@ admin_top('Veiling organisatie');
   <?php foreach ([
       [false,'Alle kavels','◇',$total],
       [true,'Kavels zonder startbod','!',count($withoutBid)],
-  ] as [$filterMissing,$label,$icon,$count]): ?>
+  ] as [$filterMissing,$label,$icon,$count]):
+      if ($filterMissing && $count===0) continue;
+  ?>
     <a class="dashboard-stat<?=$filterMissing?' is-warning':''?>" href="<?=e(url('admin/veiling-organisatie.php',$filterMissing ? ['startbod'=>'zonder'] : []))?>" <?=$missingBid===$filterMissing?'aria-current="page"':''?>>
       <span class="dashboard-icon" aria-hidden="true"><?=e($icon)?></span>
       <div><small><?=e($label)?></small><div><strong><?=$count?></strong> <?=$count===1?'kavel':'kavels'?></div></div>
@@ -133,7 +135,7 @@ admin_top('Veiling organisatie');
     </table>
   </div>
   <?php if ($canReorder): ?>
-  <form method="post" id="auction-drop-form" hidden>
+  <form method="post" id="auction-drop-form" data-order-table="auction-order-table" hidden>
     <?=csrf_field()?>
     <input type="hidden" name="order_version" value="<?=e($orderVersion)?>">
     <input type="hidden" name="lot_id" id="auction-drag-id">
@@ -143,32 +145,5 @@ admin_top('Veiling organisatie');
 <?php endif; ?>
 </section>
 </div>
-<?php if ($canReorder): ?>
-<script>
-(function () {
-  const table = document.getElementById('auction-order-table');
-  let dragging = null;
-  table.addEventListener('dragstart', function (event) {
-    const row = event.target.closest('tr[data-id]');
-    if (!row) return;
-    dragging = row.dataset.id;
-    event.dataTransfer.effectAllowed = 'move';
-    event.dataTransfer.setData('text/plain', dragging);
-  });
-  table.addEventListener('dragover', function (event) {
-    if (dragging && event.target.closest('tr[data-position]')) event.preventDefault();
-  });
-  table.addEventListener('drop', function (event) {
-    const row = event.target.closest('tr[data-position]');
-    if (!dragging || !row) return;
-    event.preventDefault();
-    document.getElementById('auction-drag-id').value = dragging;
-    document.getElementById('auction-drag-position').value = row.dataset.position;
-    document.getElementById('auction-drop-form').requestSubmit();
-    dragging = null;
-  });
-  table.addEventListener('dragend', function () { dragging = null; });
-})();
-</script>
-<?php endif; ?>
+<?php if ($canReorder): ?><script src="<?=e(url('admin/lot-order-drag.js'))?>" defer></script><?php endif; ?>
 <?php admin_bottom(); ?>
