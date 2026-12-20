@@ -2139,6 +2139,11 @@ try {
     [$allowed,$assistantMarket]=request_page($marketPage);
     claim($allowed===200 && str_contains($assistantMarket,'CI Marktplaats') && !str_contains($assistantMarket,'Toegang voor assistenten'),
       'Selected assistant can see all eligible lots without seeing the access list');
+    [, $pagedMarket]=request_page($marketPage.'&per_page=50&pagina=99');
+    claim(str_contains($pagedMarket,'class="dashboard-filters"') && str_contains($pagedMarket,'class="dashboard-table"')
+      && str_contains($pagedMarket,'value="50" selected') && str_contains($pagedMarket,'Pagina 1 / 1')
+      && str_contains($pagedMarket,'CI Marktplaats'),
+      'Marketplace retains the requested page size and clamps an out-of-range filtered page');
     foreach (['0','-1','6.5','6.0'] as $invalidPrice) {
       [$invalidSale]=request_page($marketPage,$marketPost+['price'=>$invalidPrice]);
       claim($invalidSale===422 && by_number($marketNumber)['status']==='published','Invalid sale price leaves the lot available');

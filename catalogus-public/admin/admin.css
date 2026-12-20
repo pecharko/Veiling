@@ -519,3 +519,9 @@ a.dashboard-bank-missing:focus-visible{outline:2px solid #9b1c1c;outline-offset:
 .seller-table td small { display:block; margin-top:.3rem }
 
 .seller-table [hidden] { display:none !important }
+
+.marketplace-access{max-width:100%;margin-bottom:16px}
+.marketplace-access summary{cursor:pointer;color:#850015;font-weight:700}
+.marketplace-access form{margin-top:12px}
+.marketplace-lot-actions{align-items:flex-start}
+.marketplace-lot-actions input[type=number]{width:145px;max-width:100%}

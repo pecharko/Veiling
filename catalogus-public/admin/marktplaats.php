@@ -20,7 +20,11 @@ $query = is_string($_GET['q'] ?? null) ? trim($_GET['q']) : '';
 $number = preg_match('/^[0-9]{1,6}$/D',$query) && (int)$query > 0 ? (int)$query : null;
 $showSold = ($_GET['sold'] ?? '') === '1';
 $params = array_filter(['q'=>$query,'sold'=>$showSold ? '1' : ''],static fn(string $value): bool => $value !== '');
-$actionUrl = url('admin/marktplaats.php',$params);
+$perPage = filter_var($_GET['per_page'] ?? null,FILTER_VALIDATE_INT);
+$perPage = in_array($perPage,[20,50,100],true) ? $perPage : 20;
+$page = max(1,(int)filter_var($_GET['pagina'] ?? null,FILTER_VALIDATE_INT));
+if ($perPage !== 20) $params['per_page'] = $perPage;
+if ($page !== 1) $params['pagina'] = $page;
 $error = '';
 $assistants = [];
 if ($manage) {
@@ -86,13 +90,22 @@ if (is_post()) {
 
 $lots = [];
 $history = [];
+$total = 0;
+$pages = 1;
 if ($query === '' || $number !== null) {
     $status = $showSold ? "(l.status='sold' OR (l.status='published' AND l.auction_only=0))" : "l.status='published' AND l.auction_only=0";
+    $where = "FROM lots l WHERE l.sale_location='markt' AND $status".($number !== null ? ' AND l.lot_number=?' : '');
+    $values = $number === null ? [] : [$number];
+    $stmt = $pdo->prepare('SELECT COUNT(*) '.$where);
+    $stmt->execute($values);
+    $total = (int)$stmt->fetchColumn();
+    $pages = max(1,(int)ceil($total/$perPage));
+    $page = min($page,$pages);
+    $offset = ($page-1)*$perPage;
     $stmt = $pdo->prepare("SELECT l.id,l.lot_number,l.title,l.market_price,l.status,
         (SELECT path FROM lot_images WHERE lot_id=l.id ORDER BY sort_order,id LIMIT 1) AS cover
-        FROM lots l WHERE l.sale_location='markt' AND $status".
-        ($number !== null ? ' AND l.lot_number=?' : '').' ORDER BY l.lot_number');
-    $stmt->execute($number === null ? [] : [$number]);
+        $where ORDER BY l.lot_number LIMIT $perPage OFFSET $offset");
+    $stmt->execute($values);
     $lots = $stmt->fetchAll();
     if ($lots) {
         $placeholders = implode(',',array_fill(0,count($lots),'?'));
@@ -109,6 +122,8 @@ if ($number !== null && $showSold) {
     $stmt->execute([$number]);
     $archived = $stmt->fetchAll();
 }
+$pageUrl = static fn(int $target): string => url('admin/marktplaats.php',array_replace($params,['pagina'=>$target]));
+$actionUrl = $pageUrl($page);
 $renderHistory = static function (array $events): void {
     if (!$events) return;
     ?>
@@ -126,35 +141,54 @@ $renderHistory = static function (array $events): void {
 
 admin_top('Marktplaats');
 ?>
+<div class="dashboard-modern marketplace-dashboard">
 <?php if ($error !== ''): ?><div class="alert error" role="alert"><?=e($error)?></div><?php endif; ?>
-<?php if ($manage): ?>
-<section class="dashboard-panel">
-  <h2>Toegang voor assistenten</h2>
-  <form method="post" action="<?=e($actionUrl)?>">
-    <?=csrf_field()?>
-    <input type="hidden" name="action" value="access">
-    <p><label><input type="checkbox" name="enabled" value="1" <?=$access['enabled']?'checked':''?>> Marktplaats openen voor geselecteerde assistenten</label></p>
-    <?php if (!$assistants): ?><p>Er zijn geen actieve assistenten.</p><?php endif; ?>
-    <?php foreach ($assistants as $assistant): ?>
-      <p><label><input type="checkbox" name="assistants[]" value="<?=(int)$assistant['id']?>" <?=in_array((int)$assistant['id'],$access['assistants'],true)?'checked':''?>>
-        <?=e(admin_name_label($assistant['name']))?></label></p>
-    <?php endforeach; ?>
-    <button class="secondary" type="submit">Toegang opslaan</button>
+<section class="dashboard-panel" aria-labelledby="marketplace-lots-title">
+  <div class="dashboard-panel-heading">
+    <div><h2 id="marketplace-lots-title">Marktkavels</h2><p><?=$total?> <?=$total===1?'resultaat':'resultaten'?></p></div>
+    <?php if ($manage): ?>
+    <details class="marketplace-access">
+      <summary>Toegang voor assistenten</summary>
+      <form method="post" action="<?=e($actionUrl)?>">
+        <?=csrf_field()?>
+        <input type="hidden" name="action" value="access">
+        <p><label><input type="checkbox" name="enabled" value="1" <?=$access['enabled']?'checked':''?>> Marktplaats openen voor geselecteerde assistenten</label></p>
+        <?php if (!$assistants): ?><p>Er zijn geen actieve assistenten.</p><?php endif; ?>
+        <?php foreach ($assistants as $assistant): ?>
+          <p><label><input type="checkbox" name="assistants[]" value="<?=(int)$assistant['id']?>" <?=in_array((int)$assistant['id'],$access['assistants'],true)?'checked':''?>>
+            <?=e(admin_name_label($assistant['name']))?></label></p>
+        <?php endforeach; ?>
+        <button class="secondary" type="submit">Toegang opslaan</button>
+      </form>
+    </details>
+    <?php endif; ?>
+  </div>
+  <form class="dashboard-filters" method="get" role="search" action="<?=e(url('admin/marktplaats.php'))?>">
+    <label class="dashboard-search"><span class="sr-only">Zoek op kavelnummer</span>
+      <input type="search" name="q" inputmode="numeric" placeholder="Zoek op kavelnummer…" value="<?=e($query)?>">
+    </label>
+    <label><span class="sr-only">Verkoopstatus</span>
+      <select name="sold">
+        <option value="" <?=!$showSold?'selected':''?>>Alleen beschikbare kavels</option>
+        <option value="1" <?=$showSold?'selected':''?>>Toon verkochte kavels</option>
+      </select>
+    </label>
+    <label><span class="sr-only">Kavels per pagina</span>
+      <select name="per_page">
+        <?php foreach ([20,50,100] as $limit): ?><option value="<?=$limit?>" <?=$perPage===$limit?'selected':''?>><?=$limit?> per pagina</option><?php endforeach; ?>
+      </select>
+    </label>
+    <button class="primary" type="submit">Zoeken</button>
   </form>
-</section>
-<?php endif; ?>
-<section class="dashboard-panel">
-  <h2>Marktkavels</h2>
-  <form method="get" action="<?=e(url('admin/marktplaats.php'))?>">
-    <p><label>Kavelnummer <input type="search" name="q" inputmode="numeric" value="<?=e($query)?>"></label></p>
-    <p><label><input type="checkbox" name="sold" value="1" <?=$showSold?'checked':''?>> Toon verkochte kavels</label></p>
-    <button class="secondary" type="submit">Filter toepassen</button>
-  </form>
-  <?php if (!$lots && !$archived): ?><p><?= $query !== '' && $number === null ? 'Vul een geldig kavelnummer in.' : 'Geen marktkavels gevonden.' ?></p><?php endif; ?>
   <?php if ($archived): ?>
     <h3>Verkoophistoriek van verwijderd kavel <?=e((string)$number)?></h3>
     <?php $renderHistory($archived); ?>
   <?php endif; ?>
+  <div class="dashboard-table-scroll">
+    <table class="dashboard-table">
+      <thead><tr><th scope="col">Nr.</th><th scope="col">Foto</th><th scope="col">Titel</th>
+        <th scope="col">Marktprijs</th><th scope="col">Status</th><th scope="col">Verkoopdetails</th><th scope="col">Acties</th></tr></thead>
+      <tbody>
   <?php foreach ($lots as $lot):
       $id = (int)$lot['id'];
       $events = $history[$id] ?? [];
@@ -167,37 +201,67 @@ admin_top('Marktplaats');
       $sold = $lot['status'] === 'sold';
       $defaultPrice = lot_price_input_value($lot['market_price']);
       ?>
-    <article class="dashboard-panel">
-      <h3>Kavel <?=e((string)$lot['lot_number'])?> · <?=e($lot['title'])?></h3>
-      <?php if ($lot['cover']): ?><img class="dashboard-cover" width="56" height="56" src="<?=e(url($lot['cover']))?>" alt="" loading="lazy"><?php endif; ?>
-      <p>Marktprijs <?=e($lot['market_price'] === null ? '—' : money($lot['market_price']))?> · <strong><?=$sold?'Verkocht':'Beschikbaar'?></strong></p>
-      <?php if ($sold): ?>
-        <p>Verkoopprijs <?=e($price === null ? '—' : money($price))?> · Medewerker <?=e($sale['actor_name'] ?? '—')?> · Verkooptijdstip <?=e(isset($sale) ? lot_audit_label($sale['occurred_at']) : '—')?></p>
-      <?php endif; ?>
-      <?php $renderHistory($events); ?>
+    <tr>
+      <td><strong><?=e(str_pad((string)$lot['lot_number'],3,'0',STR_PAD_LEFT))?></strong></td>
+      <td class="dashboard-cover-cell">
+        <?php if ($lot['cover']): ?><img class="dashboard-cover" width="52" height="52" src="<?=e(url($lot['cover']))?>" alt="" loading="lazy">
+        <?php else: ?><span class="dashboard-cover-empty" aria-label="Geen foto">▧</span><?php endif; ?>
+      </td>
+      <td class="dashboard-title">
+        <?php if ($manage): ?><a href="<?=e(url('admin/kavel.php',['id'=>$id]))?>"><?=e($lot['title'])?></a>
+        <?php else: ?><strong><?=e($lot['title'])?></strong><?php endif; ?>
+      </td>
+      <td><?=e($lot['market_price'] === null ? '—' : money($lot['market_price']))?></td>
+      <td><span class="dashboard-badge <?=$sold?'is-sold':'is-published'?>"><?=$sold?'Verkocht':'Beschikbaar'?></span></td>
+      <td>
+        <?php if ($sold): ?>
+          <strong><?=e($price === null ? '—' : money($price))?></strong>
+          <div><?=e($sale['actor_name'] ?? '—')?></div>
+          <div><?=e(isset($sale) ? lot_audit_label($sale['occurred_at']) : '—')?></div>
+        <?php elseif (!$events): ?>—<?php endif; ?>
+        <?php $renderHistory($events); ?>
+      </td>
+      <td>
       <?php if (!$sold || $manage): ?>
-        <form method="post" action="<?=e($actionUrl)?>">
+        <form class="seller-row-actions marketplace-lot-actions" method="post" action="<?=e($actionUrl)?>">
           <?=csrf_field()?>
           <input type="hidden" name="lot_id" value="<?=$id?>">
           <input type="hidden" name="version" value="<?=e((string)($latest['id'] ?? '0'))?>">
           <?php if (!$sold || $price !== null): ?>
-            <label>Verkoopprijs (€) <input name="price" type="number" min="1" max="9999999999" step="1" required
-              value="<?=e($sold ? (string)$price : (lot_positive_whole_euro_valid($defaultPrice) ? $defaultPrice : ''))?>"></label>
+            <label for="market-price-<?=$id?>"><span class="sr-only">Verkoopprijs voor kavel <?=(int)$lot['lot_number']?> in euro</span>
+              <input id="market-price-<?=$id?>" name="price" type="number" min="1" max="9999999999" step="1" required
+                placeholder="Verkoopprijs (€)" value="<?=e($sold ? (string)$price : (lot_positive_whole_euro_valid($defaultPrice) ? $defaultPrice : ''))?>">
+            </label>
             <button type="submit" class="secondary" name="action" value="<?=$sold?'correction':'sale'?>"
-              <?=$sold?'':'data-market-sale'?>><?=$sold?'Prijs corrigeren':'Verkoop registreren'?></button>
+              <?php if (!$sold): ?>data-market-sale="<?=e('Kavel '.$lot['lot_number'].' · '.$lot['title'])?>"<?php endif; ?>><?=$sold?'Prijs corrigeren':'Verkoop registreren'?></button>
           <?php endif; ?>
           <?php if ($sold): ?><button type="submit" class="secondary" name="action" value="reversal" formnovalidate
             onclick="return confirm('Verkoop terugdraaien en kavel opnieuw beschikbaar maken?')">Verkoop terugdraaien</button><?php endif; ?>
         </form>
-      <?php endif; ?>
-    </article>
+      <?php else: ?>—<?php endif; ?>
+      </td>
+    </tr>
   <?php endforeach; ?>
+  <?php if (!$lots): ?>
+    <tr><td colspan="7"><?= $query !== '' && $number === null ? 'Vul een geldig kavelnummer in.' : 'Geen marktkavels gevonden.' ?>
+      <?php if ($query !== '' || $showSold || $perPage !== 20): ?><a href="<?=e(url('admin/marktplaats.php'))?>">Wis filters</a>.<?php endif; ?>
+    </td></tr>
+  <?php endif; ?>
+      </tbody>
+    </table>
+  </div>
+  <nav class="dashboard-pagination" aria-label="Paginering marktkavels">
+    <span><?=$total ? ($page-1)*$perPage+1 : 0?>–<?=min($total,$page*$perPage)?> van <?=$total?> <?=$total===1?'kavel':'kavels'?></span>
+    <?php if ($page>1): ?><a href="<?=e($pageUrl($page-1))?>">← Vorige</a><?php endif; ?>
+    <span>Pagina <?=$page?> / <?=$pages?></span>
+    <?php if ($page<$pages): ?><a href="<?=e($pageUrl($page+1))?>">Volgende →</a><?php endif; ?>
+  </nav>
 </section>
+</div>
 <script>
 document.querySelectorAll('[data-market-sale]').forEach(button => {
   button.form.addEventListener('submit', event => {
-    const lot = button.closest('article').querySelector('h3').textContent;
-    if (!window.confirm(lot + ' verkopen voor € ' + button.form.elements.price.value + '?')) event.preventDefault();
+    if (!window.confirm(button.dataset.marketSale + ' verkopen voor € ' + button.form.elements.price.value + '?')) event.preventDefault();
   });
 });
 </script>
