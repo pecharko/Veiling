@@ -184,7 +184,7 @@ admin_top('Marktplaats');
     <h3>Verkoophistoriek van verwijderd kavel <?=e((string)$number)?></h3>
     <?php $renderHistory($archived); ?>
   <?php endif; ?>
-  <div class="dashboard-table-scroll">
+  <div class="dashboard-table-scroll" tabindex="0" role="region" aria-label="Tabel met marktkavels">
     <table class="dashboard-table">
       <thead><tr><th scope="col">Nr.</th><th scope="col">Foto</th><th scope="col">Titel</th>
         <th scope="col">Marktprijs</th><th scope="col">Status</th><th scope="col">Verkoopdetails</th><th scope="col">Acties</th></tr></thead>
