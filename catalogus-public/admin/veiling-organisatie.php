@@ -67,24 +67,32 @@ if (is_post()) {
 }
 $rows = $pdo->query($select)->fetchAll(PDO::FETCH_ASSOC);
 $orderVersion = hash('sha256', implode(',', array_map(static fn (array $r): string => $r['id'].':'.($r['auction_number'] ?? 'null'), $rows)));
-if ($missingBid) {
-    $rows = array_filter($rows,static fn(array $row): bool => !lot_positive_whole_euro_valid(lot_price_input_value($row['starting_bid'])));
-}
+$total = count($rows);
+$withoutBid = array_filter($rows,static fn(array $row): bool => !lot_positive_whole_euro_valid(lot_price_input_value($row['starting_bid'])));
+if ($missingBid) $rows = $withoutBid;
 admin_top('Veiling organisatie');
 ?>
+<div class="dashboard-modern auction-dashboard">
+<nav class="dashboard-stats dashboard-lot-stats dashboard-two-tiles" aria-label="Filter veilingkavels op startbod">
+  <?php foreach ([
+      [false,'Alle kavels','◇',$total],
+      [true,'Kavels zonder startbod','!',count($withoutBid)],
+  ] as [$filterMissing,$label,$icon,$count]): ?>
+    <a class="dashboard-stat<?=$filterMissing?' is-warning':''?>" href="<?=e(url('admin/veiling-organisatie.php',$filterMissing ? ['startbod'=>'zonder'] : []))?>" <?=$missingBid===$filterMissing?'aria-current="page"':''?>>
+      <span class="dashboard-icon" aria-hidden="true"><?=e($icon)?></span>
+      <div><small><?=e($label)?></small><div><strong><?=$count?></strong> <?=$count===1?'kavel':'kavels'?></div></div>
+    </a>
+  <?php endforeach; ?>
+</nav>
 <section class="dashboard-panel">
   <div class="dashboard-panel-heading">
     <div><h2>Volgorde van de veiling</h2><p><?= $canReorder ? "Sleep een kavel naar een andere positie of geef het een nieuw veilingsnummer." : "Je kunt de veilingvolgorde bekijken, maar niet wijzigen." ?></p></div>
   </div>
   <?php if ($error !== ''): ?><div class="alert error" role="alert"><?=e($error)?></div><?php endif; ?>
-  <form method="get" action="<?=e(url('admin/veiling-organisatie.php'))?>">
-    <label><input type="checkbox" name="startbod" value="zonder" <?=$missingBid?'checked':''?>> Zonder startbod</label>
-    <button class="secondary" type="submit">Filter toepassen</button>
-  </form>
   <?php if ($missingBid): ?><p>Deze lijst bevat kavels zonder geldig startbod. Schakel het filter uit om de volgorde te wijzigen.</p><?php endif; ?>
   <p><?=count($rows)?> kavels met verkoopplaats <strong>Veiling</strong>. Lotnummers blijven behouden; alleen veilingsnummers wijzigen.</p>
   <?php if (!$rows): ?><p><?= $missingBid ? 'Alle veilingkavels hebben een geldig startbod.' : 'Er zijn nog geen kavels in de veiling.' ?></p><?php endif; ?>
-  <div class="dashboard-table-scroll">
+  <div class="dashboard-table-scroll" tabindex="0" role="region" aria-label="Tabel met veilingkavels">
     <table class="dashboard-table" id="auction-order-table">
       <thead><tr><th>Positie</th><th>Lotnummer</th><th>Foto</th><th>Kavel</th><th>Startbod (€)</th><th>Status</th><?php if ($canReorder): ?><th>Verplaatsen</th><?php endif; ?></tr></thead>
       <tbody>
@@ -134,6 +142,7 @@ admin_top('Veiling organisatie');
   <p id="auction-drag-help">Versleep een rij op desktop, of gebruik het nummer en de knop Verplaats (ook geschikt voor toetsenbord en mobiel).</p>
 <?php endif; ?>
 </section>
+</div>
 <?php if ($canReorder): ?>
 <script>
 (function () {

@@ -157,7 +157,7 @@ admin_top('Marktplaats');
 ?>
 <div class="dashboard-modern marketplace-dashboard">
 <?php if ($error !== ''): ?><div class="alert error" role="alert"><?=e($error)?></div><?php endif; ?>
-<div class="dashboard-stats dashboard-lot-stats marketplace-stats" aria-label="Overzicht marktkavels">
+<nav class="dashboard-stats dashboard-lot-stats dashboard-two-tiles" aria-label="Filter marktkavels op verkoopstatus">
   <?php foreach ([
       ['', 'Beschikbaar', '◇', (int)$counts['available']],
       ['only', 'Verkocht', '✓', (int)$counts['sold']],
@@ -169,7 +169,7 @@ admin_top('Marktplaats');
       <div><small><?=e($label)?></small><div><strong><?=$count?></strong> <?=$count===1?'kavel':'kavels'?></div></div>
     </a>
   <?php endforeach; ?>
-</div>
+</nav>
 <section class="dashboard-panel" aria-labelledby="marketplace-lots-title">
   <div class="dashboard-panel-heading">
     <div><h2 id="marketplace-lots-title">Marktkavels</h2><p><?=$total?> <?=$total===1?'resultaat':'resultaten'?></p></div>
@@ -195,13 +195,7 @@ admin_top('Marktplaats');
     <label class="dashboard-search"><span class="sr-only">Zoek op kavelnummer</span>
       <input type="search" name="q" inputmode="numeric" placeholder="Zoek op kavelnummer…" value="<?=e($query)?>">
     </label>
-    <label><span class="sr-only">Verkoopstatus</span>
-      <select name="sold">
-        <option value="" <?=$saleFilter===''?'selected':''?>>Alleen beschikbare kavels</option>
-        <option value="only" <?=$saleFilter==='only'?'selected':''?>>Alleen verkochte kavels</option>
-        <option value="1" <?=$saleFilter==='1'?'selected':''?>>Beschikbare en verkochte kavels</option>
-      </select>
-    </label>
+    <?php if ($saleFilter !== ''): ?><input type="hidden" name="sold" value="<?=e($saleFilter)?>"><?php endif; ?>
     <label><span class="sr-only">Kavels per pagina</span>
       <select name="per_page">
         <?php foreach ([20,50,100] as $limit): ?><option value="<?=$limit?>" <?=$perPage===$limit?'selected':''?>><?=$limit?> per pagina</option><?php endforeach; ?>

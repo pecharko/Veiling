@@ -2173,7 +2173,8 @@ try {
     [, $filteredMarket]=request_page($marketPage);
     [, $soldMarket]=request_page($marketPage.'&sold=1');
     [, $soldOnly]=request_page($marketPage.'&sold=only');
-    claim(str_contains($soldOnly,'marketplace-stats') && str_contains($soldOnly,'value="only" selected')
+    claim(str_contains($soldOnly,'dashboard-two-tiles') && str_contains($soldOnly,'type="hidden" name="sold" value="only"')
+      && !str_contains($soldOnly,'<select name="sold">')
       && str_contains($soldOnly,'CI Marktplaats') && str_contains($soldOnly,'Verkocht voor € 65')
       && !str_contains($soldOnly,'<th scope="col">Status</th>'),
       'Sold filter shows sold market lots with history and a compact table');
@@ -2215,6 +2216,10 @@ try {
     [$invalidBid,$invalidBidBody]=request_page($bidPage,$bidPost+['starting_bid'=>'0']);
     [$filteredMove]=request_page($bidPage,['csrf'=>token($bidForm),'lot_id'=>$bidLot,'position'=>'1']);
     [$savedBid]=request_page($bidPage,$bidPost+['starting_bid'=>'75']);
+    [, $withoutBidPage]=request_page($bidPage);
+    claim(str_contains($bidForm,'>Alle kavels</small>') && str_contains($withoutBidPage,'>Kavels zonder startbod</small>')
+      && !str_contains($withoutBidPage,'data-id="'.$bidLot.'"') && !str_contains($withoutBidPage,'id="auction-drop-form"'),
+      'Auction filter tiles preserve startbid editing and hide newly completed lots without enabling reorder');
     claim($invalidBid===200 && str_contains($invalidBidBody,'vanaf € 1') && $filteredMove===422
       && $savedBid===303 && (int)db()->query('SELECT starting_bid FROM lots WHERE id='.$bidLot)->fetchColumn()===75,
       'Inline startbid validates whole positive euros and permits editing without enabling filtered reorder');
