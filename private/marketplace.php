@@ -10,9 +10,11 @@ function marketplace_access(PDO $pdo): ?array {
     return $row ? ['enabled'=>(bool)$row['enabled'], 'assistants'=>json_decode($row['assistant_ids'], true, 512, JSON_THROW_ON_ERROR)] : null;
 }
 
-function marketplace_can_access(?array $access, string $role, int $actor): bool {
+function marketplace_can_access(?array $access, string $role, string $storedRole, int $actor): bool {
     return $access !== null && (in_array($role, ['administrator','veilingmeester'], true)
-        || ($role === 'assistant' && $access['enabled'] && in_array($actor, $access['assistants'], true)));
+        || ($role === 'assistant' && $access['enabled']
+            && (in_array($actor, $access['assistants'], true)
+                || in_array('assistant', admin_role_switch_targets($storedRole), true))));
 }
 
 // The caller holds the catalog mutex and owns the transaction.

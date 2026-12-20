@@ -2132,6 +2132,22 @@ try {
   $marketToken=token($marketHtml);
   $marketPost=['csrf'=>$marketToken,'action'=>'sale','lot_id'=>$marketId,'version'=>'0'];
   try {
+    foreach (['administrator','veilingmeester'] as $originalRole) {
+      db()->prepare('UPDATE admins SET role=? WHERE id=?')->execute([$originalRole,$actor]);
+      [, $switchForm]=request_page('/admin/rol-wissel.php');
+      [$switched]=request_page('/admin/rol-wissel.php',['csrf'=>token($switchForm),'role'=>'assistant']);
+      [$closed]=request_page($marketPage);
+      db()->exec('UPDATE marketplace_access SET enabled=1,assistant_ids=JSON_ARRAY() WHERE id=1');
+      [$open,$switchedMarket]=request_page($marketPage);
+      [, $switchedOverview]=request_page('/admin/index.php');
+      [$blocked]=request_page($marketPage,['csrf'=>token($switchedMarket),'action'=>'access','enabled'=>'1']);
+      claim($switched===303 && $closed===403 && $open===200 && $blocked===403
+        && str_contains($switchedOverview,'href="/admin/marktplaats.php"')
+        && !str_contains($switchedMarket,'Toegang voor assistenten'),
+        'A switched '.$originalRole.' has only assistant access while the Marketplace is open');
+      request_page('/admin/rol-wissel.php',['csrf'=>token($switchedMarket),'role'=>$originalRole]);
+      db()->exec('UPDATE marketplace_access SET enabled=0 WHERE id=1');
+    }
     db()->prepare("UPDATE admins SET role='assistant' WHERE id=?")->execute([$actor]);
     [$denied]=request_page($marketPage);
     claim($denied===403,'Marketplace is disabled for assistants by default');
@@ -2158,8 +2174,9 @@ try {
     [, $soldMarket]=request_page($marketPage.'&sold=1');
     [, $soldOnly]=request_page($marketPage.'&sold=only');
     claim(str_contains($soldOnly,'marketplace-stats') && str_contains($soldOnly,'value="only" selected')
-      && str_contains($soldOnly,'CI Marktplaats') && str_contains($soldOnly,'dashboard-badge is-sold'),
-      'Sold tile filter shows sold market lots with their status badge');
+      && str_contains($soldOnly,'CI Marktplaats') && str_contains($soldOnly,'Verkocht voor € 65')
+      && !str_contains($soldOnly,'<th scope="col">Status</th>'),
+      'Sold filter shows sold market lots with history and a compact table');
     claim(!str_contains($filteredMarket,'CI Marktplaats') && str_contains($soldMarket,'Verkoophistoriek')
       && !str_contains($soldMarket,'Verkoop terugdraaien'),'Assistants can view sold history without correction controls');
     $reversal=['csrf'=>$marketToken,'action'=>'reversal','lot_id'=>$marketId,'version'=>(string)$event['id']];

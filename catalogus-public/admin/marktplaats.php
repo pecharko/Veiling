@@ -11,7 +11,7 @@ $actor = (int)$_SESSION['admin_id'];
 $role = effective_admin_role();
 $manage = can_edit_auction();
 $access = marketplace_access($pdo);
-if (!marketplace_can_access($access,$role,$actor)) {
+if (!marketplace_can_access($access,$role,stored_admin_role(),$actor)) {
     http_response_code(403);
     exit('Je hebt geen toegang tot Marktplaats.');
 }
@@ -40,7 +40,7 @@ if (is_post()) {
     catalog_lock_for_request($pdo);
     $role = effective_admin_role();
     $manage = can_edit_auction();
-    if (!marketplace_can_access(marketplace_access($pdo),$role,$actor)) {
+    if (!marketplace_can_access(marketplace_access($pdo),$role,stored_admin_role(),$actor)) {
         http_response_code(403);
         exit('Je toegang tot Marktplaats is ingetrokken.');
     }
@@ -180,6 +180,7 @@ admin_top('Marktplaats');
         <?=csrf_field()?>
         <input type="hidden" name="action" value="access">
         <p><label><input type="checkbox" name="enabled" value="1" <?=$access['enabled']?'checked':''?>> Marktplaats openen voor geselecteerde assistenten</label></p>
+        <p>Administrators en veilingmeesters die naar Assistent wisselen, krijgen automatisch toegang wanneer Marktplaats openstaat.</p>
         <?php if (!$assistants): ?><p>Er zijn geen actieve assistenten.</p><?php endif; ?>
         <?php foreach ($assistants as $assistant): ?>
           <p><label><input type="checkbox" name="assistants[]" value="<?=(int)$assistant['id']?>" <?=in_array((int)$assistant['id'],$access['assistants'],true)?'checked':''?>>
@@ -215,17 +216,13 @@ admin_top('Marktplaats');
   <div class="dashboard-table-scroll" tabindex="0" role="region" aria-label="Tabel met marktkavels">
     <table class="dashboard-table">
       <thead><tr><th scope="col">Nr.</th><th scope="col">Foto</th><th scope="col">Titel</th>
-        <th scope="col">Marktprijs</th><th scope="col">Status</th><th scope="col">Verkoopdetails</th><th scope="col">Acties</th></tr></thead>
+        <th scope="col">Marktprijs</th><th scope="col">Verkoopdetails</th><th scope="col">Acties</th></tr></thead>
       <tbody>
   <?php foreach ($lots as $lot):
       $id = (int)$lot['id'];
       $events = $history[$id] ?? [];
       $latest = $events[0] ?? null;
       $price = $latest['sale_price'] ?? null;
-      $sale = null;
-      foreach ($events as $event) {
-          if ($event['event_type'] === 'sale') { $sale = $event; break; }
-      }
       $sold = $lot['status'] === 'sold';
       $defaultPrice = lot_price_input_value($lot['market_price']);
       ?>
@@ -240,12 +237,9 @@ admin_top('Marktplaats');
         <?php else: ?><strong><?=e($lot['title'])?></strong><?php endif; ?>
       </td>
       <td><?=e($lot['market_price'] === null ? '—' : money($lot['market_price']))?></td>
-      <td><span class="dashboard-badge <?=$sold?'is-sold':'is-published'?>"><?=$sold?'Verkocht':'Beschikbaar'?></span></td>
       <td>
         <?php if ($sold): ?>
           <strong><?=e($price === null ? '—' : money($price))?></strong>
-          <div><?=e($sale['actor_name'] ?? '—')?></div>
-          <div><?=e(isset($sale) ? lot_audit_label($sale['occurred_at']) : '—')?></div>
         <?php elseif (!$events): ?>—<?php endif; ?>
         <?php $renderHistory($events); ?>
       </td>
@@ -271,7 +265,7 @@ admin_top('Marktplaats');
     </tr>
   <?php endforeach; ?>
   <?php if (!$lots): ?>
-    <tr><td colspan="7"><?= $query !== '' && $number === null ? 'Vul een geldig kavelnummer in.' : 'Geen marktkavels gevonden.' ?>
+    <tr><td colspan="6"><?= $query !== '' && $number === null ? 'Vul een geldig kavelnummer in.' : 'Geen marktkavels gevonden.' ?>
       <?php if ($query !== '' || $saleFilter !== '' || $perPage !== 20): ?><a href="<?=e(url('admin/marktplaats.php'))?>">Wis filters</a>.<?php endif; ?>
     </td></tr>
   <?php endif; ?>

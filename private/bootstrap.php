@@ -278,7 +278,8 @@ function admin_top(string $title): void {
   $logout = e(url('admin/logout.php'));
   $activeRole = effective_admin_role();
   $isAdministrator = $activeRole === 'administrator';
-  $canSwitchRole = admin_role_switch_targets(stored_admin_role()) !== [];
+  $storedRole = stored_admin_role();
+  $canSwitchRole = admin_role_switch_targets($storedRole) !== [];
   $activePage = match ($page = basename((string)($_SERVER['SCRIPT_NAME'] ?? ''))) {
     'kavel.php' => 'index.php',
     'kunstenaar-bewerken.php' => 'kunstenaars.php',
@@ -298,7 +299,7 @@ function admin_top(string $title): void {
     . $navLink('admin/verkopers.php', 'Verkopers')
     . $navLink('admin/veiling-organisatie.php', 'Veiling organisatie');
   require_once __DIR__.'/marketplace.php';
-  if (marketplace_can_access(marketplace_access(db()), $activeRole, (int)$_SESSION['admin_id'])) {
+  if (marketplace_can_access(marketplace_access(db()), $activeRole, $storedRole, (int)$_SESSION['admin_id'])) {
     $nav .= $navLink('admin/marktplaats.php', 'Marktplaats');
   }
   if (can_edit_auction()) {
