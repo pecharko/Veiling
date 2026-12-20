@@ -2139,24 +2139,26 @@ try {
       db()->prepare('UPDATE admins SET role=? WHERE id=?')->execute([$managerRole,$actor]);
       [, $closedMarket]=request_page($marketPage);
       [$blockedSale]=request_page($marketPage,$marketPost+['price'=>'65']);
-      [, $marketOrderPage]=request_page('/admin/marktplaats.php');
+      $allMarketPage='/admin/marktplaats.php?sold=1';
+      [, $marketOrderPage]=request_page($allMarketPage);
       $move=['csrf'=>$marketToken,'action'=>'reorder','lot_id'=>$marketId,'position'=>'1','order_version'=>$orderVersion($marketOrderPage)];
-      [$filteredMove]=request_page($marketPage,$move);
-      [$moved]=request_page('/admin/marktplaats.php',$move);
-      claim($filteredMove===422 && $moved===303
+      [$filteredMove]=request_page($marketPage.'&sold=1',$move);
+      [$availableMove]=request_page('/admin/marktplaats.php',$move);
+      [$moved]=request_page($allMarketPage,$move);
+      claim($filteredMove===422 && $availableMove===422 && $moved===303
         && (int)db()->query('SELECT market_position FROM lots WHERE id='.$marketId)->fetchColumn()===1,
-        'Marketplace managers can move an available lot from the unfiltered market list while sales are closed');
-      [, $orderBeforeStart]=request_page('/admin/marktplaats.php');
+        'Marketplace managers can move an available lot only in the unfiltered All lots view');
+      [, $orderBeforeStart]=request_page($allMarketPage);
       $move['order_version']=$orderVersion($orderBeforeStart);
       $move['position']='2';
       [$started]=request_page($marketPage,['csrf'=>$marketToken,'action'=>'sales-toggle','enabled'=>'1']);
-      [, $openMarket]=request_page('/admin/marktplaats.php');
-      [$lockedOrder]=request_page('/admin/marktplaats.php',$move);
+      [, $openMarket]=request_page($allMarketPage);
+      [$openOrder]=request_page($allMarketPage,$move);
       claim($blockedSale===409 && $started===303 && str_contains($closedMarket,'Start verkoop')
-        && $lockedOrder===409 && !str_contains($openMarket,'draggable="true"')
-        && !str_contains($openMarket,'<th scope="col">Verplaatsen</th>')
-        && (int)db()->query('SELECT market_position FROM lots WHERE id='.$marketId)->fetchColumn()===1,
-        'Starting sales blocks reordering in the UI and rejects an open reorder form for both manager roles');
+        && $openOrder===303 && str_contains($openMarket,'draggable="true"')
+        && str_contains($openMarket,'<th scope="col">Verplaatsen</th>')
+        && (int)db()->query('SELECT market_position FROM lots WHERE id='.$marketId)->fetchColumn()===2,
+        'Both marketplace managers can reorder from All lots during sales');
       [$stopped]=request_page($marketPage,['csrf'=>$marketToken,'action'=>'sales-toggle','enabled'=>'0']);
       claim($stopped===303,'Marketplace managers can stop sales');
     }
