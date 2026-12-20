@@ -2156,6 +2156,10 @@ try {
       'Sale is registered once with the actor and time and preserves the original market price');
     [, $filteredMarket]=request_page($marketPage);
     [, $soldMarket]=request_page($marketPage.'&sold=1');
+    [, $soldOnly]=request_page($marketPage.'&sold=only');
+    claim(str_contains($soldOnly,'marketplace-stats') && str_contains($soldOnly,'value="only" selected')
+      && str_contains($soldOnly,'CI Marktplaats') && str_contains($soldOnly,'dashboard-badge is-sold'),
+      'Sold tile filter shows sold market lots with their status badge');
     claim(!str_contains($filteredMarket,'CI Marktplaats') && str_contains($soldMarket,'Verkoophistoriek')
       && !str_contains($soldMarket,'Verkoop terugdraaien'),'Assistants can view sold history without correction controls');
     $reversal=['csrf'=>$marketToken,'action'=>'reversal','lot_id'=>$marketId,'version'=>(string)$event['id']];

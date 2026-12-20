@@ -18,8 +18,12 @@ if (!marketplace_can_access($access,$role,$actor)) {
 
 $query = is_string($_GET['q'] ?? null) ? trim($_GET['q']) : '';
 $number = preg_match('/^[0-9]{1,6}$/D',$query) && (int)$query > 0 ? (int)$query : null;
-$showSold = ($_GET['sold'] ?? '') === '1';
-$params = array_filter(['q'=>$query,'sold'=>$showSold ? '1' : ''],static fn(string $value): bool => $value !== '');
+$saleFilter = match ($_GET['sold'] ?? '') {
+    '1'=>'1',
+    'only'=>'only',
+    default=>'',
+};
+$params = array_filter(['q'=>$query,'sold'=>$saleFilter],static fn(string $value): bool => $value !== '');
 $perPage = filter_var($_GET['per_page'] ?? null,FILTER_VALIDATE_INT);
 $perPage = in_array($perPage,[20,50,100],true) ? $perPage : 20;
 $page = max(1,(int)filter_var($_GET['pagina'] ?? null,FILTER_VALIDATE_INT));
@@ -88,13 +92,23 @@ if (is_post()) {
     }
 }
 
+$availableCondition = "l.status='published' AND l.auction_only=0";
+$soldCondition = "l.status='sold'";
+$marketWhere = "FROM lots l WHERE l.sale_location='markt'";
+$counts = $pdo->query("SELECT COUNT(CASE WHEN $availableCondition THEN 1 END) AS available,
+    COUNT(CASE WHEN $soldCondition THEN 1 END) AS sold
+    $marketWhere AND l.status IN ('published','sold')")->fetch();
 $lots = [];
 $history = [];
 $total = 0;
 $pages = 1;
 if ($query === '' || $number !== null) {
-    $status = $showSold ? "(l.status='sold' OR (l.status='published' AND l.auction_only=0))" : "l.status='published' AND l.auction_only=0";
-    $where = "FROM lots l WHERE l.sale_location='markt' AND $status".($number !== null ? ' AND l.lot_number=?' : '');
+    $status = match ($saleFilter) {
+        '1'=>"($soldCondition OR ($availableCondition))",
+        'only'=>$soldCondition,
+        default=>$availableCondition,
+    };
+    $where = "$marketWhere AND $status".($number !== null ? ' AND l.lot_number=?' : '');
     $values = $number === null ? [] : [$number];
     $stmt = $pdo->prepare('SELECT COUNT(*) '.$where);
     $stmt->execute($values);
@@ -116,7 +130,7 @@ if ($query === '' || $number !== null) {
 }
 // The permanent lot number also permits finding history after a lot was removed.
 $archived = [];
-if ($number !== null && $showSold) {
+if ($number !== null && $saleFilter !== '') {
     $stmt = $pdo->prepare('SELECT e.* FROM marketplace_sale_events e
         LEFT JOIN lots l ON l.id=e.lot_id WHERE e.lot_number=? AND l.id IS NULL ORDER BY e.id DESC');
     $stmt->execute([$number]);
@@ -143,6 +157,19 @@ admin_top('Marktplaats');
 ?>
 <div class="dashboard-modern marketplace-dashboard">
 <?php if ($error !== ''): ?><div class="alert error" role="alert"><?=e($error)?></div><?php endif; ?>
+<div class="dashboard-stats dashboard-lot-stats marketplace-stats" aria-label="Overzicht marktkavels">
+  <?php foreach ([
+      ['', 'Beschikbaar', '◇', (int)$counts['available']],
+      ['only', 'Verkocht', '✓', (int)$counts['sold']],
+  ] as [$tileFilter,$label,$icon,$count]): ?>
+    <?php $tileParams = $perPage === 20 ? [] : ['per_page'=>$perPage]; ?>
+    <?php if ($tileFilter !== '') $tileParams['sold'] = $tileFilter; ?>
+    <a class="dashboard-stat" href="<?=e(url('admin/marktplaats.php',$tileParams))?>" <?=$saleFilter===$tileFilter?'aria-current="page"':''?>>
+      <span class="dashboard-icon" aria-hidden="true"><?=e($icon)?></span>
+      <div><small><?=e($label)?></small><div><strong><?=$count?></strong> <?=$count===1?'kavel':'kavels'?></div></div>
+    </a>
+  <?php endforeach; ?>
+</div>
 <section class="dashboard-panel" aria-labelledby="marketplace-lots-title">
   <div class="dashboard-panel-heading">
     <div><h2 id="marketplace-lots-title">Marktkavels</h2><p><?=$total?> <?=$total===1?'resultaat':'resultaten'?></p></div>
@@ -169,8 +196,9 @@ admin_top('Marktplaats');
     </label>
     <label><span class="sr-only">Verkoopstatus</span>
       <select name="sold">
-        <option value="" <?=!$showSold?'selected':''?>>Alleen beschikbare kavels</option>
-        <option value="1" <?=$showSold?'selected':''?>>Toon verkochte kavels</option>
+        <option value="" <?=$saleFilter===''?'selected':''?>>Alleen beschikbare kavels</option>
+        <option value="only" <?=$saleFilter==='only'?'selected':''?>>Alleen verkochte kavels</option>
+        <option value="1" <?=$saleFilter==='1'?'selected':''?>>Beschikbare en verkochte kavels</option>
       </select>
     </label>
     <label><span class="sr-only">Kavels per pagina</span>
@@ -244,7 +272,7 @@ admin_top('Marktplaats');
   <?php endforeach; ?>
   <?php if (!$lots): ?>
     <tr><td colspan="7"><?= $query !== '' && $number === null ? 'Vul een geldig kavelnummer in.' : 'Geen marktkavels gevonden.' ?>
-      <?php if ($query !== '' || $showSold || $perPage !== 20): ?><a href="<?=e(url('admin/marktplaats.php'))?>">Wis filters</a>.<?php endif; ?>
+      <?php if ($query !== '' || $saleFilter !== '' || $perPage !== 20): ?><a href="<?=e(url('admin/marktplaats.php'))?>">Wis filters</a>.<?php endif; ?>
     </td></tr>
   <?php endif; ?>
       </tbody>
