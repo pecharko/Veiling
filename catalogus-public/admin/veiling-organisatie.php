@@ -27,8 +27,8 @@ if (is_post()) {
     $lotId = filter_var($_POST['lot_id'] ?? null, FILTER_VALIDATE_INT, ['options'=>['min_range'=>1]]);
     if ($action === 'startbid') {
       $bid = $_POST['starting_bid'] ?? null;
-      if (!$lotId || !is_string($bid) || ($bid !== '' && !lot_positive_whole_euro_valid($bid))) {
-        throw new InvalidArgumentException('Vul een startbod in hele euro’s in, vanaf € 1, of laat het veld leeg.');
+      if (!$lotId || !is_string($bid) || ($bid !== '' && !lot_whole_euro_valid($bid))) {
+        throw new InvalidArgumentException('Vul een startbod in hele euro’s in, vanaf € 0, of laat het veld leeg.');
       }
       $pdo->beginTransaction();
       $stmt = $pdo->prepare("SELECT starting_bid FROM lots WHERE id=? AND sale_location='veiling' FOR UPDATE");
@@ -68,7 +68,7 @@ if (is_post()) {
 $rows = $pdo->query($select)->fetchAll(PDO::FETCH_ASSOC);
 $orderVersion = hash('sha256', implode(',', array_map(static fn (array $r): string => $r['id'].':'.($r['auction_number'] ?? 'null'), $rows)));
 $total = count($rows);
-$withoutBid = array_filter($rows,static fn(array $row): bool => !lot_positive_whole_euro_valid(lot_price_input_value($row['starting_bid'])));
+$withoutBid = array_filter($rows,static fn(array $row): bool => !lot_whole_euro_valid(lot_price_input_value($row['starting_bid'])));
 if ($missingBid) $rows = $withoutBid;
 admin_top('Veiling organisatie');
 ?>
@@ -105,7 +105,7 @@ admin_top('Veiling organisatie');
           <td><?php if (!empty($row['cover'])): ?><img class="dashboard-cover" src="<?=e(url($row['cover']))?>" alt="" loading="lazy" width="52" height="52"><?php else: ?><span class="dashboard-cover-empty" aria-label="Geen foto">▧</span><?php endif; ?></td>
           <td><a href="<?=e(url('admin/kavel.php',['id'=>(int)$row['id']]))?>"><?=e($row['title'])?></a></td>
           <td>
-            <?php $bid = lot_price_input_value($row['starting_bid']); $validBid = lot_positive_whole_euro_valid($bid); ?>
+            <?php $bid = lot_price_input_value($row['starting_bid']); $validBid = lot_whole_euro_valid($bid); ?>
             <?php if ($bid !== '' && !$validBid): ?><p class="alert warning">Ongeldig opgeslagen startbod: <?=e(money($row['starting_bid']))?></p><?php endif; ?>
             <?php if ($canEdit): ?>
             <form method="post" action="<?=e($pageUrl)?>">
@@ -114,7 +114,7 @@ admin_top('Veiling organisatie');
               <input type="hidden" name="lot_id" value="<?=(int)$row['id']?>">
               <input type="hidden" name="previous_bid" value="<?=e((string)$row['starting_bid'])?>">
               <label class="sr-only" for="bid-<?=(int)$row['id']?>">Startbod voor kavel <?=(int)$row['lot_number']?></label>
-              <input id="bid-<?=(int)$row['id']?>" type="number" min="1" max="9999999999" step="1" name="starting_bid" value="<?=e($validBid ? $bid : '')?>">
+              <input id="bid-<?=(int)$row['id']?>" type="number" min="0" max="9999999999" step="1" name="starting_bid" value="<?=e($validBid ? $bid : '')?>">
               <button type="submit" class="secondary">Opslaan</button>
             </form>
             <?php elseif ($validBid): ?><?=e(money($row['starting_bid']))?><?php elseif ($bid === ''): ?>—<?php endif; ?>

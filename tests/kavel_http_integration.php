@@ -2300,21 +2300,32 @@ try {
   $oldBid=db()->query('SELECT starting_bid FROM lots WHERE id='.$bidLot)->fetchColumn();
   try {
     $bidPost=['csrf'=>token($bidForm),'action'=>'startbid','lot_id'=>$bidLot,'previous_bid'=>(string)$oldBid];
-    [$invalidBid,$invalidBidBody]=request_page($bidPage,$bidPost+['starting_bid'=>'0']);
+    [$invalidBid,$invalidBidBody]=request_page($bidPage,$bidPost+['starting_bid'=>'-1']);
     [$filteredMove]=request_page($bidPage,['csrf'=>token($bidForm),'lot_id'=>$bidLot,'position'=>'1']);
-    [$savedBid]=request_page($bidPage,$bidPost+['starting_bid'=>'75']);
+    [$savedBid]=request_page($bidPage,$bidPost+['starting_bid'=>'0']);
     [, $withoutBidPage]=request_page($bidPage);
     $noMissingBid=(int)db()->query("SELECT COUNT(*) FROM lots WHERE sale_location='veiling'
-      AND (starting_bid IS NULL OR starting_bid<1 OR starting_bid<>FLOOR(starting_bid))")->fetchColumn()===0;
+      AND (starting_bid IS NULL OR starting_bid<0 OR starting_bid<>FLOOR(starting_bid))")->fetchColumn()===0;
     claim(str_contains($bidForm,'>Alle kavels</small>') && str_contains($withoutBidPage,'>Kavels zonder startbod</small>')!==$noMissingBid
       && !str_contains($withoutBidPage,'data-id="'.$bidLot.'"') && !str_contains($withoutBidPage,'id="auction-drop-form"'),
       'Auction filter tiles preserve startbid editing and hide newly completed lots without enabling reorder');
-    claim($invalidBid===200 && str_contains($invalidBidBody,'vanaf € 1') && $filteredMove===422
-      && $savedBid===303 && (int)db()->query('SELECT starting_bid FROM lots WHERE id='.$bidLot)->fetchColumn()===75,
-      'Inline startbid validates whole positive euros and permits editing without enabling filtered reorder');
+    $savedStartBid=db()->query('SELECT starting_bid FROM lots WHERE id='.$bidLot)->fetchColumn();
+    claim($invalidBid===200 && str_contains($invalidBidBody,'vanaf € 0') && $filteredMove===422
+      && $savedBid===303 && $savedStartBid!==null && (int)$savedStartBid===0,
+      'Inline startbid accepts an explicit zero and rejects a negative amount');
   } finally {
     db()->prepare('UPDATE lots SET starting_bid=? WHERE id=?')->execute([$oldBid,$bidLot]);
   }
+
+  [, $zeroPriceEditor]=request_page('/admin/kavel.php');
+  [$zeroPriceStatus]=request_page('/admin/kavel.php',['csrf'=>token($zeroPriceEditor),'action'=>'save','id'=>'0',
+    'lot_number'=>'950102','title'=>'CI Kavel met nulprijzen','status'=>'draft','sale_location'=>'veiling',
+    'starting_bid'=>'0','market_price'=>'0']);
+  $zeroPriceLot=by_number(950102);
+  claim($zeroPriceStatus===303 && isset($zeroPriceLot['starting_bid'],$zeroPriceLot['market_price'])
+    && (int)$zeroPriceLot['starting_bid']===0 && (int)$zeroPriceLot['market_price']===0,
+    'Kavel editor accepts zero for both the auction starting bid and the marketplace asking price');
+  db()->exec('DELETE FROM lots WHERE lot_number=950102');
 
   // Logout is a state-changing action and must require a valid POST + CSRF.
   [$status] = request_page('/admin/logout.php');

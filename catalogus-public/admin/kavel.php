@@ -224,7 +224,7 @@ if(is_post()){
     elseif(lot_is_sold_market($lot ?? []) && lot_price_input_value($lot['market_price']) !== $marketPrice)
       $error='De oorspronkelijke marktprijs blijft behouden zolang het kavel verkocht is.';
     elseif($marketPrice!=='' && !lot_is_sold_market($lot ?? []) && !lot_whole_euro_valid($marketPrice))$error='Marktprijs: vul een geheel aantal euro’s in (zonder decimalen, maximaal 10 cijfers).';
-    elseif($startingBid!=='' && !lot_positive_whole_euro_valid($startingBid))$error='Startbod: vul een geheel aantal euro’s in, vanaf € 1 (maximaal 10 cijfers).';
+    elseif($startingBid!=='' && !lot_whole_euro_valid($startingBid))$error='Startbod: vul een geheel aantal euro’s in, vanaf € 0 (maximaal 10 cijfers).';
     else{
       // Valideer alle uploadstatussen voordat er een kavel wordt aangemaakt of gewijzigd.
       try{
@@ -585,7 +585,7 @@ if ($error === $cancelAuctionWarning) {
             <div class="lot-editor-percentage-ticks" aria-hidden="true"><span>0%</span><span>30%</span><span>60%</span></div>
             <p id="lot-seller-percentage-hint">Bij 30% of 60% moet je een verkoper selecteren. Ontbrekende bankgegevens kun je later aanvullen.</p>
           </div>
-          <div class="lot-editor-fields lot-editor-two"><label>Marktprijs (€)<input type="number" min="0" step="1" <?=lot_is_sold_market($lot ?? [])?'readonly ':''?>name="market_price" value="<?=e(lot_price_input_value($d['market_price'], $submitted !== null))?>" placeholder="0"></label><label>Startbod (€)<input type="number" min="1" max="9999999999" step="1" name="starting_bid" value="<?=e(lot_price_input_value($d['starting_bid'], $submitted !== null))?>" placeholder="0"></label></div>
+          <div class="lot-editor-fields lot-editor-two"><label>Marktprijs (€)<input type="number" min="0" step="1" <?=lot_is_sold_market($lot ?? [])?'readonly ':''?>name="market_price" value="<?=e(lot_price_input_value($d['market_price'], $submitted !== null))?>" placeholder="0"></label><label>Startbod (€)<input type="number" min="0" max="9999999999" step="1" name="starting_bid" value="<?=e(lot_price_input_value($d['starting_bid'], $submitted !== null))?>" placeholder="0"></label></div>
         </section>
       </div>
     </div>
