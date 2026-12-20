@@ -6,6 +6,7 @@ require dirname(__DIR__, 2) . '/private/images.php';
 require_once dirname(__DIR__, 2) . '/private/photo_delete_safety.php';
 require_once dirname(__DIR__, 2) . '/private/catalog_mutex.php';
 require dirname(__DIR__, 2) . '/private/lot_form.php';
+require_once dirname(__DIR__, 2) . '/private/marketplace.php';
 require_once dirname(__DIR__, 2) . '/private/admin_names.php';
 require_once dirname(__DIR__, 2) . '/private/lot_permissions.php';
 require_once dirname(__DIR__, 2) . '/private/lot_categories.php';
@@ -39,6 +40,28 @@ if(is_post()){
     exit('Geen rechten om kavels aan te maken.');
   }
   $action=(string)($_POST['action']??'save');
+  if ($action === 'correct-market-sale') {
+    if (!can_edit_auction()) {
+      http_response_code(403);
+      exit('Geen rechten om de verkoopprijs te corrigeren.');
+    }
+    try {
+      $pdo->beginTransaction();
+      marketplace_record($pdo,$id,'correction',$_POST['price'] ?? null,$_POST['version'] ?? null,(int)$_SESSION['admin_id']);
+      $pdo->commit();
+      flash('Verkoopprijs gecorrigeerd.');
+      redirect('admin/kavel.php',['id'=>$id]);
+    } catch (DomainException|InvalidArgumentException $exception) {
+      if ($pdo->inTransaction()) $pdo->rollBack();
+      http_response_code($exception instanceof DomainException ? 409 : 422);
+      $error = $exception->getMessage();
+    } catch (Throwable $exception) {
+      if ($pdo->inTransaction()) $pdo->rollBack();
+      error_log('[Kavel verkoopprijs] Corrigeren mislukt.');
+      http_response_code(500);
+      $error = 'De verkoopprijs kon niet worden gecorrigeerd. Vernieuw de pagina en controleer de verkoop.';
+    }
+  }
   if($action==='add-photo' && $lot){
     $ajax = str_contains((string)($_SERVER['HTTP_ACCEPT'] ?? ''), 'application/json');
     $uploaded = 0;
@@ -192,10 +215,16 @@ if(is_post()){
     elseif(mb_strlen($category)>120 || ($category!=='' && !lot_category_exists($pdo,$category)))$error='Kies een categorie uit de lijst.';
     elseif(!in_array($saleLocation,['markt','veiling'],true))$error='Kies een geldige verkoopplaats.';
     elseif($status==='canceled' && ($saleLocation==='veiling' || (($lot['sale_location'] ?? '')==='veiling')))$error='Zet dit kavel eerst afzonderlijk over naar Markt en sla op voordat je het kunt annuleren.';
+    elseif(lot_is_sold_market($lot ?? []) && ($status !== 'sold' || $saleLocation !== 'markt'))
+      $error='Draai de verkoop eerst terug via Marktplaats voordat je de status of verkoopplaats wijzigt.';
+    elseif($saleLocation==='markt' && $status==='sold' && !lot_is_sold_market($lot ?? []))
+      $error='Registreer een marktverkoop via Marktplaats.';
     elseif($title==='')$error='Een titel is verplicht.';
     elseif (lot_publication_conflict($status, $saleLocation, $auctionOnly)) $error='Dit kavel is uitsluitend voor de veiling. Kies Veiling als verkoopplaats om het te publiceren. Publicatie afgebroken.';
-    elseif($marketPrice!=='' && !lot_whole_euro_valid($marketPrice))$error='Marktprijs: vul een geheel aantal euro’s in (zonder decimalen, maximaal 10 cijfers).';
-    elseif($startingBid!=='' && !lot_whole_euro_valid($startingBid))$error='Startbod: vul een geheel aantal euro’s in (zonder decimalen, maximaal 10 cijfers).';
+    elseif(lot_is_sold_market($lot ?? []) && lot_price_input_value($lot['market_price']) !== $marketPrice)
+      $error='De oorspronkelijke marktprijs blijft behouden zolang het kavel verkocht is.';
+    elseif($marketPrice!=='' && !lot_is_sold_market($lot ?? []) && !lot_whole_euro_valid($marketPrice))$error='Marktprijs: vul een geheel aantal euro’s in (zonder decimalen, maximaal 10 cijfers).';
+    elseif($startingBid!=='' && !lot_whole_euro_valid($startingBid))$error='Startbod: vul een geheel aantal euro’s in, vanaf € 0 (maximaal 10 cijfers).';
     else{
       // Valideer alle uploadstatussen voordat er een kavel wordt aangemaakt of gewijzigd.
       try{
@@ -253,13 +282,17 @@ if(is_post()){
           if ($saleLocation === 'veiling' && $auctionNumber === null) {
             $auctionNumber = next_auction_number($pdo);
           }
-          $values=[$nr,$title,$subtitle,$category,$description,$details,$marketPrice===''?null:(string)(int)$marketPrice,$startingBid===''?null:(string)(int)$startingBid,(int)$auctionOnly,$status,$saleLocation,$auctionNumber,$sellerId,$sellerPercentage];
+          $values=[$nr,$title,$subtitle,$category,$description,$details,lot_is_sold_market($lot ?? []) ? $lot['market_price'] : ($marketPrice===''?null:(string)(int)$marketPrice),$startingBid===''?null:(string)(int)$startingBid,(int)$auctionOnly,$status,$saleLocation,$auctionNumber,$sellerId,$sellerPercentage];
           $lotFieldsChanged=!$id || lot_effective_fields_changed($lot,$values)
             || (int)$buddyId !== (int)($lot['buddy_admin_id']??0);
           if($id){
             if($lotFieldsChanged) {
               $st=$pdo->prepare('UPDATE lots SET lot_number=?,title=?,subtitle=?,category=?,description=?,details=?,market_price=?,starting_bid=?,auction_only=?,status=?,sale_location=?,auction_number=?,seller_id=?,seller_percentage=?,buddy_admin_id=? WHERE id=?');
               $st->execute([...$values,$buddyId,$id]);
+              $keepsMarketPosition = $saleLocation === 'markt' && ($status === 'sold' || ($status === 'published' && !$auctionOnly));
+              if (isset($lot['market_position']) && !$keepsMarketPosition) {
+                $pdo->prepare('UPDATE lots SET market_position=NULL WHERE id=?')->execute([$id]);
+              }
               lot_audit_touch($pdo,$id,(int)$_SESSION['admin_id']);
             }
           } else {
@@ -373,6 +406,8 @@ $submitted = ($error !== '' && is_post() && ($_POST['action'] ?? 'save') === 'sa
 $d=lot_form_values($defaults,$lot?:null,$submitted);
 if ($submitted !== null && $suggestedNumber !== '') $d['lot_number'] = (string)$suggestedNumber;
 $canEditLot = !$lot || lot_can_edit(effective_admin_role(), (int)$_SESSION['admin_id'], $lot);
+$sale = lot_is_sold_market($lot ?? []) && can_edit_auction() && marketplace_sales_enabled($pdo) !== null
+  ? marketplace_latest_event($pdo,$id) : null;
 $availableCategories = lot_category_names($pdo);
 $selectedSeller=null;
 $sellerBankMissing=false;
@@ -441,12 +476,27 @@ if ($error === $cancelAuctionWarning) {
       <?php if($canEditLot): ?><button form="lot-editor-form" class="primary" type="submit"><?=$lot?'Wijzigingen opslaan':'Kavel opslaan'?></button><?php endif; ?>
     </div>
   </div>
+  <?php if (isset($sale['sale_price'])): ?>
+    <section class="lot-editor-card" aria-labelledby="market-sale-title">
+      <div class="lot-editor-card-header"><h2 id="market-sale-title">Verkoopprijs</h2></div>
+      <form method="post" class="lot-editor-fields lot-editor-two">
+        <?=csrf_field()?>
+        <input type="hidden" name="id" value="<?=$id?>">
+        <input type="hidden" name="action" value="correct-market-sale">
+        <input type="hidden" name="version" value="<?=e((string)$sale['id'])?>">
+        <label>Verkoopprijs (€)
+          <input type="number" name="price" min="1" max="9999999999" step="1" required value="<?=e((string)$sale['sale_price'])?>">
+        </label>
+        <div><button class="secondary" type="submit">Prijs corrigeren</button></div>
+      </form>
+    </section>
+  <?php endif; ?>
   <form id="lot-editor-form" method="post" enctype="multipart/form-data">
     <?=csrf_field()?><input type="hidden" name="id" value="<?=$id?>"><input type="hidden" name="action" value="save"><input type="hidden" name="donation_confirmed" value="0">
     <fieldset <?=!$canEditLot?'disabled':''?> style="border:0;padding:0;margin:0;min-width:0">
         <?php if (lot_can_change_publication(effective_admin_role())): ?>
         <section class="lot-editor-card lot-editor-publication"><div class="lot-editor-card-header"><div><h2>Publicatie</h2><p>Bepaal of bezoekers dit kavel mogen zien.</p></div></div>
-          <div class="lot-editor-fields lot-editor-two"><?php if($canEditLot): ?><label>Status<select name="status"><option value="draft" <?=$d['status']==='draft'?'selected':''?>>Nieuw — niet zichtbaar</option><option value="published" <?=$d['status']==='published'?'selected':''?>>Gepubliceerd</option><option value="sold" <?=$d['status']==='sold'?'selected':''?>>Verkocht</option><option value="canceled" <?=$d['status']==='canceled'?'selected':''?>>Canceled</option></select></label><?php else: ?><p class="lot-editor-help"><strong>Status:</strong> <?=(['draft'=>'Nieuw — niet zichtbaar','published'=>'Gepubliceerd','sold'=>'Verkocht','canceled'=>'Canceled'][$d['status']] ?? 'Onbekend')?>. Alleen Veilingmeester en Administrator mogen publicatie wijzigen.</p><?php endif; ?><label>Verkoopplaats <select name="sale_location"><option value="markt" <?=$d['sale_location']==='markt'?'selected':''?>>Markt</option><option value="veiling" <?=$d['sale_location']==='veiling'?'selected':''?>>Veiling</option></select></label><p class="lot-editor-help lot-full">Nieuwe kavels staan standaard als nieuw en niet zichtbaar op Markt. Administrator en Veilingmeester kunnen de publicatiestatus en verkoopplaats meteen aanpassen. Een gepubliceerd kavel wordt pas zichtbaar als de veilingwebsite zelf openbaar staat.</p></div>
+          <div class="lot-editor-fields lot-editor-two"><?php if(lot_is_sold_market($lot ?? [])): ?><input type="hidden" name="status" value="sold"><p><strong>Status:</strong> Verkocht · <a href="<?=e(url('admin/marktplaats.php',['q'=>(string)$d['lot_number'],'sold'=>'1']))?>">Bekijk in Marktplaats</a></p><?php elseif($canEditLot): ?><label>Status<select name="status"><option value="draft" <?=$d['status']==='draft'?'selected':''?>>Nieuw — niet zichtbaar</option><option value="published" <?=$d['status']==='published'?'selected':''?>>Gepubliceerd</option><option value="sold" data-lot-auction-sold <?=$d['status']==='sold'?'selected':''?>>Verkocht</option><option value="canceled" <?=$d['status']==='canceled'?'selected':''?>>Canceled</option></select></label><?php else: ?><p class="lot-editor-help"><strong>Status:</strong> <?=(['draft'=>'Nieuw — niet zichtbaar','published'=>'Gepubliceerd','sold'=>'Verkocht','canceled'=>'Canceled'][$d['status']] ?? 'Onbekend')?>. Alleen Veilingmeester en Administrator mogen publicatie wijzigen.</p><?php endif; ?><?php if(lot_is_sold_market($lot ?? [])): ?><input type="hidden" name="sale_location" value="markt"><p><strong>Verkoopplaats:</strong> Markt</p><?php else: ?><label>Verkoopplaats <select name="sale_location"><option value="markt" <?=$d['sale_location']==='markt'?'selected':''?>>Markt</option><option value="veiling" <?=$d['sale_location']==='veiling'?'selected':''?>>Veiling</option></select></label><?php endif; ?><p class="lot-editor-help lot-full">Nieuwe kavels staan standaard als nieuw en niet zichtbaar op Markt. Administrator en Veilingmeester kunnen de publicatiestatus en verkoopplaats meteen aanpassen. Een gepubliceerd kavel wordt pas zichtbaar als de veilingwebsite zelf openbaar staat.</p></div>
         </section>
         <?php endif; ?>
     <div class="lot-editor-layout lot-editor-layout--single">
@@ -535,7 +585,7 @@ if ($error === $cancelAuctionWarning) {
             <div class="lot-editor-percentage-ticks" aria-hidden="true"><span>0%</span><span>30%</span><span>60%</span></div>
             <p id="lot-seller-percentage-hint">Bij 30% of 60% moet je een verkoper selecteren. Ontbrekende bankgegevens kun je later aanvullen.</p>
           </div>
-          <div class="lot-editor-fields lot-editor-two"><label>Marktprijs (€)<input type="number" min="0" step="1" name="market_price" value="<?=e(lot_price_input_value($d['market_price'], $submitted !== null))?>" placeholder="0"></label><label>Startbod (€)<input type="number" min="0" step="1" name="starting_bid" value="<?=e(lot_price_input_value($d['starting_bid'], $submitted !== null))?>" placeholder="0"></label></div>
+          <div class="lot-editor-fields lot-editor-two"><label>Marktprijs (€)<input type="number" min="0" step="1" <?=lot_is_sold_market($lot ?? [])?'readonly ':''?>name="market_price" value="<?=e(lot_price_input_value($d['market_price'], $submitted !== null))?>" placeholder="0"></label><label>Startbod (€)<input type="number" min="0" max="9999999999" step="1" name="starting_bid" value="<?=e(lot_price_input_value($d['starting_bid'], $submitted !== null))?>" placeholder="0"></label></div>
         </section>
       </div>
     </div>
@@ -626,4 +676,17 @@ if ($error === $cancelAuctionWarning) {
 <script src="<?=e(url('admin/lot-unsaved-warning.js', ['v'=>substr((string)hash_file('sha256', __DIR__ . '/lot-unsaved-warning.js'), 0, 12)]))?>" defer></script>
 
 <script src="<?=e(url('admin/lot-seller-picker.js', ['v'=>substr((string)hash_file('sha256', __DIR__ . '/lot-seller-picker.js'), 0, 12)]))?>" defer></script>
+<script>
+(() => {
+  const sold = document.querySelector('[data-lot-auction-sold]');
+  const location = document.querySelector('select[name="sale_location"]');
+  if (!sold || !location) return;
+  const sync = () => {
+    sold.disabled = location.value === 'markt';
+    if (sold.disabled && sold.selected) sold.parentElement.value = 'published';
+  };
+  location.addEventListener('change', sync);
+  sync();
+})();
+</script>
 <?php admin_bottom(); ?>

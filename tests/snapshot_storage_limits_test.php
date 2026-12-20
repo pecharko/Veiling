@@ -90,7 +90,7 @@ foreach ($tables['seller_images'] as $image) {
     }
 }
 $dbJson=json_encode(
-    ['format'=>'41lokeren-v12-catalog-only','created_at'=>gmdate('c'),'tables'=>$tables],
+    ['format'=>'41lokeren-v13-catalog-only','created_at'=>gmdate('c'),'tables'=>$tables],
     JSON_THROW_ON_ERROR|JSON_INVALID_UTF8_SUBSTITUTE
 );
 $exactRequirement=$margin+$actualPhotoBytes+strlen($dbJson);

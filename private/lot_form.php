@@ -27,6 +27,10 @@ function lot_whole_euro_valid(string $value): bool {
   return preg_match('/\\A[0-9]{1,10}\\z/D', $value) === 1 && (int)$value <= 9999999999;
 }
 
+function lot_positive_whole_euro_valid(string $value): bool {
+  return lot_whole_euro_valid($value) && (int)$value > 0;
+}
+
 /**
  * Show whole stored euro amounts without cents and preserve fractional legacy data exactly.
  * Never round, truncate or silently rewrite a saved legacy price.

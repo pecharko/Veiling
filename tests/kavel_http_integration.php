@@ -6,6 +6,7 @@ declare(strict_types=1);
  */
 require dirname(__DIR__) . '/private/bootstrap.php';
 require dirname(__DIR__) . '/private/catalog_mutex.php';
+require_once dirname(__DIR__) . '/private/marketplace.php';
 // Exercise the public artist overview and profile contracts during routed PHP HTTP CI.
 (static function (): void {
   require __DIR__ . '/public_artist_profile_contract_test.php';
@@ -90,6 +91,9 @@ function by_number(int $nr): array|false {
 }
 
 try {
+  claim(marketplace_requires_open_confirmation(new DateTimeImmutable('2027-09-14T21:59:59+00:00'))
+    && !marketplace_requires_open_confirmation(new DateTimeImmutable('2027-09-14T22:00:00+00:00')),
+    'Early opening confirmation stops at midnight on 15 September in Belgium');
   claim(money('850.50') === '€ 850,50'
       && money('1234.56') === '€ 1.234,56'
       && money('100') === '€ 100'
@@ -1186,7 +1190,7 @@ try {
   [$httpStatus, $editor] = request_page('/admin/kavel.php?id='.$auctionId);
   [$httpStatus] = request_page('/admin/kavel.php?id='.$auctionId, [
     'csrf'=>token($editor), 'action'=>'save', 'id'=>(string)$auctionId,
-    'lot_number'=>'301', 'title'=>'Auction one', 'sale_location'=>'markt', 'status'=>'sold'
+    'lot_number'=>'301', 'title'=>'Auction one', 'sale_location'=>'markt', 'status'=>'published'
   ]);
   claim($httpStatus===303 && by_number(301)['sale_location']==='markt' &&
     by_number(301)['auction_number']===null && (int)by_number(302)['auction_number']===1,
@@ -2024,10 +2028,14 @@ try {
     claim($status===303 && $firstOrderId($updatedLotOrder)===$hiddenLotId
       && strpos($updatedLotOrder,'data-id="'.$orderLots[1].'"') < strpos($updatedLotOrder,'data-id="'.$orderLots[0].'"'),
       'Inline publication prepends lot and preserves the previous relative order');
-    [$status] = request_page('/admin/index.php',['csrf'=>token($updatedLotOrder),'action'=>'lot-status',
+    [$directStatus] = request_page('/admin/index.php',['csrf'=>token($updatedLotOrder),'action'=>'lot-status',
       'lot_id'=>$orderLots[1],'status'=>'sold']);
+    claim($directStatus===422,'Market sales cannot bypass registration via the general lot overview');
+    [$enabled] = request_page('/admin/marktplaats.php',['csrf'=>token($updatedLotOrder),'action'=>'sales-toggle','enabled'=>'1','confirm_early_sale'=>'1']);
+    [$status] = request_page('/admin/marktplaats.php',['csrf'=>token($updatedLotOrder),'action'=>'sale',
+      'lot_id'=>$orderLots[1],'version'=>'0','price'=>'62']);
     [, $soldOrder] = request_page($lotOrderPage);
-    claim($status===303 && $firstOrderId($soldOrder)===$hiddenLotId, 'Published-to-sold transition keeps the existing order');
+    claim($enabled===303 && $status===303 && $firstOrderId($soldOrder)===$hiddenLotId, 'Published-to-sold transition keeps the existing order');
 
     [, $newLotEditor] = request_page('/admin/kavel.php');
     [$status] = request_page('/admin/kavel.php',['csrf'=>token($newLotEditor),'action'=>'save','id'=>'0',
@@ -2113,10 +2121,211 @@ try {
     $removePopularity = db()->prepare('DELETE FROM visitor_stats_lot_totals WHERE lot_id=?');
     foreach ($orderLots as $id) {
       $removePopularity->execute([$id]);
+      db()->prepare('DELETE FROM marketplace_sale_events WHERE lot_id=?')->execute([$id]);
       db()->prepare('DELETE FROM lots WHERE id=?')->execute([$id]);
     }
     foreach ($orderArtists as $id) db()->prepare('DELETE FROM lot_sellers WHERE id=?')->execute([$id]);
   }
+
+  // A selected assistant can sell a published market lot without a list price.
+  $marketNumber=950101;
+  db()->prepare("INSERT INTO lots (lot_number,title,description,details,status,sale_location)
+      VALUES (?,'CI Marktplaats','','','published','markt')")->execute([$marketNumber]);
+  $marketId=(int)db()->lastInsertId();
+  $marketPage='/admin/marktplaats.php?q='.$marketNumber;
+  [, $marketHtml]=request_page($marketPage);
+  $marketToken=token($marketHtml);
+  $marketPost=['csrf'=>$marketToken,'action'=>'sale','lot_id'=>$marketId,'version'=>'0'];
+  try {
+    $marketPositionsBefore=db()->query('SELECT id,market_position FROM lots ORDER BY id')->fetchAll(PDO::FETCH_KEY_PAIR);
+    db()->exec('UPDATE marketplace_access SET enabled=0 WHERE id=1');
+    foreach (['administrator','veilingmeester'] as $managerRole) {
+      db()->prepare('UPDATE admins SET role=? WHERE id=?')->execute([$managerRole,$actor]);
+      [, $closedMarket]=request_page($marketPage);
+      [$blockedSale]=request_page($marketPage,$marketPost+['price'=>'65']);
+      $allMarketPage='/admin/marktplaats.php?sold=1';
+      [, $marketOrderPage]=request_page($allMarketPage);
+      $move=['csrf'=>$marketToken,'action'=>'reorder','lot_id'=>$marketId,'position'=>'1','order_version'=>$orderVersion($marketOrderPage)];
+      [$filteredMove]=request_page($marketPage.'&sold=1',$move);
+      [$availableMove]=request_page('/admin/marktplaats.php',$move);
+      [$moved]=request_page($allMarketPage,$move);
+      claim($filteredMove===422 && $availableMove===422 && $moved===303
+        && (int)db()->query('SELECT market_position FROM lots WHERE id='.$marketId)->fetchColumn()===1,
+        'Marketplace managers can move an available lot only in the unfiltered All lots view');
+      [, $orderBeforeStart]=request_page($allMarketPage);
+      $move['order_version']=$orderVersion($orderBeforeStart);
+      $move['position']='2';
+      $startSale=['csrf'=>$marketToken,'action'=>'sales-toggle','enabled'=>'1'];
+      [$started,$startNotice]=request_page($marketPage,$startSale);
+      if (marketplace_requires_open_confirmation()) {
+        claim($started===200 && str_contains($startNotice,'De verkoopdagen beginnen pas eind september 2027.')
+          && str_contains($startNotice,'Ja, open de marktplaats')
+          && !db()->query('SELECT enabled FROM marketplace_access WHERE id=1')->fetchColumn(),
+          'Starting early shows an explicit confirmation and keeps sales closed');
+        [$started]=request_page($marketPage,$startSale+['confirm_early_sale'=>'1']);
+      }
+      [, $openMarket]=request_page($allMarketPage);
+      [$openOrder]=request_page($allMarketPage,$move);
+      claim($blockedSale===409 && $started===303 && str_contains($closedMarket,'Start verkoop')
+        && $openOrder===303 && str_contains($openMarket,'draggable="true"')
+        && str_contains($openMarket,'<th scope="col">Verplaatsen</th>')
+        && (int)db()->query('SELECT market_position FROM lots WHERE id='.$marketId)->fetchColumn()===2,
+        'Both marketplace managers can reorder from All lots during sales');
+      [$stopped]=request_page($marketPage,['csrf'=>$marketToken,'action'=>'sales-toggle','enabled'=>'0']);
+      claim($stopped===303,'Marketplace managers can stop sales');
+    }
+    [, $withoutMarketPrice]=request_page($marketPage.'&prijs=zonder');
+    claim(str_contains($withoutMarketPrice,'Marktplaats organisatie')
+      && str_contains($withoutMarketPrice,'>Kavels zonder marktprijs</small>')
+      && str_contains($withoutMarketPrice,'type="hidden" name="prijs" value="zonder"')
+      && str_contains($withoutMarketPrice,'CI Marktplaats')
+      && !str_contains($withoutMarketPrice,'<th scope="col">Verplaatsen</th>'),
+      'Missing market price tile filters the list and keeps that filter during search');
+    db()->prepare('UPDATE lots SET market_price=0 WHERE id=?')->execute([$marketId]);
+    [, $marketPriceZero]=request_page($marketPage.'&prijs=zonder');
+    db()->prepare('UPDATE lots SET market_price=NULL WHERE id=?')->execute([$marketId]);
+    claim(!str_contains($marketPriceZero,'CI Marktplaats'),'An explicitly saved zero marketplace price is not missing');
+    db()->prepare("UPDATE admins SET role='assistant' WHERE id=?")->execute([$actor]);
+    [$closedStatus,$closedForAssistant]=request_page($marketPage);
+    [, $assistantOverview]=request_page('/admin/index.php');
+    [$deniedStart]=request_page($marketPage,['csrf'=>$marketToken,'action'=>'sales-toggle','enabled'=>'1']);
+    [$deniedMove]=request_page('/admin/marktplaats.php',$move);
+    claim($closedStatus===200 && $deniedStart===403 && $deniedMove===403
+      && str_contains($assistantOverview,'href="/admin/marktplaats.php"')
+      && str_contains($closedForAssistant,'Verkoop gesloten') && !str_contains($closedForAssistant,'Verkoop registreren')
+      && !str_contains($closedForAssistant,'<th scope="col">Acties</th>')
+      && !str_contains($closedForAssistant,'<th scope="col">Verkoopdetails</th>'),
+      'All assistants can view Marketplace while sales are closed, without managing sales or order');
+    db()->exec('UPDATE marketplace_access SET enabled=1 WHERE id=1');
+    [$allowed,$assistantMarket]=request_page($marketPage);
+    claim($allowed===200 && str_contains($assistantMarket,'Verkoop registreren') && !str_contains($assistantMarket,'Stop verkoop')
+      && str_contains($assistantMarket,'<th scope="col">Acties</th>')
+      && !str_contains($assistantMarket,'<th scope="col">Verkoopdetails</th>'),
+      'Any assistant can register sales when a manager opens sales');
+    [, $pagedMarket]=request_page($marketPage.'&per_page=50&pagina=99');
+    claim(str_contains($pagedMarket,'class="dashboard-filters"') && str_contains($pagedMarket,'class="dashboard-table"')
+      && str_contains($pagedMarket,'value="50" selected') && str_contains($pagedMarket,'Pagina 1 / 1')
+      && str_contains($pagedMarket,'CI Marktplaats'),
+      'Marketplace retains the requested page size and clamps an out-of-range filtered page');
+    foreach (['0','-1','6.5','6.0'] as $invalidPrice) {
+      [$invalidSale]=request_page($marketPage,$marketPost+['price'=>$invalidPrice]);
+      claim($invalidSale===422 && by_number($marketNumber)['status']==='published','Invalid sale price leaves the lot available');
+    }
+    [$sold]=request_page($marketPage,$marketPost+['price'=>'65']);
+    [$duplicate]=request_page($marketPage,$marketPost+['price'=>'70']);
+    $event=db()->query('SELECT * FROM marketplace_sale_events WHERE lot_id='.$marketId)->fetch();
+    claim($sold===303 && $duplicate===409 && (int)$event['sale_price']===65
+      && (int)$event['actor_id']===$actor && $event['occurred_at']!==null && by_number($marketNumber)['market_price']===null
+      && (int)by_number($marketNumber)['market_position']===2,
+      'Sale is registered once and keeps the original market price and position');
+    [, $filteredMarket]=request_page($marketPage);
+    [, $soldMarket]=request_page($marketPage.'&sold=1');
+    [, $soldOnly]=request_page($marketPage.'&sold=only');
+    claim(str_contains($soldOnly,'dashboard-two-tiles') && str_contains($soldOnly,'type="hidden" name="sold" value="only"')
+      && !str_contains($soldOnly,'<select name="sold">')
+      && str_contains($soldOnly,'CI Marktplaats') && str_contains($soldOnly,'Verkocht voor € 65')
+      && !str_contains($soldOnly,'<th scope="col">Status</th>'),
+      'Sold filter shows sold market lots with history and a compact table');
+    claim(!str_contains($filteredMarket,'CI Marktplaats') && str_contains($soldMarket,'Verkoophistoriek')
+      && !str_contains($soldMarket,'Verkoop terugdraaien'),'Assistants can view sold history without correction controls');
+    $reversal=['csrf'=>$marketToken,'action'=>'reversal','lot_id'=>$marketId,'version'=>(string)$event['id']];
+    [$denyReversal]=request_page($marketPage,$reversal);
+    claim($denyReversal===403,'Assistant cannot reverse a sale');
+    $marketLotEditor='/admin/kavel.php?id='.$marketId;
+    $correction=['csrf'=>$marketToken,'action'=>'correct-market-sale','price'=>'72','version'=>(string)$event['id']];
+    [, $assistantEditor]=request_page($marketLotEditor);
+    [$denyCorrection]=request_page($marketLotEditor,$correction);
+    claim($denyCorrection===403 && !str_contains($assistantEditor,'Prijs corrigeren'),
+      'Assistant cannot see or use the correction form in the lot editor');
+    db()->exec('UPDATE marketplace_access SET enabled=0 WHERE id=1');
+    [$revoked]=request_page($marketPage,$marketPost+['price'=>'70']);
+    claim($revoked===409,'Stopping sales rejects a subsequent submission from an already open form');
+    db()->prepare("UPDATE admins SET role='administrator' WHERE id=?")->execute([$actor]);
+    $allMarketPage='/admin/marktplaats.php?sold=1';
+    [, $allMarketHtml]=request_page($allMarketPage);
+    [$soldMove]=request_page($allMarketPage,['csrf'=>$marketToken,'action'=>'reorder','lot_id'=>$marketId,
+      'position'=>'1','order_version'=>$orderVersion($allMarketHtml)]);
+    claim($soldMove===303 && (int)by_number($marketNumber)['market_position']===1 && by_number($marketNumber)['status']==='sold',
+      'A marketplace manager can move a sold lot without reversing its sale or removing it from the marketplace');
+    [, $managerMarket]=request_page($marketPage.'&sold=only');
+    $oldCorrection=$correction;
+    $oldCorrection['action']='correction';
+    $oldCorrection['lot_id']=$marketId;
+    [$marketCorrectionDenied]=request_page($marketPage,$oldCorrection);
+    claim($marketCorrectionDenied===422 && !str_contains($managerMarket,'Prijs corrigeren')
+      && str_contains($managerMarket,'<th scope="col">Verkoopdetails</th>')
+      && !str_contains($managerMarket,'<th scope="col">Acties</th>')
+      && str_contains($managerMarket,'Verkoop terugdraaien'),
+      'Closed Marketplace shows sold details and reversal without an empty sales action column');
+    foreach (['administrator'=>'72','veilingmeester'=>'75'] as $managerRole=>$correctedPrice) {
+      db()->prepare('UPDATE admins SET role=? WHERE id=?')->execute([$managerRole,$actor]);
+      [, $soldEditor]=request_page($marketLotEditor);
+      $correction['price']=$correctedPrice;
+      [$corrected]=request_page($marketLotEditor,$correction);
+      [$staleCorrection]=request_page($marketLotEditor,$correction);
+      $event=db()->query('SELECT * FROM marketplace_sale_events WHERE lot_id='.$marketId.' ORDER BY id DESC LIMIT 1')->fetch();
+      claim(str_contains($soldEditor,'value="correct-market-sale"') && $corrected===303 && $staleCorrection===409
+        && $event['event_type']==='correction' && (string)$event['sale_price']===$correctedPrice
+        && (int)$event['actor_id']===$actor && by_number($marketNumber)['market_price']===null,
+        'A '.$managerRole.' can correct the sale from the lot editor, with an audit event and version checks');
+      $correction['version']=$reversal['version']=(string)$event['id'];
+    }
+    db()->prepare("UPDATE admins SET role='administrator' WHERE id=?")->execute([$actor]);
+    [$blockedDelete]=request_page($marketLotEditor,['csrf'=>$marketToken,'action'=>'delete-lot']);
+    [$blockedTransfer,$transferBody]=request_page('/admin/kavel.php?id='.$marketId,['csrf'=>$marketToken,'action'=>'save',
+      'lot_number'=>$marketNumber,'title'=>'CI Marktplaats','donation_confirmed'=>'1','status'=>'published','sale_location'=>'veiling']);
+    claim($blockedDelete===403 && $blockedTransfer===200 && str_contains($transferBody,'Draai de verkoop eerst terug'),
+      'Even an administrator cannot delete or move a sold market lot');
+    [$reversed]=request_page($marketPage,$reversal);
+    $last=(string)db()->query('SELECT MAX(id) FROM marketplace_sale_events WHERE lot_id='.$marketId)->fetchColumn();
+    $newSale=$marketPost;
+    $newSale['version']=$last;
+    db()->exec('UPDATE marketplace_access SET enabled=1 WHERE id=1');
+    [$resold]=request_page($marketPage,$newSale+['price'=>'82']);
+    claim($reversed===303 && $resold===303 && (int)by_number($marketNumber)['market_position']===1
+      && (int)db()->query('SELECT COUNT(*) FROM marketplace_sale_events WHERE lot_id='.$marketId)->fetchColumn()===5,
+      'Corrections, reversal and resale append distinct events');
+  } finally {
+    db()->prepare("UPDATE admins SET role='administrator' WHERE id=?")->execute([$actor]);
+    db()->exec('UPDATE marketplace_access SET enabled=0 WHERE id=1');
+    $restoreMarketPosition=db()->prepare('UPDATE lots SET market_position=? WHERE id=?');
+    foreach ($marketPositionsBefore as $positionId=>$positionValue) $restoreMarketPosition->execute([$positionValue,$positionId]);
+    db()->prepare('DELETE FROM marketplace_sale_events WHERE lot_id=?')->execute([$marketId]);
+    db()->prepare('DELETE FROM lots WHERE id=?')->execute([$marketId]);
+  }
+
+  $bidLot=(int)db()->query("SELECT id FROM lots WHERE sale_location='veiling' LIMIT 1")->fetchColumn();
+  $bidPage='/admin/veiling-organisatie.php?startbod=zonder';
+  [, $bidForm]=request_page('/admin/veiling-organisatie.php');
+  $oldBid=db()->query('SELECT starting_bid FROM lots WHERE id='.$bidLot)->fetchColumn();
+  try {
+    $bidPost=['csrf'=>token($bidForm),'action'=>'startbid','lot_id'=>$bidLot,'previous_bid'=>(string)$oldBid];
+    [$invalidBid,$invalidBidBody]=request_page($bidPage,$bidPost+['starting_bid'=>'-1']);
+    [$filteredMove]=request_page($bidPage,['csrf'=>token($bidForm),'lot_id'=>$bidLot,'position'=>'1']);
+    [$savedBid]=request_page($bidPage,$bidPost+['starting_bid'=>'0']);
+    [, $withoutBidPage]=request_page($bidPage);
+    $noMissingBid=(int)db()->query("SELECT COUNT(*) FROM lots WHERE sale_location='veiling'
+      AND (starting_bid IS NULL OR starting_bid<0 OR starting_bid<>FLOOR(starting_bid))")->fetchColumn()===0;
+    claim(str_contains($bidForm,'>Alle kavels</small>') && str_contains($withoutBidPage,'>Kavels zonder startbod</small>')!==$noMissingBid
+      && !str_contains($withoutBidPage,'data-id="'.$bidLot.'"') && !str_contains($withoutBidPage,'id="auction-drop-form"'),
+      'Auction filter tiles preserve startbid editing and hide newly completed lots without enabling reorder');
+    $savedStartBid=db()->query('SELECT starting_bid FROM lots WHERE id='.$bidLot)->fetchColumn();
+    claim($invalidBid===200 && str_contains($invalidBidBody,'vanaf € 0') && $filteredMove===422
+      && $savedBid===303 && $savedStartBid!==null && (int)$savedStartBid===0,
+      'Inline startbid accepts an explicit zero and rejects a negative amount');
+  } finally {
+    db()->prepare('UPDATE lots SET starting_bid=? WHERE id=?')->execute([$oldBid,$bidLot]);
+  }
+
+  [, $zeroPriceEditor]=request_page('/admin/kavel.php');
+  [$zeroPriceStatus]=request_page('/admin/kavel.php',['csrf'=>token($zeroPriceEditor),'action'=>'save','id'=>'0',
+    'lot_number'=>'950102','title'=>'CI Kavel met nulprijzen','status'=>'draft','sale_location'=>'veiling',
+    'starting_bid'=>'0','market_price'=>'0']);
+  $zeroPriceLot=by_number(950102);
+  claim($zeroPriceStatus===303 && isset($zeroPriceLot['starting_bid'],$zeroPriceLot['market_price'])
+    && (int)$zeroPriceLot['starting_bid']===0 && (int)$zeroPriceLot['market_price']===0,
+    'Kavel editor accepts zero for both the auction starting bid and the marketplace asking price');
+  db()->exec('DELETE FROM lots WHERE lot_number=950102');
 
   // Logout is a state-changing action and must require a valid POST + CSRF.
   [$status] = request_page('/admin/logout.php');

@@ -152,7 +152,7 @@ function require_auth(bool $touchActivity = true): void {
   $script = (string)($_SERVER['SCRIPT_NAME'] ?? '');
   if (str_contains($script, '/admin/') && $role !== 'administrator') {
     $page = basename($script);
-    $allowed = ['index.php', 'kavel.php', 'verkopers.php', 'verkoper.php', 'kunstenaars.php', 'kunstenaar-bewerken.php', 'seller-search.php', 'veiling-organisatie.php', 'statistieken-overzicht.php', 'rollen.php', 'mail-ongelezen.php', 'sessie-verlengen.php', 'logout.php'];
+    $allowed = ['index.php', 'kavel.php', 'verkopers.php', 'verkoper.php', 'kunstenaars.php', 'kunstenaar-bewerken.php', 'seller-search.php', 'veiling-organisatie.php', 'marktplaats.php', 'statistieken-overzicht.php', 'rollen.php', 'mail-ongelezen.php', 'sessie-verlengen.php', 'logout.php'];
     // The original administrator or veilingmeester can always restore their role.
     if (admin_role_switch_targets(stored_admin_role()) !== []) $allowed[] = 'rol-wissel.php';
     if ($role === 'veilingmeester') array_push($allowed, 'categorieen.php', 'kunstenaarsmails.php', 'catalogus-volgorde.php', 'systeemcheck.php');
@@ -278,7 +278,8 @@ function admin_top(string $title): void {
   $logout = e(url('admin/logout.php'));
   $activeRole = effective_admin_role();
   $isAdministrator = $activeRole === 'administrator';
-  $canSwitchRole = admin_role_switch_targets(stored_admin_role()) !== [];
+  $storedRole = stored_admin_role();
+  $canSwitchRole = admin_role_switch_targets($storedRole) !== [];
   $activePage = match ($page = basename((string)($_SERVER['SCRIPT_NAME'] ?? ''))) {
     'kavel.php' => 'index.php',
     'kunstenaar-bewerken.php' => 'kunstenaars.php',
@@ -297,6 +298,10 @@ function admin_top(string $title): void {
     . $navLink('admin/kunstenaars.php', 'Kunstenaars')
     . $navLink('admin/verkopers.php', 'Verkopers')
     . $navLink('admin/veiling-organisatie.php', 'Veiling organisatie');
+  require_once __DIR__.'/marketplace.php';
+  if (marketplace_sales_enabled(db()) !== null) {
+    $nav .= $navLink('admin/marktplaats.php', 'Marktplaats organisatie');
+  }
   if (can_edit_auction()) {
     $nav .= $navLink('admin/catalogus-volgorde.php', 'Catalogusvolgorde')
       . $navLink('admin/catalogus-volgorde.php', 'Kunstenaarsvolgorde', ['type' => 'kunstenaars']);

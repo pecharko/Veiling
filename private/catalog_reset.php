@@ -12,6 +12,9 @@ function reset_catalog_lots(PDO $pdo): array {
   $paths = [];
   try {
     $pdo->beginTransaction();
+    if ($pdo->query("SELECT 1 FROM lots WHERE status='sold' AND sale_location='markt' LIMIT 1")->fetchColumn()) {
+      throw new DomainException('Draai verkochte marktkavels eerst terug via Marktplaats.');
+    }
     $paths = $pdo->query('SELECT DISTINCT i.path FROM lot_images i
       WHERE NOT EXISTS (SELECT 1 FROM seller_images s WHERE BINARY s.path=BINARY i.path)')->fetchAll(PDO::FETCH_COLUMN);
     $pdo->exec('DELETE FROM lot_images');

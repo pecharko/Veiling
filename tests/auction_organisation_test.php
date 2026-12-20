@@ -25,7 +25,7 @@ verify_order(str_contains($screen,'auction_apply_order($pdo, $ordered, (int)$_SE
 $helper=file_get_contents(dirname(__DIR__).'/private/auction_organisation.php');
 verify_order(str_contains($helper,'int $actorId') && str_contains($helper,'lot_audit_touch($pdo,(int)$id,$actorId)'),
   'Every effective auction number shift is auditable with mandatory actor');
-verify_order(str_contains($screen,'draggable="<?= $canEdit') && str_contains($screen,'<?php if ($canEdit): ?>'),'drag and drop available only to editors of auction order');
+verify_order(str_contains($screen,'draggable="<?= $canReorder') && str_contains($screen,'$canReorder = $canEdit && !$missingBid;'),'reordering is available only to editors while the list is unfiltered');
 verify_order(str_contains($bootstrap,'Veiling organisatie'),'menu entry exists');
 verify_order(str_contains($bootstrap,"'veiling-organisatie.php'"),'limited role has access');
 echo "PASS auction organisation permutation and page security contracts\n";
