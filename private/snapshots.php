@@ -4,9 +4,10 @@ declare(strict_types=1);
 require_once __DIR__ . '/catalog_mutex.php';
 require_once __DIR__ . '/restore_journal.php';
 require_once __DIR__ . '/artist_photo_storage.php';
-const SNAP_FORMAT = '41lokeren-v12-catalog-only';
-const SNAP_TABLES = ['settings','lot_categories','lot_sellers','artist_status_audit','lots','lot_images','seller_images','artist_submission_refusals'];
+const SNAP_FORMAT = '41lokeren-v13-catalog-only';
+const SNAP_TABLES = ['settings','lot_categories','lot_sellers','artist_status_audit','lots','lot_images','seller_images','artist_submission_refusals','marketplace_sale_events'];
 const SNAP_INSERT = [
+ 'marketplace_sale_events'=>['id','lot_id','lot_number','event_type','previous_price','sale_price','actor_id','actor_name','occurred_at'],
  'artist_status_audit'=>['seller_id','previous_status','new_status','changed_by_name','changed_at'],
  'artist_submission_refusals'=>['submission_hash'],
  'settings'=>['id','title','subtitle','introduction','event_date','event_time','location','address','contact_email','practical_info','show_artist_recruitment','show_artwork_recruitment','is_published','is_site_online','catalog_split_active','show_report_issue_link','show_artists_overview','show_good_causes','updated_at'],
@@ -16,7 +17,7 @@ const SNAP_INSERT = [
  'lot_images'=>['id','lot_id','path','sort_order','source_name','created_at'],
  'seller_images'=>['id','seller_id','image_kind','slot','path','created_at'],
 ];
-// These fields are optional in v12, including snapshots from before the public order existed.
+// Optional catalog columns during a schema transition.
 const SNAP_OPTIONAL_COLUMNS = [
  'settings'=>['is_site_online','catalog_split_active','show_report_issue_link','show_artists_overview','show_artist_recruitment','show_artwork_recruitment','show_good_causes'],
  'lots'=>['public_position','published_at','buddy_admin_id'],
@@ -218,7 +219,8 @@ function snap_verified_file(string $path): array {
   if($m===false||$d===false||strlen($d)>30*1024*1024)throw new RuntimeException('Ongeldige snapshotinhoud.');
   $manifest=json_decode($m,true,512,JSON_THROW_ON_ERROR);$database=json_decode($d,true,512,JSON_THROW_ON_ERROR);
   if(($database['format']??null)!==SNAP_FORMAT||($manifest['format']??null)!==$database['format'])throw new RuntimeException('Niet-ondersteund snapshotformaat.');
-  if(!isset($database['tables'])||array_keys($database['tables'])!==SNAP_TABLES)throw new RuntimeException('Onvolledige databasetabellen.');
+  if(!is_array($database['tables']??null)||array_keys($database['tables'])!==SNAP_TABLES)
+   throw new RuntimeException('Onvolledige databasetabellen.');
   $hashes=$manifest['sha256']??null;if(!is_array($hashes)||count($hashes)>20000||!isset($hashes['database.json']))throw new RuntimeException('Ongeldige bestandslijst.');
   if(!hash_equals($hashes['database.json'],hash('sha256',$d)))throw new RuntimeException('Database checksum ongeldig.');
   // Never import historic analytics from a catalog snapshot, including former v2-geo files.
@@ -351,6 +353,9 @@ function snap_restore(PDO $pdo,string $name): void {
   [$database,$hashes,$size]=snap_verified($name);
   if(($database['format']??null)!==SNAP_FORMAT)throw new RuntimeException('Oude snapshots worden na deze snapshotwijziging niet ondersteund.');
   snap_check_artist_refusals($pdo,$database['tables']);
+  if (!$pdo->query("SHOW TABLES LIKE 'marketplace_sale_events'")->fetchColumn()) {
+   throw new RuntimeException('Databasemigratie voor Marktplaats ontbreekt.');
+  }
   $oldArtistPhotos=$pdo->query('SELECT path FROM seller_images')->fetchAll(PDO::FETCH_COLUMN);
   $stage=dirname(snap_uploads()).'/.restore-'.bin2hex(random_bytes(8));
   if(!mkdir($stage,0700))throw new RuntimeException('Kan tijdelijke fotomap niet maken.');
@@ -417,7 +422,7 @@ function snap_restore(PDO $pdo,string $name): void {
    $buddyAccounts=$pdo->query('SELECT id,is_active FROM admins ORDER BY id FOR SHARE')->fetchAll(PDO::FETCH_KEY_PAIR);
    // The seller foreign key deletes artist status history alongside each seller.
    // Delete other catalog children before parents; restore categories before lots.
-   foreach(['lot_images','seller_images','lots','lot_sellers','lot_categories','settings'] as $table)
+   foreach(['marketplace_sale_events','lot_images','seller_images','lots','lot_sellers','lot_categories','settings'] as $table)
      $pdo->exec('DELETE FROM '.$table);
    foreach(SNAP_TABLES as $table){
     $columns=SNAP_INSERT[$table];

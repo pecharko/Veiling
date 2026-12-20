@@ -145,6 +145,9 @@ verify($initialStorage['snapshots'] === 0, 'No snapshot existed before isolated 
 
 require_once $root . '/private/analytics_control.php';
 $pdo->prepare('INSERT INTO visitor_stats_ip_exclusions (ip_address,admin_id) VALUES (?,?)')->execute([analytics_ip_key('192.0.2.77'),1]);
+$pdo->exec("INSERT INTO marketplace_sale_events
+    (lot_id,lot_number,event_type,sale_price,actor_id,actor_name,occurred_at) VALUES
+    (99999,99999,'sale',40,1,'CI Beheerder','2026-12-19 10:00:00')");
 $name = snap_create($pdo);
 verify(!$pdo->inTransaction(), 'Successful snapshot ends consistent read transaction before archiving photos');
 verify(snap_name($name) && is_file(snap_path($name)), 'Snapshot created with safe filename');
@@ -160,6 +163,9 @@ $listing = snap_listing();
 verify(count($listing) === 1 && $listing[0]['name'] === $name && $listing[0]['size'] > 0,
        'Snapshot listed with nonzero exact ZIP size');
 [$snapshot, $hashes, $photoBytes] = snap_verified($name);
+verify((int)$snapshot['tables']['marketplace_sale_events'][0]['sale_price']===40
+    && !isset($snapshot['tables']['marketplace_access']), 'Snapshot includes sales history and excludes live access grants');
+$pdo->exec('DELETE FROM marketplace_sale_events');
 verify(!isset($snapshot['tables']['visitor_stats_ip_exclusions']) && !isset($snapshot['tables']['visitor_stats_ip_exclusion_state'])
     && !str_contains(json_encode($snapshot), '192.0.2.77'), 'IP/admin exclusions and their switch are absent from snapshot data');
 verify(count($snapshot['tables']['lots'])===1 && !isset($snapshot['tables']['admins'])
@@ -169,19 +175,19 @@ verify(count($snapshot['tables']['lots'])===1 && !isset($snapshot['tables']['adm
       static fn($cat)=>(int)$cat['id']===$categoryId && $cat['name']==='CI Eenmalige categorie'))===1
     && !str_contains(json_encode($snapshot),'ci-admin@example.invalid'),
     'Snapshot exports catalog categories and excludes administrator and login records');
-verify($snapshot['format']==='41lokeren-v12-catalog-only' && count(array_filter($snapshot['tables']['lot_sellers'],static fn($s)=>(int)$s['id']===$sellerId && $s['internal_comment']===$internalComment && $s['artist_intro']==='Fictieve maker uit Lokeren' && $s['artist_slogan']==='Kunst met karakter' && $s['artist_instagram_url']==='https://www.instagram.com/testmaker/' && (int)$s['artist_published']===1))===1
+verify($snapshot['format']==='41lokeren-v13-catalog-only' && count(array_filter($snapshot['tables']['lot_sellers'],static fn($s)=>(int)$s['id']===$sellerId && $s['internal_comment']===$internalComment && $s['artist_intro']==='Fictieve maker uit Lokeren' && $s['artist_slogan']==='Kunst met karakter' && $s['artist_instagram_url']==='https://www.instagram.com/testmaker/' && (int)$s['artist_published']===1))===1
   && count(array_filter($snapshot['tables']['seller_images'],static fn($row)=>(int)$row['seller_id']===$sellerId && $row['image_kind']==='work'))===1
   && (int)$snapshot['tables']['lots'][0]['seller_id']===$sellerId
   && (int)$snapshot['tables']['lots'][0]['seller_percentage']===30
   && (int)$snapshot['tables']['lots'][0]['last_edited_by_admin_id']===1
   && $snapshot['tables']['lots'][0]['last_edited_at']==='2026-11-11 07:30:00',
-  'Snapshot v12 stores linked sellers, the private comment and last lot editor');
-verify($snapshot['tables']['lots'][0]['published_at']==='2026-12-10 16:55:00', 'Snapshot v12 saves the lot publication timestamp');
+  'Snapshot v13 stores linked sellers, the private comment and last lot editor');
+verify($snapshot['tables']['lots'][0]['published_at']==='2026-12-10 16:55:00', 'Snapshot v13 saves the lot publication timestamp');
 verify((int)$snapshot['tables']['lots'][0]['public_position']===4
-  && (int)$snapshot['tables']['lot_sellers'][0]['public_position']===7, 'Snapshot v12 stores both public positions');
+  && (int)$snapshot['tables']['lot_sellers'][0]['public_position']===7, 'Snapshot v13 stores both public positions');
 verify(!array_intersect(['street','house_number','postal_code','municipality'],
     array_keys($snapshot['tables']['lot_sellers'][0])),
-    'Snapshot v12 omits removed artist and seller address columns');
+    'Snapshot v13 omits removed artist and seller address columns');
 $statusAudit=$snapshot['tables']['artist_status_audit'][0];
 verify((int)$statusAudit['seller_id']===$sellerId
     && (int)$statusAudit['previous_status']===2
@@ -284,7 +290,7 @@ assert_throws(fn() => snap_verified($badName), 'checksum', 'Modified database is
 // Verify that checksum-consistent snapshots are rejected before any writes.
 $legacyName='snapshot-20990103-000000-deadbeefdead.zip';
 $legacyPath=snap_path($legacyName);
-foreach (['v7', 'v9', 'v10', 'v11', 'missing private comment', 'legacy address in v12', 'missing seller percentage', 'invalid seller percentage', 'invalid artist status transition', 'invalid public position', 'v12 without public positions'] as $fixture) {
+foreach (['v7', 'v9', 'v10', 'v11', 'v12', 'missing sale history', 'missing private comment', 'legacy address in v13', 'missing seller percentage', 'invalid seller percentage', 'invalid artist status transition', 'invalid public position', 'v13 without public positions'] as $fixture) {
     if (!copy(snap_path($name),$legacyPath)) throw new RuntimeException('Cannot create disposable legacy fixture');
     try {
         $legacyZip=new ZipArchive();
@@ -305,16 +311,23 @@ foreach (['v7', 'v9', 'v10', 'v11', 'missing private comment', 'legacy address i
         } elseif ($fixture === 'v11') {
             $legacyPayload['format']=$legacyManifest['format']='41lokeren-v11-catalog-only';
             $expectedError='Niet-ondersteund snapshotformaat';
+        } elseif ($fixture === 'v12') {
+            $legacyPayload['format']=$legacyManifest['format']='41lokeren-v12-catalog-only';
+            unset($legacyPayload['tables']['marketplace_sale_events']);
+            $expectedError='Niet-ondersteund snapshotformaat';
+        } elseif ($fixture === 'missing sale history') {
+            unset($legacyPayload['tables']['marketplace_sale_events']);
+            $expectedError='Onvolledige databasetabellen';
         } elseif ($fixture === 'missing private comment') {
             unset($legacyPayload['tables']['lot_sellers'][0]['internal_comment']);
             $expectedError='Ongeldige kolommen bij lot_sellers';
-        } elseif ($fixture === 'legacy address in v12') {
+        } elseif ($fixture === 'legacy address in v13') {
             $legacyPayload['tables']['lot_sellers'][0]['street']='Fictief adres';
             $expectedError='Ongeldige kolommen bij lot_sellers';
         } elseif ($fixture === 'invalid artist status transition') {
             $legacyPayload['tables']['artist_status_audit'][0]['new_status']=4;
             $expectedError='Ongeldige statuswijziging van kunstenaar';
-        } elseif ($fixture === 'v12 without public positions') {
+        } elseif ($fixture === 'v13 without public positions') {
             foreach (['lots','lot_sellers'] as $table) {
                 foreach ($legacyPayload['tables'][$table] as &$row) unset($row['public_position'], $row['published_at']);
                 unset($row);
@@ -334,11 +347,11 @@ foreach (['v7', 'v9', 'v10', 'v11', 'missing private comment', 'legacy address i
         $legacyZip->addFromString('database.json',$legacyDatabaseJson);
         $legacyZip->addFromString('manifest.json',json_encode($legacyManifest,JSON_THROW_ON_ERROR));
         if (!$legacyZip->close()) throw new RuntimeException('Cannot close disposable legacy fixture');
-        if ($fixture === 'v12 without public positions') {
+        if ($fixture === 'v13 without public positions') {
             [$older] = snap_verified($legacyName);
             verify(!array_key_exists('public_position',$older['tables']['lots'][0])
                 && !array_key_exists('public_position',$older['tables']['lot_sellers'][0]),
-                'Earlier v12 archive without both public positions is still accepted');
+                'Earlier v13 archive without both public positions is still accepted');
         } else {
             assert_throws(fn()=>snap_verified($legacyName),$expectedError,"Verification rejects $fixture");
             assert_throws(fn()=>snap_restore($pdo,$legacyName),$expectedError,"Restore rejects $fixture before writes");
@@ -349,8 +362,8 @@ foreach (['v7', 'v9', 'v10', 'v11', 'missing private comment', 'legacy address i
         if(!unlink($legacyPath))throw new RuntimeException('Cannot delete disposable legacy fixture');
     }
 }
-verify(snap_verified($name)[0]['format']==='41lokeren-v12-catalog-only',
-    'Rejected snapshots do not modify the current v12 snapshot');
+verify(snap_verified($name)[0]['format']==='41lokeren-v13-catalog-only',
+    'Rejected snapshots do not modify the current v13 snapshot');
 
 
 $pdo->prepare('UPDATE lots SET title=? WHERE id=?')->execute(['Gewijzigde titel', $lotId]);
@@ -531,7 +544,7 @@ snap_restore($pdo, $goodCausesSnapshot);
 verify($goodCausesPublished() === 1, 'Restore preserves the published setting');
 snap_restore($pdo, $artistOverviewOnSnapshot);
 verify($goodCausesPublished() === 0, 'Snapshots predating the setting restore the original announcement');
-// Restore a v12 archive made before the buddy columns existed, using the exact migration.
+// Restore a v13 archive made before the buddy columns existed, using the exact migration.
 $buddyActor=(int)$pdo->query('SELECT id FROM admins WHERE is_active=1 ORDER BY id LIMIT 1')->fetchColumn();
 $pdo->prepare('UPDATE lot_sellers SET created_by_admin_id=? WHERE id=?')->execute([$buddyActor,$sellerId]);
 $pdo->prepare('UPDATE lots SET created_by_admin_id=? WHERE id=?')->execute([$buddyActor,$lotId]);
@@ -551,8 +564,10 @@ verify((int)$buddyState()['seller_buddy']===$buddyActor && $buddyState()['lot_bu
     'Buddy migration assigns the active maker and the linked lot inherits that buddy');
 $pdo->prepare('UPDATE lot_sellers SET buddy_admin_id=NULL WHERE id=?')->execute([$sellerId]);
 snap_restore($pdo,$preBuddySnapshot);
+verify((int)$pdo->query('SELECT sale_price FROM marketplace_sale_events WHERE lot_id=99999')->fetchColumn()===40,
+    'Catalog restore preserves history even for a deleted lot');
 verify((int)$buddyState()['seller_buddy']===$buddyActor && $buddyState()['lot_buddy']===null,
-    'Restoring a pre-buddy v12 snapshot assigns the active maker and preserves inheritance');
+    'Restoring a pre-buddy v13 snapshot assigns the active maker and preserves inheritance');
 if (!unlink(snap_path($preBuddySnapshot))) throw new RuntimeException('Could not clean isolated pre-buddy snapshot');
 if (!unlink(snap_path($goodCausesSnapshot))) throw new RuntimeException('Could not clean isolated good causes snapshot');
 if (!unlink(snap_path($homepageSnapshot))) throw new RuntimeException('Could not clean isolated homepage test snapshot');

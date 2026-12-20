@@ -1186,7 +1186,7 @@ try {
   [$httpStatus, $editor] = request_page('/admin/kavel.php?id='.$auctionId);
   [$httpStatus] = request_page('/admin/kavel.php?id='.$auctionId, [
     'csrf'=>token($editor), 'action'=>'save', 'id'=>(string)$auctionId,
-    'lot_number'=>'301', 'title'=>'Auction one', 'sale_location'=>'markt', 'status'=>'sold'
+    'lot_number'=>'301', 'title'=>'Auction one', 'sale_location'=>'markt', 'status'=>'published'
   ]);
   claim($httpStatus===303 && by_number(301)['sale_location']==='markt' &&
     by_number(301)['auction_number']===null && (int)by_number(302)['auction_number']===1,
@@ -2024,8 +2024,11 @@ try {
     claim($status===303 && $firstOrderId($updatedLotOrder)===$hiddenLotId
       && strpos($updatedLotOrder,'data-id="'.$orderLots[1].'"') < strpos($updatedLotOrder,'data-id="'.$orderLots[0].'"'),
       'Inline publication prepends lot and preserves the previous relative order');
-    [$status] = request_page('/admin/index.php',['csrf'=>token($updatedLotOrder),'action'=>'lot-status',
+    [$directStatus] = request_page('/admin/index.php',['csrf'=>token($updatedLotOrder),'action'=>'lot-status',
       'lot_id'=>$orderLots[1],'status'=>'sold']);
+    claim($directStatus===422,'Market sales cannot bypass registration via the general lot overview');
+    [$status] = request_page('/admin/marktplaats.php',['csrf'=>token($updatedLotOrder),'action'=>'sale',
+      'lot_id'=>$orderLots[1],'version'=>'0','price'=>'62']);
     [, $soldOrder] = request_page($lotOrderPage);
     claim($status===303 && $firstOrderId($soldOrder)===$hiddenLotId, 'Published-to-sold transition keeps the existing order');
 
@@ -2113,9 +2116,84 @@ try {
     $removePopularity = db()->prepare('DELETE FROM visitor_stats_lot_totals WHERE lot_id=?');
     foreach ($orderLots as $id) {
       $removePopularity->execute([$id]);
+      db()->prepare('DELETE FROM marketplace_sale_events WHERE lot_id=?')->execute([$id]);
       db()->prepare('DELETE FROM lots WHERE id=?')->execute([$id]);
     }
     foreach ($orderArtists as $id) db()->prepare('DELETE FROM lot_sellers WHERE id=?')->execute([$id]);
+  }
+
+  // A selected assistant can sell a published market lot without a list price.
+  $marketNumber=950101;
+  db()->prepare("INSERT INTO lots (lot_number,title,description,details,status,sale_location)
+      VALUES (?,'CI Marktplaats','','','published','markt')")->execute([$marketNumber]);
+  $marketId=(int)db()->lastInsertId();
+  $marketPage='/admin/marktplaats.php?q='.$marketNumber;
+  [, $marketHtml]=request_page($marketPage);
+  $marketToken=token($marketHtml);
+  $marketPost=['csrf'=>$marketToken,'action'=>'sale','lot_id'=>$marketId,'version'=>'0'];
+  try {
+    db()->prepare("UPDATE admins SET role='assistant' WHERE id=?")->execute([$actor]);
+    [$denied]=request_page($marketPage);
+    claim($denied===403,'Marketplace is disabled for assistants by default');
+    db()->prepare('UPDATE marketplace_access SET enabled=1,assistant_ids=? WHERE id=1')->execute([json_encode([$actor])]);
+    [$allowed,$assistantMarket]=request_page($marketPage);
+    claim($allowed===200 && str_contains($assistantMarket,'CI Marktplaats') && !str_contains($assistantMarket,'Toegang voor assistenten'),
+      'Selected assistant can see all eligible lots without seeing the access list');
+    foreach (['0','-1','6.5','6.0'] as $invalidPrice) {
+      [$invalidSale]=request_page($marketPage,$marketPost+['price'=>$invalidPrice]);
+      claim($invalidSale===422 && by_number($marketNumber)['status']==='published','Invalid sale price leaves the lot available');
+    }
+    [$sold]=request_page($marketPage,$marketPost+['price'=>'65']);
+    [$duplicate]=request_page($marketPage,$marketPost+['price'=>'70']);
+    $event=db()->query('SELECT * FROM marketplace_sale_events WHERE lot_id='.$marketId)->fetch();
+    claim($sold===303 && $duplicate===409 && (int)$event['sale_price']===65
+      && (int)$event['actor_id']===$actor && $event['occurred_at']!==null && by_number($marketNumber)['market_price']===null,
+      'Sale is registered once with the actor and time and preserves the original market price');
+    [, $filteredMarket]=request_page($marketPage);
+    [, $soldMarket]=request_page($marketPage.'&sold=1');
+    claim(!str_contains($filteredMarket,'CI Marktplaats') && str_contains($soldMarket,'Verkoophistoriek')
+      && !str_contains($soldMarket,'Verkoop terugdraaien'),'Assistants can view sold history without correction controls');
+    $reversal=['csrf'=>$marketToken,'action'=>'reversal','lot_id'=>$marketId,'version'=>(string)$event['id']];
+    [$denyReversal]=request_page($marketPage,$reversal);
+    claim($denyReversal===403,'Assistant cannot reverse a sale');
+    db()->exec('UPDATE marketplace_access SET enabled=0 WHERE id=1');
+    [$revoked]=request_page($marketPage,$marketPost+['price'=>'70']);
+    claim($revoked===403,'Disabling access rejects a subsequent submission from an already open form');
+    db()->prepare("UPDATE admins SET role='administrator' WHERE id=?")->execute([$actor]);
+    [$blockedDelete]=request_page('/admin/kavel.php?id='.$marketId,['csrf'=>$marketToken,'action'=>'delete-lot']);
+    [$blockedTransfer,$transferBody]=request_page('/admin/kavel.php?id='.$marketId,['csrf'=>$marketToken,'action'=>'save',
+      'lot_number'=>$marketNumber,'title'=>'CI Marktplaats','donation_confirmed'=>'1','status'=>'published','sale_location'=>'veiling']);
+    claim($blockedDelete===403 && $blockedTransfer===200 && str_contains($transferBody,'Draai de verkoop eerst terug'),
+      'Even an administrator cannot delete or move a sold market lot');
+    [$reversed]=request_page($marketPage,$reversal);
+    $last=(string)db()->query('SELECT MAX(id) FROM marketplace_sale_events WHERE lot_id='.$marketId)->fetchColumn();
+    $newSale=$marketPost;
+    $newSale['version']=$last;
+    [$resold]=request_page($marketPage,$newSale+['price'=>'82']);
+    claim($reversed===303 && $resold===303
+      && (int)db()->query('SELECT COUNT(*) FROM marketplace_sale_events WHERE lot_id='.$marketId)->fetchColumn()===3,
+      'A reversal followed by resale appends two distinct events');
+  } finally {
+    db()->prepare("UPDATE admins SET role='administrator' WHERE id=?")->execute([$actor]);
+    db()->exec('UPDATE marketplace_access SET enabled=0,assistant_ids=JSON_ARRAY() WHERE id=1');
+    db()->prepare('DELETE FROM marketplace_sale_events WHERE lot_id=?')->execute([$marketId]);
+    db()->prepare('DELETE FROM lots WHERE id=?')->execute([$marketId]);
+  }
+
+  $bidLot=(int)db()->query("SELECT id FROM lots WHERE sale_location='veiling' LIMIT 1")->fetchColumn();
+  $bidPage='/admin/veiling-organisatie.php?startbod=zonder';
+  [, $bidForm]=request_page($bidPage);
+  $oldBid=db()->query('SELECT starting_bid FROM lots WHERE id='.$bidLot)->fetchColumn();
+  try {
+    $bidPost=['csrf'=>token($bidForm),'action'=>'startbid','lot_id'=>$bidLot,'previous_bid'=>(string)$oldBid];
+    [$invalidBid,$invalidBidBody]=request_page($bidPage,$bidPost+['starting_bid'=>'0']);
+    [$filteredMove]=request_page($bidPage,['csrf'=>token($bidForm),'lot_id'=>$bidLot,'position'=>'1']);
+    [$savedBid]=request_page($bidPage,$bidPost+['starting_bid'=>'75']);
+    claim($invalidBid===200 && str_contains($invalidBidBody,'vanaf € 1') && $filteredMove===422
+      && $savedBid===303 && (int)db()->query('SELECT starting_bid FROM lots WHERE id='.$bidLot)->fetchColumn()===75,
+      'Inline startbid validates whole positive euros and permits editing without enabling filtered reorder');
+  } finally {
+    db()->prepare('UPDATE lots SET starting_bid=? WHERE id=?')->execute([$oldBid,$bidLot]);
   }
 
   // Logout is a state-changing action and must require a valid POST + CSRF.

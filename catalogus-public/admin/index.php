@@ -51,6 +51,10 @@ if (is_post()) {
       $reply(404, false, 'Kavel niet gevonden.');
     }
     $location = (string)$current['sale_location'];
+    if ($location === 'markt' && (($newStatus === 'sold') !== lot_is_sold_market($current))) {
+      $pdo->rollBack();
+      $reply(422, false, 'Registreer of draai een marktverkoop terug via Marktplaats.');
+    }
     if ($newStatus === 'canceled' && $location === 'veiling') {
       $pdo->rollBack();
       $reply(422, false, 'Zet dit kavel eerst afzonderlijk over naar Markt voordat je het kunt annuleren.');
@@ -288,14 +292,14 @@ admin_top('Kaveloverzicht');
         <?php endif; ?>
       </td>
       <td><div class="seller-row-actions dashboard-lot-row-actions">
-        <?php if (lot_can_change_publication(effective_admin_role())): ?>
+        <?php if (lot_can_change_publication(effective_admin_role()) && !lot_is_sold_market($row)): ?>
           <form class="dashboard-lot-status-form" method="post" action="<?=e(url('admin/index.php',array_intersect_key($_GET,array_flip(['q','category','status','sale_location','photos','bank_details','mine','per_page','pagina']))))?>">
             <?=csrf_field()?>
             <input type="hidden" name="action" value="lot-status">
             <input type="hidden" name="lot_id" value="<?=(int)$row['id']?>">
             <label class="sr-only" for="lot-status-<?=(int)$row['id']?>">Status van <?=e((string)$row['title'])?></label>
             <select id="lot-status-<?=(int)$row['id']?>" name="status" aria-label="Publicatiestatus van <?=e((string)$row['title'])?>">
-              <?php foreach (['draft','published','sold','canceled'] as $statusKey): ?>
+              <?php foreach (($row['sale_location']==='markt' ? ['draft','published','canceled'] : ['draft','published','sold','canceled']) as $statusKey): ?>
                 <option value="<?=e($statusKey)?>" <?=$row['status']===$statusKey?'selected':''?>><?=e($statusLabels[$statusKey])?></option>
               <?php endforeach; ?>
             </select>

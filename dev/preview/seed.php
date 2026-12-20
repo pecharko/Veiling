@@ -410,6 +410,7 @@ if ($buddyColumns===0) {
 } elseif ($buddyColumns!==2) {
     throw new RuntimeException('Partial buddy schema in preview.');
 }
+$pdo->exec(file_get_contents(dirname(__DIR__,2).'/database/migrations/20261219_marketplace_sales.sql'));
 require __DIR__.'/artist-submissions.php';
 if ((int)$pdo->query('SELECT COUNT(*) FROM lots')->fetchColumn() !== 0) {
     preview_seed_public_artist($pdo);
