@@ -58,7 +58,7 @@ if (is_post()) {
             if (!$id || !$position) throw new InvalidArgumentException('Kies een kavel en een geldige marktpositie.');
             marketplace_move($pdo,$id,$position,$_POST['order_version'] ?? null,$actor);
             $message = 'Marktvolgorde opgeslagen.';
-        } elseif (in_array($action,['sale','correction','reversal'],true)) {
+        } elseif (in_array($action,['sale','reversal'],true)) {
             if ($action === 'sale' && $salesEnabled !== true) {
                 throw new DomainException('De verkoop is gesloten. Vraag een veilingmeester of administrator om de verkoop te starten.');
             }
@@ -67,7 +67,6 @@ if (is_post()) {
             marketplace_record($pdo,$id,$action,$_POST['price'] ?? null,$_POST['version'] ?? null,$actor);
             $message = match ($action) {
                 'sale'=>'Verkoop geregistreerd.',
-                'correction'=>'Verkoopprijs gecorrigeerd.',
                 'reversal'=>'Verkoop teruggedraaid. Het kavel is weer beschikbaar.',
             };
         } else {
@@ -250,13 +249,13 @@ admin_top('Marktplaats organisatie');
           <?=csrf_field()?>
           <input type="hidden" name="lot_id" value="<?=$id?>">
           <input type="hidden" name="version" value="<?=e((string)($latest['id'] ?? '0'))?>">
-          <?php if (!$sold || $price !== null): ?>
+          <?php if (!$sold): ?>
             <label for="market-price-<?=$id?>"><span class="sr-only">Verkoopprijs voor kavel <?=(int)$lot['lot_number']?> in euro</span>
               <input id="market-price-<?=$id?>" name="price" type="number" min="1" max="9999999999" step="1" required
-                placeholder="Verkoopprijs (€)" value="<?=e($sold ? (string)$price : (lot_positive_whole_euro_valid($defaultPrice) ? $defaultPrice : ''))?>">
+                placeholder="Verkoopprijs (€)" value="<?=e(lot_positive_whole_euro_valid($defaultPrice) ? $defaultPrice : '')?>">
             </label>
-            <button type="submit" class="secondary" name="action" value="<?=$sold?'correction':'sale'?>"
-              <?php if (!$sold): ?>data-market-sale="<?=e('Kavel '.$lot['lot_number'].' · '.$lot['title'])?>"<?php endif; ?>><?=$sold?'Prijs corrigeren':'Verkoop registreren'?></button>
+            <button type="submit" class="secondary" name="action" value="sale"
+              data-market-sale="<?=e('Kavel '.$lot['lot_number'].' · '.$lot['title'])?>">Verkoop registreren</button>
           <?php endif; ?>
           <?php if ($sold): ?><button type="submit" class="secondary" name="action" value="reversal" formnovalidate
             onclick="return confirm('Verkoop terugdraaien en kavel opnieuw beschikbaar maken?')">Verkoop terugdraaien</button><?php endif; ?>

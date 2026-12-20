@@ -43,6 +43,12 @@ function marketplace_move(PDO $pdo, int $lot, int $position, mixed $version, int
     }
 }
 
+function marketplace_latest_event(PDO $pdo, int $id): ?array {
+    $stmt = $pdo->prepare('SELECT id,sale_price FROM marketplace_sale_events WHERE lot_id=? ORDER BY id DESC LIMIT 1');
+    $stmt->execute([$id]);
+    return $stmt->fetch() ?: null;
+}
+
 // The caller holds the catalog mutex and owns the transaction.
 function marketplace_record(PDO $pdo, int $id, string $action, mixed $amount, mixed $version, int $actor): void {
     $stmt = $pdo->prepare("SELECT id, lot_number, status, auction_only FROM lots WHERE id=? AND sale_location='markt' FOR UPDATE");
@@ -52,9 +58,7 @@ function marketplace_record(PDO $pdo, int $id, string $action, mixed $amount, mi
         || ($action !== 'sale' && $lot['status'] !== 'sold')) {
         throw new DomainException('Dit marktkavel is intussen gewijzigd of niet meer beschikbaar. Vernieuw de pagina.');
     }
-    $stmt = $pdo->prepare('SELECT id,sale_price FROM marketplace_sale_events WHERE lot_id=? ORDER BY id DESC LIMIT 1');
-    $stmt->execute([$id]);
-    $last = $stmt->fetch();
+    $last = marketplace_latest_event($pdo,$id);
     $previous = $last['sale_price'] ?? null;
     if ((string)($last['id'] ?? '0') !== $version || ($action === 'correction' && $previous === null)) {
         throw new DomainException('De verkoopgegevens zijn intussen gewijzigd of ontbreken. Vernieuw de pagina.');

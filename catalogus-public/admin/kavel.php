@@ -5,7 +5,7 @@ require_once dirname(__DIR__, 2) . '/private/public_catalog_order.php';
 require dirname(__DIR__, 2) . '/private/images.php';
 require_once dirname(__DIR__, 2) . '/private/photo_delete_safety.php';
 require_once dirname(__DIR__, 2) . '/private/catalog_mutex.php';
-require dirname(__DIR__, 2) . '/private/lot_form.php';
+require_once dirname(__DIR__, 2) . '/private/marketplace.php';
 require_once dirname(__DIR__, 2) . '/private/admin_names.php';
 require_once dirname(__DIR__, 2) . '/private/lot_permissions.php';
 require_once dirname(__DIR__, 2) . '/private/lot_categories.php';
@@ -39,6 +39,28 @@ if(is_post()){
     exit('Geen rechten om kavels aan te maken.');
   }
   $action=(string)($_POST['action']??'save');
+  if ($action === 'correct-market-sale') {
+    if (!can_edit_auction()) {
+      http_response_code(403);
+      exit('Geen rechten om de verkoopprijs te corrigeren.');
+    }
+    try {
+      $pdo->beginTransaction();
+      marketplace_record($pdo,$id,'correction',$_POST['price'] ?? null,$_POST['version'] ?? null,(int)$_SESSION['admin_id']);
+      $pdo->commit();
+      flash('Verkoopprijs gecorrigeerd.');
+      redirect('admin/kavel.php',['id'=>$id]);
+    } catch (DomainException|InvalidArgumentException $exception) {
+      if ($pdo->inTransaction()) $pdo->rollBack();
+      http_response_code($exception instanceof DomainException ? 409 : 422);
+      $error = $exception->getMessage();
+    } catch (Throwable $exception) {
+      if ($pdo->inTransaction()) $pdo->rollBack();
+      error_log('[Kavel verkoopprijs] Corrigeren mislukt.');
+      http_response_code(500);
+      $error = 'De verkoopprijs kon niet worden gecorrigeerd. Vernieuw de pagina en controleer de verkoop.';
+    }
+  }
   if($action==='add-photo' && $lot){
     $ajax = str_contains((string)($_SERVER['HTTP_ACCEPT'] ?? ''), 'application/json');
     $uploaded = 0;
@@ -382,6 +404,8 @@ $submitted = ($error !== '' && is_post() && ($_POST['action'] ?? 'save') === 'sa
 $d=lot_form_values($defaults,$lot?:null,$submitted);
 if ($submitted !== null && $suggestedNumber !== '') $d['lot_number'] = (string)$suggestedNumber;
 $canEditLot = !$lot || lot_can_edit(effective_admin_role(), (int)$_SESSION['admin_id'], $lot);
+$sale = lot_is_sold_market($lot ?? []) && can_edit_auction() && marketplace_sales_enabled($pdo) !== null
+  ? marketplace_latest_event($pdo,$id) : null;
 $availableCategories = lot_category_names($pdo);
 $selectedSeller=null;
 $sellerBankMissing=false;
@@ -450,6 +474,21 @@ if ($error === $cancelAuctionWarning) {
       <?php if($canEditLot): ?><button form="lot-editor-form" class="primary" type="submit"><?=$lot?'Wijzigingen opslaan':'Kavel opslaan'?></button><?php endif; ?>
     </div>
   </div>
+  <?php if (isset($sale['sale_price'])): ?>
+    <section class="lot-editor-card" aria-labelledby="market-sale-title">
+      <div class="lot-editor-card-header"><h2 id="market-sale-title">Verkoopprijs</h2></div>
+      <form method="post" class="lot-editor-fields lot-editor-two">
+        <?=csrf_field()?>
+        <input type="hidden" name="id" value="<?=$id?>">
+        <input type="hidden" name="action" value="correct-market-sale">
+        <input type="hidden" name="version" value="<?=e((string)$sale['id'])?>">
+        <label>Verkoopprijs (€)
+          <input type="number" name="price" min="1" max="9999999999" step="1" required value="<?=e((string)$sale['sale_price'])?>">
+        </label>
+        <div><button class="secondary" type="submit">Prijs corrigeren</button></div>
+      </form>
+    </section>
+  <?php endif; ?>
   <form id="lot-editor-form" method="post" enctype="multipart/form-data">
     <?=csrf_field()?><input type="hidden" name="id" value="<?=$id?>"><input type="hidden" name="action" value="save"><input type="hidden" name="donation_confirmed" value="0">
     <fieldset <?=!$canEditLot?'disabled':''?> style="border:0;padding:0;margin:0;min-width:0">

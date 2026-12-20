@@ -2214,11 +2214,38 @@ try {
     $reversal=['csrf'=>$marketToken,'action'=>'reversal','lot_id'=>$marketId,'version'=>(string)$event['id']];
     [$denyReversal]=request_page($marketPage,$reversal);
     claim($denyReversal===403,'Assistant cannot reverse a sale');
+    $marketLotEditor='/admin/kavel.php?id='.$marketId;
+    $correction=['csrf'=>$marketToken,'action'=>'correct-market-sale','price'=>'72','version'=>(string)$event['id']];
+    [, $assistantEditor]=request_page($marketLotEditor);
+    [$denyCorrection]=request_page($marketLotEditor,$correction);
+    claim($denyCorrection===403 && !str_contains($assistantEditor,'Prijs corrigeren'),
+      'Assistant cannot see or use the correction form in the lot editor');
     db()->exec('UPDATE marketplace_access SET enabled=0 WHERE id=1');
     [$revoked]=request_page($marketPage,$marketPost+['price'=>'70']);
     claim($revoked===409,'Stopping sales rejects a subsequent submission from an already open form');
     db()->prepare("UPDATE admins SET role='administrator' WHERE id=?")->execute([$actor]);
-    [$blockedDelete]=request_page('/admin/kavel.php?id='.$marketId,['csrf'=>$marketToken,'action'=>'delete-lot']);
+    [, $managerMarket]=request_page($marketPage.'&sold=only');
+    $oldCorrection=$correction;
+    $oldCorrection['action']='correction';
+    $oldCorrection['lot_id']=$marketId;
+    [$marketCorrectionDenied]=request_page($marketPage,$oldCorrection);
+    claim($marketCorrectionDenied===422 && !str_contains($managerMarket,'Prijs corrigeren'),
+      'Marketplace no longer offers or accepts direct price correction');
+    foreach (['administrator'=>'72','veilingmeester'=>'75'] as $managerRole=>$correctedPrice) {
+      db()->prepare('UPDATE admins SET role=? WHERE id=?')->execute([$managerRole,$actor]);
+      [, $soldEditor]=request_page($marketLotEditor);
+      $correction['price']=$correctedPrice;
+      [$corrected]=request_page($marketLotEditor,$correction);
+      [$staleCorrection]=request_page($marketLotEditor,$correction);
+      $event=db()->query('SELECT * FROM marketplace_sale_events WHERE lot_id='.$marketId.' ORDER BY id DESC LIMIT 1')->fetch();
+      claim(str_contains($soldEditor,'value="correct-market-sale"') && $corrected===303 && $staleCorrection===409
+        && $event['event_type']==='correction' && (string)$event['sale_price']===$correctedPrice
+        && (int)$event['actor_id']===$actor && by_number($marketNumber)['market_price']===null,
+        'A '.$managerRole.' can correct the sale from the lot editor, with an audit event and version checks');
+      $correction['version']=$reversal['version']=(string)$event['id'];
+    }
+    db()->prepare("UPDATE admins SET role='administrator' WHERE id=?")->execute([$actor]);
+    [$blockedDelete]=request_page($marketLotEditor,['csrf'=>$marketToken,'action'=>'delete-lot']);
     [$blockedTransfer,$transferBody]=request_page('/admin/kavel.php?id='.$marketId,['csrf'=>$marketToken,'action'=>'save',
       'lot_number'=>$marketNumber,'title'=>'CI Marktplaats','donation_confirmed'=>'1','status'=>'published','sale_location'=>'veiling']);
     claim($blockedDelete===403 && $blockedTransfer===200 && str_contains($transferBody,'Draai de verkoop eerst terug'),
@@ -2230,8 +2257,8 @@ try {
     db()->exec('UPDATE marketplace_access SET enabled=1 WHERE id=1');
     [$resold]=request_page($marketPage,$newSale+['price'=>'82']);
     claim($reversed===303 && $resold===303
-      && (int)db()->query('SELECT COUNT(*) FROM marketplace_sale_events WHERE lot_id='.$marketId)->fetchColumn()===3,
-      'A reversal followed by resale appends two distinct events');
+      && (int)db()->query('SELECT COUNT(*) FROM marketplace_sale_events WHERE lot_id='.$marketId)->fetchColumn()===5,
+      'Corrections, reversal and resale append distinct events');
   } finally {
     db()->prepare("UPDATE admins SET role='administrator' WHERE id=?")->execute([$actor]);
     db()->exec('UPDATE marketplace_access SET enabled=0 WHERE id=1');
