@@ -5,6 +5,7 @@ require_once dirname(__DIR__, 2) . '/private/public_catalog_order.php';
 require dirname(__DIR__, 2) . '/private/images.php';
 require_once dirname(__DIR__, 2) . '/private/photo_delete_safety.php';
 require_once dirname(__DIR__, 2) . '/private/catalog_mutex.php';
+require dirname(__DIR__, 2) . '/private/lot_form.php';
 require_once dirname(__DIR__, 2) . '/private/marketplace.php';
 require_once dirname(__DIR__, 2) . '/private/admin_names.php';
 require_once dirname(__DIR__, 2) . '/private/lot_permissions.php';
