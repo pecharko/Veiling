@@ -275,7 +275,7 @@ function snap_verified_file(string $path): array {
     }
     if (isset($row['market_position']) && (filter_var($row['market_position'],FILTER_VALIDATE_INT,
         ['options'=>['min_range'=>1,'max_range'=>4294967295]])===false || ($row['sale_location']??'')!=='markt'
-        || ($row['status']??'')!=='published' || !empty($row['auction_only']))) {
+        || (($row['status']??'')!=='sold' && (($row['status']??'')!=='published' || !empty($row['auction_only']))))) {
      throw new RuntimeException('Ongeldige marktpositie in snapshot.');
     }
     if($table==='lot_sellers' && (!is_string($row['internal_comment']) || mb_strlen($row['internal_comment'],'UTF-8')>1000)) {

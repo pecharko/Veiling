@@ -7,6 +7,8 @@ require_once __DIR__.'/admin_names.php';
 require_once __DIR__.'/auction_organisation.php';
 
 const MARKET_AVAILABLE = "l.status='published' AND l.auction_only=0";
+const MARKET_SOLD = "l.status='sold'";
+const MARKET_LISTED = '('.MARKET_SOLD.' OR ('.MARKET_AVAILABLE.'))';
 const MARKET_ORDER = "l.market_position IS NULL, l.market_position, l.lot_number, l.id";
 
 function marketplace_sales_enabled(PDO $pdo): ?bool {
@@ -17,7 +19,7 @@ function marketplace_sales_enabled(PDO $pdo): ?bool {
 
 function marketplace_order(PDO $pdo): array {
     $stmt = $pdo->query("SELECT l.id,l.market_position FROM lots l
-        WHERE l.sale_location='markt' AND ".MARKET_AVAILABLE." ORDER BY ".MARKET_ORDER);
+        WHERE l.sale_location='markt' AND ".MARKET_LISTED." ORDER BY ".MARKET_ORDER);
     return $stmt->fetchAll(PDO::FETCH_KEY_PAIR);
 }
 
@@ -80,7 +82,7 @@ function marketplace_record(PDO $pdo, int $id, string $action, mixed $amount, mi
     $stmt->execute([$id,$lot['lot_number'],$action,$action === 'sale' ? null : $previous,$price,$actor,
         admin_name_label($name === false ? null : $name)]);
     if ($action !== 'correction') {
-        $pdo->prepare('UPDATE lots SET status=?,market_position=NULL WHERE id=?')->execute([$action === 'sale' ? 'sold' : 'published',$id]);
+        $pdo->prepare('UPDATE lots SET status=? WHERE id=?')->execute([$action === 'sale' ? 'sold' : 'published',$id]);
     }
     lot_audit_touch($pdo,$id,$actor);
 }

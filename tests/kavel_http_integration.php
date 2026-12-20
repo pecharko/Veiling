@@ -2180,11 +2180,15 @@ try {
     [$deniedMove]=request_page('/admin/marktplaats.php',$move);
     claim($closedStatus===200 && $deniedStart===403 && $deniedMove===403
       && str_contains($assistantOverview,'href="/admin/marktplaats.php"')
-      && str_contains($closedForAssistant,'Verkoop gesloten') && !str_contains($closedForAssistant,'Verkoop registreren'),
+      && str_contains($closedForAssistant,'Verkoop gesloten') && !str_contains($closedForAssistant,'Verkoop registreren')
+      && !str_contains($closedForAssistant,'<th scope="col">Acties</th>')
+      && !str_contains($closedForAssistant,'<th scope="col">Verkoopdetails</th>'),
       'All assistants can view Marketplace while sales are closed, without managing sales or order');
     db()->exec('UPDATE marketplace_access SET enabled=1 WHERE id=1');
     [$allowed,$assistantMarket]=request_page($marketPage);
-    claim($allowed===200 && str_contains($assistantMarket,'Verkoop registreren') && !str_contains($assistantMarket,'Stop verkoop'),
+    claim($allowed===200 && str_contains($assistantMarket,'Verkoop registreren') && !str_contains($assistantMarket,'Stop verkoop')
+      && str_contains($assistantMarket,'<th scope="col">Acties</th>')
+      && !str_contains($assistantMarket,'<th scope="col">Verkoopdetails</th>'),
       'Any assistant can register sales when a manager opens sales');
     [, $pagedMarket]=request_page($marketPage.'&per_page=50&pagina=99');
     claim(str_contains($pagedMarket,'class="dashboard-filters"') && str_contains($pagedMarket,'class="dashboard-table"')
@@ -2199,8 +2203,9 @@ try {
     [$duplicate]=request_page($marketPage,$marketPost+['price'=>'70']);
     $event=db()->query('SELECT * FROM marketplace_sale_events WHERE lot_id='.$marketId)->fetch();
     claim($sold===303 && $duplicate===409 && (int)$event['sale_price']===65
-      && (int)$event['actor_id']===$actor && $event['occurred_at']!==null && by_number($marketNumber)['market_price']===null,
-      'Sale is registered once with the actor and time and preserves the original market price');
+      && (int)$event['actor_id']===$actor && $event['occurred_at']!==null && by_number($marketNumber)['market_price']===null
+      && (int)by_number($marketNumber)['market_position']===2,
+      'Sale is registered once and keeps the original market price and position');
     [, $filteredMarket]=request_page($marketPage);
     [, $soldMarket]=request_page($marketPage.'&sold=1');
     [, $soldOnly]=request_page($marketPage.'&sold=only');
@@ -2224,13 +2229,22 @@ try {
     [$revoked]=request_page($marketPage,$marketPost+['price'=>'70']);
     claim($revoked===409,'Stopping sales rejects a subsequent submission from an already open form');
     db()->prepare("UPDATE admins SET role='administrator' WHERE id=?")->execute([$actor]);
+    $allMarketPage='/admin/marktplaats.php?sold=1';
+    [, $allMarketHtml]=request_page($allMarketPage);
+    [$soldMove]=request_page($allMarketPage,['csrf'=>$marketToken,'action'=>'reorder','lot_id'=>$marketId,
+      'position'=>'1','order_version'=>$orderVersion($allMarketHtml)]);
+    claim($soldMove===303 && (int)by_number($marketNumber)['market_position']===1 && by_number($marketNumber)['status']==='sold',
+      'A marketplace manager can move a sold lot without reversing its sale or removing it from the marketplace');
     [, $managerMarket]=request_page($marketPage.'&sold=only');
     $oldCorrection=$correction;
     $oldCorrection['action']='correction';
     $oldCorrection['lot_id']=$marketId;
     [$marketCorrectionDenied]=request_page($marketPage,$oldCorrection);
-    claim($marketCorrectionDenied===422 && !str_contains($managerMarket,'Prijs corrigeren'),
-      'Marketplace no longer offers or accepts direct price correction');
+    claim($marketCorrectionDenied===422 && !str_contains($managerMarket,'Prijs corrigeren')
+      && str_contains($managerMarket,'<th scope="col">Verkoopdetails</th>')
+      && !str_contains($managerMarket,'<th scope="col">Acties</th>')
+      && str_contains($managerMarket,'Verkoop terugdraaien'),
+      'Closed Marketplace shows sold details and reversal without an empty sales action column');
     foreach (['administrator'=>'72','veilingmeester'=>'75'] as $managerRole=>$correctedPrice) {
       db()->prepare('UPDATE admins SET role=? WHERE id=?')->execute([$managerRole,$actor]);
       [, $soldEditor]=request_page($marketLotEditor);
@@ -2256,7 +2270,7 @@ try {
     $newSale['version']=$last;
     db()->exec('UPDATE marketplace_access SET enabled=1 WHERE id=1');
     [$resold]=request_page($marketPage,$newSale+['price'=>'82']);
-    claim($reversed===303 && $resold===303
+    claim($reversed===303 && $resold===303 && (int)by_number($marketNumber)['market_position']===1
       && (int)db()->query('SELECT COUNT(*) FROM marketplace_sale_events WHERE lot_id='.$marketId)->fetchColumn()===5,
       'Corrections, reversal and resale append distinct events');
   } finally {

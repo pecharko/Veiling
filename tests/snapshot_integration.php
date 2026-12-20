@@ -568,6 +568,16 @@ verify((int)$pdo->query('SELECT sale_price FROM marketplace_sale_events WHERE lo
     'Catalog restore preserves history even for a deleted lot');
 verify((int)$buddyState()['seller_buddy']===$buddyActor && $buddyState()['lot_buddy']===null,
     'Restoring a pre-buddy v13 snapshot assigns the active maker and preserves inheritance');
+$pdo->exec("INSERT INTO lots (lot_number,title,description,details,status,sale_location,market_position)
+    VALUES (99998,'Verkocht marktkavel','','','sold','markt',2)");
+$positionSnapshot=snap_create($pdo);
+$pdo->exec('UPDATE lots SET market_position=NULL WHERE lot_number=99998');
+snap_restore($pdo,$positionSnapshot);
+$restoredMarketLot=$pdo->query('SELECT status,market_position FROM lots WHERE lot_number=99998')->fetch();
+verify($restoredMarketLot['status']==='sold' && (int)$restoredMarketLot['market_position']===2,
+    'Restoring a catalog snapshot preserves the market position of a sold lot');
+$pdo->exec('DELETE FROM lots WHERE lot_number=99998');
+if (!unlink(snap_path($positionSnapshot))) throw new RuntimeException('Could not clean isolated market position snapshot');
 if (!unlink(snap_path($preBuddySnapshot))) throw new RuntimeException('Could not clean isolated pre-buddy snapshot');
 if (!unlink(snap_path($goodCausesSnapshot))) throw new RuntimeException('Could not clean isolated good causes snapshot');
 if (!unlink(snap_path($homepageSnapshot))) throw new RuntimeException('Could not clean isolated homepage test snapshot');

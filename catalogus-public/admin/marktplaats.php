@@ -24,7 +24,6 @@ $saleFilter = match ($_GET['sold'] ?? '') {
 };
 $missingPrice = ($_GET['prijs'] ?? '') === 'zonder';
 $allLots = $saleFilter === '1' && !$missingPrice;
-$showPositions = !$missingPrice && $saleFilter !== 'only';
 $params = array_filter(['q'=>$query,'sold'=>$saleFilter,'prijs'=>$missingPrice ? 'zonder' : ''],static fn(string $value): bool => $value !== '');
 $perPage = filter_var($_GET['per_page'] ?? null,FILTER_VALIDATE_INT);
 $perPage = in_array($perPage,[20,50,100],true) ? $perPage : 20;
@@ -89,8 +88,8 @@ if (is_post()) {
 
 $canReorder = $manage && $unfilteredOrder;
 $availableCondition = MARKET_AVAILABLE;
-$soldCondition = "l.status='sold'";
-$visibleCondition = "($soldCondition OR ($availableCondition))";
+$soldCondition = MARKET_SOLD;
+$visibleCondition = MARKET_LISTED;
 $missingPriceCondition = "$visibleCondition AND l.market_price IS NULL";
 $marketWhere = "FROM lots l WHERE l.sale_location='markt'";
 $counts = $pdo->query("SELECT COUNT(CASE WHEN $availableCondition THEN 1 END) AS available,
@@ -101,10 +100,10 @@ $lots = [];
 $history = [];
 $total = 0;
 $pages = 1;
-$order = $showPositions ? marketplace_order($pdo) : [];
+$order = marketplace_order($pdo);
 $positions = array_flip(array_keys($order));
 $orderVersion = $canReorder ? marketplace_order_version($order) : '';
-$listOrder = $showPositions ? "(l.status='sold'), ".MARKET_ORDER : 'l.lot_number';
+$listOrder = MARKET_ORDER;
 if ($query === '' || $number !== null) {
     $status = match (true) {
         $missingPrice=>$missingPriceCondition,
@@ -140,6 +139,10 @@ if ($number !== null) {
     $stmt->execute([$number]);
     $archived = $stmt->fetchAll();
 }
+$visibleStatuses = array_column($lots,'status');
+$showSaleDetails = in_array('sold',$visibleStatuses,true);
+$showSaleActions = $salesEnabled && in_array('published',$visibleStatuses,true);
+$columnCount = 5+(int)$showSaleDetails+(int)$showSaleActions+(int)$canReorder;
 $pageUrl = static fn(int $target): string => url('admin/marktplaats.php',array_replace($params,['pagina'=>$target]));
 $actionUrl = $pageUrl($page);
 $renderHistory = static function (array $events): void {
@@ -211,8 +214,8 @@ admin_top('Marktplaats organisatie');
   <?php endif; ?>
   <div class="dashboard-table-scroll" tabindex="0" role="region" aria-label="Tabel met marktkavels">
     <table class="dashboard-table" id="market-order-table">
-      <thead><tr><?php if ($showPositions): ?><th scope="col">Positie</th><?php endif; ?><th scope="col">Nr.</th><th scope="col">Foto</th><th scope="col">Titel</th>
-        <th scope="col">Marktprijs</th><th scope="col">Verkoopdetails</th><th scope="col">Acties</th><?php if ($canReorder): ?><th scope="col">Verplaatsen</th><?php endif; ?></tr></thead>
+      <thead><tr><th scope="col">Positie</th><th scope="col">Nr.</th><th scope="col">Foto</th><th scope="col">Titel</th>
+        <th scope="col">Marktprijs</th><?php if ($showSaleDetails): ?><th scope="col">Verkoopdetails</th><?php endif; ?><?php if ($showSaleActions): ?><th scope="col">Acties</th><?php endif; ?><?php if ($canReorder): ?><th scope="col">Verplaatsen</th><?php endif; ?></tr></thead>
       <tbody>
   <?php foreach ($lots as $lot):
       $id = (int)$lot['id'];
@@ -225,8 +228,8 @@ admin_top('Marktplaats organisatie');
       $canMove = $canReorder && $position!==null;
       ?>
     <tr data-id="<?=$id?>" data-position="<?=e((string)$position)?>" draggable="<?=$canMove?'true':'false'?>">
-      <?php if ($showPositions): ?><td><strong><?=e($position===null?'—':(string)$position)?></strong>
-        <?php if ($canMove): ?><span aria-hidden="true" title="Versleep">↕</span><?php endif; ?></td><?php endif; ?>
+      <td><strong><?=e($position===null?'—':(string)$position)?></strong>
+        <?php if ($canMove): ?><span aria-hidden="true" title="Versleep">↕</span><?php endif; ?></td>
       <td><strong><?=e(str_pad((string)$lot['lot_number'],3,'0',STR_PAD_LEFT))?></strong></td>
       <td class="dashboard-cover-cell">
         <?php if ($lot['cover']): ?><img class="dashboard-cover" width="52" height="52" src="<?=e(url($lot['cover']))?>" alt="" loading="lazy">
@@ -235,33 +238,39 @@ admin_top('Marktplaats organisatie');
       <td class="dashboard-title">
         <?php if ($manage): ?><a href="<?=e(url('admin/kavel.php',['id'=>$id]))?>"><?=e($lot['title'])?></a>
         <?php else: ?><strong><?=e($lot['title'])?></strong><?php endif; ?>
+        <?php if (!$sold) $renderHistory($events); ?>
       </td>
       <td><?=e($lot['market_price'] === null ? '—' : money($lot['market_price']))?></td>
-      <td>
+      <?php if ($showSaleDetails): ?><td>
         <?php if ($sold): ?>
           <strong><?=e($price === null ? '—' : money($price))?></strong>
-        <?php elseif (!$events): ?>—<?php endif; ?>
-        <?php $renderHistory($events); ?>
-      </td>
-      <td>
-      <?php if (($salesEnabled && !$sold) || ($sold && $manage)): ?>
-        <form class="seller-row-actions marketplace-lot-actions" method="post" action="<?=e($actionUrl)?>">
-          <?=csrf_field()?>
-          <input type="hidden" name="lot_id" value="<?=$id?>">
-          <input type="hidden" name="version" value="<?=e((string)($latest['id'] ?? '0'))?>">
-          <?php if (!$sold): ?>
+          <?php $renderHistory($events); ?>
+          <?php if ($manage): ?>
+            <form method="post" action="<?=e($actionUrl)?>">
+              <?=csrf_field()?>
+              <input type="hidden" name="lot_id" value="<?=$id?>">
+              <input type="hidden" name="version" value="<?=e((string)($latest['id'] ?? '0'))?>">
+              <button type="submit" class="secondary" name="action" value="reversal"
+                onclick="return confirm('Verkoop terugdraaien en kavel opnieuw beschikbaar maken?')">Verkoop terugdraaien</button>
+            </form>
+          <?php endif; ?>
+        <?php else: ?>—<?php endif; ?>
+      </td><?php endif; ?>
+      <?php if ($showSaleActions): ?><td>
+        <?php if (!$sold): ?>
+          <form class="seller-row-actions marketplace-lot-actions" method="post" action="<?=e($actionUrl)?>">
+            <?=csrf_field()?>
+            <input type="hidden" name="lot_id" value="<?=$id?>">
+            <input type="hidden" name="version" value="<?=e((string)($latest['id'] ?? '0'))?>">
             <label for="market-price-<?=$id?>"><span class="sr-only">Verkoopprijs voor kavel <?=(int)$lot['lot_number']?> in euro</span>
               <input id="market-price-<?=$id?>" name="price" type="number" min="1" max="9999999999" step="1" required
                 placeholder="Verkoopprijs (€)" value="<?=e(lot_positive_whole_euro_valid($defaultPrice) ? $defaultPrice : '')?>">
             </label>
             <button type="submit" class="secondary" name="action" value="sale"
               data-market-sale="<?=e('Kavel '.$lot['lot_number'].' · '.$lot['title'])?>">Verkoop registreren</button>
-          <?php endif; ?>
-          <?php if ($sold): ?><button type="submit" class="secondary" name="action" value="reversal" formnovalidate
-            onclick="return confirm('Verkoop terugdraaien en kavel opnieuw beschikbaar maken?')">Verkoop terugdraaien</button><?php endif; ?>
-        </form>
-      <?php else: ?>—<?php endif; ?>
-      </td>
+          </form>
+        <?php else: ?>—<?php endif; ?>
+      </td><?php endif; ?>
       <?php if ($canReorder): ?><td>
         <?php if ($canMove): ?><form method="post" class="auction-move-form" action="<?=e($actionUrl)?>">
           <?=csrf_field()?>
@@ -275,7 +284,7 @@ admin_top('Marktplaats organisatie');
     </tr>
   <?php endforeach; ?>
   <?php if (!$lots): ?>
-    <tr><td colspan="<?=6+(int)$showPositions+(int)$canReorder?>"><?= $query !== '' && $number === null ? 'Vul een geldig kavelnummer in.' : 'Geen marktkavels gevonden.' ?>
+    <tr><td colspan="<?=$columnCount?>"><?= $query !== '' && $number === null ? 'Vul een geldig kavelnummer in.' : 'Geen marktkavels gevonden.' ?>
       <?php if ($query !== '' || $saleFilter !== '' || $missingPrice || $perPage !== 20): ?><a href="<?=e(url('admin/marktplaats.php'))?>">Wis filters</a>.<?php endif; ?>
     </td></tr>
   <?php endif; ?>
