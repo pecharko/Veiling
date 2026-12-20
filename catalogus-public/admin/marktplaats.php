@@ -22,19 +22,22 @@ $saleFilter = match ($_GET['sold'] ?? '') {
     'only'=>'only',
     default=>'',
 };
-$params = array_filter(['q'=>$query,'sold'=>$saleFilter],static fn(string $value): bool => $value !== '');
+$missingPrice = ($_GET['prijs'] ?? '') === 'zonder';
+$showPositions = $saleFilter === '' && !$missingPrice;
+$params = array_filter(['q'=>$query,'sold'=>$saleFilter,'prijs'=>$missingPrice ? 'zonder' : ''],static fn(string $value): bool => $value !== '');
 $perPage = filter_var($_GET['per_page'] ?? null,FILTER_VALIDATE_INT);
 $perPage = in_array($perPage,[20,50,100],true) ? $perPage : 20;
 $page = max(1,(int)filter_var($_GET['pagina'] ?? null,FILTER_VALIDATE_INT));
 if ($perPage !== 20) $params['per_page'] = $perPage;
 if ($page !== 1) $params['pagina'] = $page;
 $error = '';
-$canReorder = $manage && $saleFilter === '' && $query === '';
+$unfilteredOrder = $showPositions && $query === '';
 
 if (is_post()) {
     check_csrf();
     catalog_lock_for_request($pdo);
     $manage = can_edit_auction();
+    $salesEnabled = marketplace_sales_enabled($pdo);
     $action = $_POST['action'] ?? '';
     if ($action !== 'sale' && !$manage) {
         http_response_code(403);
@@ -48,14 +51,15 @@ if (is_post()) {
             $pdo->prepare('UPDATE marketplace_access SET enabled=? WHERE id=1')->execute([(int)$enabled]);
             $message = $enabled === '1' ? 'Verkoop gestart.' : 'Verkoop gestopt.';
         } elseif ($action === 'reorder') {
-            if (!$canReorder || !$manage) throw new InvalidArgumentException('Wis de filters om de marktvolgorde te wijzigen.');
+            if ($salesEnabled !== false) throw new DomainException('Stop de verkoop om de marktvolgorde te wijzigen.');
+            if (!$unfilteredOrder) throw new InvalidArgumentException('Wis de filters om de marktvolgorde te wijzigen.');
             $id = filter_var($_POST['lot_id'] ?? null,FILTER_VALIDATE_INT,['options'=>['min_range'=>1]]);
             $position = filter_var($_POST['position'] ?? null,FILTER_VALIDATE_INT,['options'=>['min_range'=>1]]);
             if (!$id || !$position) throw new InvalidArgumentException('Kies een kavel en een geldige marktpositie.');
             marketplace_move($pdo,$id,$position,$_POST['order_version'] ?? null,$actor);
             $message = 'Marktvolgorde opgeslagen.';
         } elseif (in_array($action,['sale','correction','reversal'],true)) {
-            if ($action === 'sale' && marketplace_sales_enabled($pdo) !== true) {
+            if ($action === 'sale' && $salesEnabled !== true) {
                 throw new DomainException('De verkoop is gesloten. Vraag een veilingmeester of administrator om de verkoop te starten.');
             }
             $id = filter_var($_POST['lot_id'] ?? null,FILTER_VALIDATE_INT,['options'=>['min_range'=>1]]);
@@ -84,24 +88,29 @@ if (is_post()) {
     }
 }
 
+$canReorder = $manage && $unfilteredOrder && $salesEnabled === false;
 $availableCondition = MARKET_AVAILABLE;
 $soldCondition = "l.status='sold'";
+$visibleCondition = "($soldCondition OR ($availableCondition))";
+$missingPriceCondition = "$visibleCondition AND l.market_price IS NULL";
 $marketWhere = "FROM lots l WHERE l.sale_location='markt'";
 $counts = $pdo->query("SELECT COUNT(CASE WHEN $availableCondition THEN 1 END) AS available,
-    COUNT(CASE WHEN $soldCondition THEN 1 END) AS sold
+    COUNT(CASE WHEN $soldCondition THEN 1 END) AS sold,
+    COUNT(CASE WHEN $missingPriceCondition THEN 1 END) AS without_price
     $marketWhere AND l.status IN ('published','sold')")->fetch();
 $lots = [];
 $history = [];
 $total = 0;
 $pages = 1;
-$order = $saleFilter === '' ? marketplace_order($pdo) : [];
+$order = $showPositions ? marketplace_order($pdo) : [];
 $positions = array_flip(array_keys($order));
 $orderVersion = $canReorder ? marketplace_order_version($order) : '';
-$listOrder = $saleFilter === '' ? MARKET_ORDER : 'l.lot_number';
+$listOrder = $showPositions ? MARKET_ORDER : 'l.lot_number';
 if ($query === '' || $number !== null) {
-    $status = match ($saleFilter) {
-        '1'=>"($soldCondition OR ($availableCondition))",
-        'only'=>$soldCondition,
+    $status = match (true) {
+        $missingPrice=>$missingPriceCondition,
+        $saleFilter==='1'=>$visibleCondition,
+        $saleFilter==='only'=>$soldCondition,
         default=>$availableCondition,
     };
     $where = "$marketWhere AND $status".($number !== null ? ' AND l.lot_number=?' : '');
@@ -149,20 +158,20 @@ $renderHistory = static function (array $events): void {
     <?php
 };
 
-admin_top('Marktplaats');
+admin_top('Marktplaats organisatie');
 ?>
 <div class="dashboard-modern marketplace-dashboard">
 <?php if ($error !== ''): ?><div class="alert error" role="alert"><?=e($error)?></div><?php endif; ?>
-<nav class="dashboard-stats dashboard-lot-stats dashboard-two-tiles" aria-label="Filter marktkavels op verkoopstatus">
+<nav class="dashboard-stats dashboard-lot-stats dashboard-two-tiles marketplace-tiles" aria-label="Filter marktkavels">
   <?php foreach ([
-      ['', 'Beschikbaar', '◇', (int)$counts['available']],
-      ['only', 'Verkocht', '✓', (int)$counts['sold']],
-  ] as [$tileFilter,$label,$icon,$count]):
-      if ($tileFilter === 'only' && $count===0) continue;
+      [[], 'Beschikbaar', '◇', (int)$counts['available'], $showPositions],
+      [['sold'=>'only'], 'Verkocht', '✓', (int)$counts['sold'], !$missingPrice && $saleFilter==='only'],
+      [['prijs'=>'zonder'], 'Kavels zonder marktprijs', '!', (int)$counts['without_price'], $missingPrice],
+  ] as [$tileParams,$label,$icon,$count,$active]):
+      if ($tileParams && $count===0) continue;
+      if ($perPage !== 20) $tileParams['per_page'] = $perPage;
   ?>
-    <?php $tileParams = $perPage === 20 ? [] : ['per_page'=>$perPage]; ?>
-    <?php if ($tileFilter !== '') $tileParams['sold'] = $tileFilter; ?>
-    <a class="dashboard-stat" href="<?=e(url('admin/marktplaats.php',$tileParams))?>" <?=$saleFilter===$tileFilter?'aria-current="page"':''?>>
+    <a class="dashboard-stat<?=$icon==='!'?' is-warning':''?>" href="<?=e(url('admin/marktplaats.php',$tileParams))?>" <?=$active?'aria-current="page"':''?>>
       <span class="dashboard-icon" aria-hidden="true"><?=e($icon)?></span>
       <div><small><?=e($label)?></small><div><strong><?=$count?></strong> <?=$count===1?'kavel':'kavels'?></div></div>
     </a>
@@ -187,7 +196,8 @@ admin_top('Marktplaats');
     <label class="dashboard-search"><span class="sr-only">Zoek op kavelnummer</span>
       <input type="search" name="q" inputmode="numeric" placeholder="Zoek op kavelnummer…" value="<?=e($query)?>">
     </label>
-    <?php if ($saleFilter !== ''): ?><input type="hidden" name="sold" value="<?=e($saleFilter)?>"><?php endif; ?>
+    <?php if ($missingPrice): ?><input type="hidden" name="prijs" value="zonder">
+    <?php elseif ($saleFilter !== ''): ?><input type="hidden" name="sold" value="<?=e($saleFilter)?>"><?php endif; ?>
     <label><span class="sr-only">Kavels per pagina</span>
       <select name="per_page">
         <?php foreach ([20,50,100] as $limit): ?><option value="<?=$limit?>" <?=$perPage===$limit?'selected':''?>><?=$limit?> per pagina</option><?php endforeach; ?>
@@ -201,7 +211,7 @@ admin_top('Marktplaats');
   <?php endif; ?>
   <div class="dashboard-table-scroll" tabindex="0" role="region" aria-label="Tabel met marktkavels">
     <table class="dashboard-table" id="market-order-table">
-      <thead><tr><?php if ($saleFilter===''): ?><th scope="col">Positie</th><?php endif; ?><th scope="col">Nr.</th><th scope="col">Foto</th><th scope="col">Titel</th>
+      <thead><tr><?php if ($showPositions): ?><th scope="col">Positie</th><?php endif; ?><th scope="col">Nr.</th><th scope="col">Foto</th><th scope="col">Titel</th>
         <th scope="col">Marktprijs</th><th scope="col">Verkoopdetails</th><th scope="col">Acties</th><?php if ($canReorder): ?><th scope="col">Verplaatsen</th><?php endif; ?></tr></thead>
       <tbody>
   <?php foreach ($lots as $lot):
@@ -214,7 +224,7 @@ admin_top('Marktplaats');
       $position = isset($positions[$id]) ? $positions[$id]+1 : null;
       ?>
     <tr data-id="<?=$id?>" data-position="<?=e((string)$position)?>" draggable="<?=$canReorder?'true':'false'?>">
-      <?php if ($saleFilter===''): ?><td><strong><?=e($position===null?'—':(string)$position)?></strong>
+      <?php if ($showPositions): ?><td><strong><?=e($position===null?'—':(string)$position)?></strong>
         <?php if ($canReorder): ?><span aria-hidden="true" title="Versleep">↕</span><?php endif; ?></td><?php endif; ?>
       <td><strong><?=e(str_pad((string)$lot['lot_number'],3,'0',STR_PAD_LEFT))?></strong></td>
       <td class="dashboard-cover-cell">
@@ -264,8 +274,8 @@ admin_top('Marktplaats');
     </tr>
   <?php endforeach; ?>
   <?php if (!$lots): ?>
-    <tr><td colspan="<?=6+(int)($saleFilter==='')+(int)$canReorder?>"><?= $query !== '' && $number === null ? 'Vul een geldig kavelnummer in.' : 'Geen marktkavels gevonden.' ?>
-      <?php if ($query !== '' || $saleFilter !== '' || $perPage !== 20): ?><a href="<?=e(url('admin/marktplaats.php'))?>">Wis filters</a>.<?php endif; ?>
+    <tr><td colspan="<?=6+(int)$showPositions+(int)$canReorder?>"><?= $query !== '' && $number === null ? 'Vul een geldig kavelnummer in.' : 'Geen marktkavels gevonden.' ?>
+      <?php if ($query !== '' || !$showPositions || $perPage !== 20): ?><a href="<?=e(url('admin/marktplaats.php'))?>">Wis filters</a>.<?php endif; ?>
     </td></tr>
   <?php endif; ?>
       </tbody>

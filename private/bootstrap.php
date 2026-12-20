@@ -300,7 +300,7 @@ function admin_top(string $title): void {
     . $navLink('admin/veiling-organisatie.php', 'Veiling organisatie');
   require_once __DIR__.'/marketplace.php';
   if (marketplace_sales_enabled(db()) !== null) {
-    $nav .= $navLink('admin/marktplaats.php', 'Marktplaats');
+    $nav .= $navLink('admin/marktplaats.php', 'Marktplaats organisatie');
   }
   if (can_edit_auction()) {
     $nav .= $navLink('admin/catalogus-volgorde.php', 'Catalogusvolgorde')

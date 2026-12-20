@@ -2139,19 +2139,38 @@ try {
       db()->prepare('UPDATE admins SET role=? WHERE id=?')->execute([$managerRole,$actor]);
       [, $closedMarket]=request_page($marketPage);
       [$blockedSale]=request_page($marketPage,$marketPost+['price'=>'65']);
-      [$started]=request_page($marketPage,['csrf'=>$marketToken,'action'=>'sales-toggle','enabled'=>'1']);
-      claim($blockedSale===409 && $started===303 && str_contains($closedMarket,'Start verkoop'),
-        'Both marketplace managers can start sales and are blocked from selling before opening');
       [, $marketOrderPage]=request_page('/admin/marktplaats.php');
       $move=['csrf'=>$marketToken,'action'=>'reorder','lot_id'=>$marketId,'position'=>'1','order_version'=>$orderVersion($marketOrderPage)];
       [$filteredMove]=request_page($marketPage,$move);
       [$moved]=request_page('/admin/marktplaats.php',$move);
       claim($filteredMove===422 && $moved===303
         && (int)db()->query('SELECT market_position FROM lots WHERE id='.$marketId)->fetchColumn()===1,
-        'Marketplace managers can move an available lot from the unfiltered market list');
+        'Marketplace managers can move an available lot from the unfiltered market list while sales are closed');
+      [, $orderBeforeStart]=request_page('/admin/marktplaats.php');
+      $move['order_version']=$orderVersion($orderBeforeStart);
+      $move['position']='2';
+      [$started]=request_page($marketPage,['csrf'=>$marketToken,'action'=>'sales-toggle','enabled'=>'1']);
+      [, $openMarket]=request_page('/admin/marktplaats.php');
+      [$lockedOrder]=request_page('/admin/marktplaats.php',$move);
+      claim($blockedSale===409 && $started===303 && str_contains($closedMarket,'Start verkoop')
+        && $lockedOrder===409 && !str_contains($openMarket,'draggable="true"')
+        && !str_contains($openMarket,'<th scope="col">Verplaatsen</th>')
+        && (int)db()->query('SELECT market_position FROM lots WHERE id='.$marketId)->fetchColumn()===1,
+        'Starting sales blocks reordering in the UI and rejects an open reorder form for both manager roles');
       [$stopped]=request_page($marketPage,['csrf'=>$marketToken,'action'=>'sales-toggle','enabled'=>'0']);
       claim($stopped===303,'Marketplace managers can stop sales');
     }
+    [, $withoutMarketPrice]=request_page($marketPage.'&prijs=zonder');
+    claim(str_contains($withoutMarketPrice,'Marktplaats organisatie')
+      && str_contains($withoutMarketPrice,'>Kavels zonder marktprijs</small>')
+      && str_contains($withoutMarketPrice,'type="hidden" name="prijs" value="zonder"')
+      && str_contains($withoutMarketPrice,'CI Marktplaats')
+      && !str_contains($withoutMarketPrice,'<th scope="col">Verplaatsen</th>'),
+      'Missing market price tile filters the list and keeps that filter during search');
+    db()->prepare('UPDATE lots SET market_price=0 WHERE id=?')->execute([$marketId]);
+    [, $marketPriceZero]=request_page($marketPage.'&prijs=zonder');
+    db()->prepare('UPDATE lots SET market_price=NULL WHERE id=?')->execute([$marketId]);
+    claim(!str_contains($marketPriceZero,'CI Marktplaats'),'An explicitly saved zero marketplace price is not missing');
     db()->prepare("UPDATE admins SET role='assistant' WHERE id=?")->execute([$actor]);
     [$closedStatus,$closedForAssistant]=request_page($marketPage);
     [, $assistantOverview]=request_page('/admin/index.php');
