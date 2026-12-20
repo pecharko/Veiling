@@ -17,6 +17,12 @@ function marketplace_sales_enabled(PDO $pdo): ?bool {
     return $enabled === false ? null : (bool)$enabled;
 }
 
+function marketplace_requires_open_confirmation(?DateTimeImmutable $now = null): bool {
+    $timeZone = new DateTimeZone('Europe/Brussels');
+    $now = $now ?? new DateTimeImmutable('now',$timeZone);
+    return $now < new DateTimeImmutable('2027-09-15',$timeZone);
+}
+
 function marketplace_order(PDO $pdo): array {
     $stmt = $pdo->query("SELECT l.id,l.market_position FROM lots l
         WHERE l.sale_location='markt' AND ".MARKET_LISTED." ORDER BY ".MARKET_ORDER);

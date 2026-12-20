@@ -31,6 +31,7 @@ $page = max(1,(int)filter_var($_GET['pagina'] ?? null,FILTER_VALIDATE_INT));
 if ($perPage !== 20) $params['per_page'] = $perPage;
 if ($page !== 1) $params['pagina'] = $page;
 $error = '';
+$confirmEarlySale = false;
 $unfilteredOrder = $allLots && $query === '';
 
 if (is_post()) {
@@ -48,8 +49,12 @@ if (is_post()) {
         if ($action === 'sales-toggle') {
             $enabled = $_POST['enabled'] ?? '';
             if (!in_array($enabled,['0','1'],true)) throw new InvalidArgumentException('Kies een geldige verkoopstand.');
-            $pdo->prepare('UPDATE marketplace_access SET enabled=? WHERE id=1')->execute([(int)$enabled]);
-            $message = $enabled === '1' ? 'Verkoop gestart.' : 'Verkoop gestopt.';
+            $confirmEarlySale = $enabled === '1' && $salesEnabled === false
+                && marketplace_requires_open_confirmation() && ($_POST['confirm_early_sale'] ?? '') !== '1';
+            if (!$confirmEarlySale) {
+                $pdo->prepare('UPDATE marketplace_access SET enabled=? WHERE id=1')->execute([(int)$enabled]);
+                $message = $enabled === '1' ? 'Verkoop gestart.' : 'Verkoop gestopt.';
+            }
         } elseif ($action === 'reorder') {
             if (!$unfilteredOrder) throw new InvalidArgumentException('Kies Alle kavels en wis de zoekterm om de marktvolgorde te wijzigen.');
             $id = filter_var($_POST['lot_id'] ?? null,FILTER_VALIDATE_INT,['options'=>['min_range'=>1]]);
@@ -72,8 +77,10 @@ if (is_post()) {
             throw new InvalidArgumentException('Ongeldige actie.');
         }
         $pdo->commit();
-        flash($message);
-        redirect('admin/marktplaats.php',$params);
+        if (!$confirmEarlySale) {
+            flash($message);
+            redirect('admin/marktplaats.php',$params);
+        }
     } catch (DomainException|InvalidArgumentException $exception) {
         if ($pdo->inTransaction()) $pdo->rollBack();
         http_response_code($exception instanceof DomainException ? 409 : 422);
@@ -185,7 +192,7 @@ admin_top('Marktplaats organisatie');
     <div><h2 id="marketplace-lots-title">Marktkavels</h2><p><?=$total?> <?=$total===1?'resultaat':'resultaten'?></p></div>
     <div class="marketplace-sale-controls">
       <span class="dashboard-badge <?=$salesEnabled?'is-published':'is-canceled'?>"><?=$salesEnabled?'Verkoop geopend':'Verkoop gesloten'?></span>
-      <?php if ($manage): ?>
+      <?php if ($manage && !$confirmEarlySale): ?>
       <form method="post" action="<?=e($actionUrl)?>">
         <?=csrf_field()?>
         <input type="hidden" name="action" value="sales-toggle">
@@ -195,6 +202,19 @@ admin_top('Marktplaats organisatie');
       <?php endif; ?>
     </div>
   </div>
+  <?php if ($confirmEarlySale): ?>
+    <div class="alert warning" role="alert">
+      <p>Weet je zeker dat je de marktplaats wil openen? De verkoopdagen beginnen pas eind september 2027.</p>
+      <form class="seller-row-actions" method="post" action="<?=e($actionUrl)?>">
+        <?=csrf_field()?>
+        <input type="hidden" name="action" value="sales-toggle">
+        <input type="hidden" name="enabled" value="1">
+        <input type="hidden" name="confirm_early_sale" value="1">
+        <button class="primary" type="submit">Ja, open de marktplaats</button>
+        <a class="secondary" href="<?=e($actionUrl)?>">Annuleren</a>
+      </form>
+    </div>
+  <?php endif; ?>
   <form class="dashboard-filters" method="get" role="search" action="<?=e(url('admin/marktplaats.php'))?>">
     <label class="dashboard-search"><span class="sr-only">Zoek op kavelnummer</span>
       <input type="search" name="q" inputmode="numeric" placeholder="Zoek op kavelnummer…" value="<?=e($query)?>">

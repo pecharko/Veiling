@@ -6,6 +6,7 @@ declare(strict_types=1);
  */
 require dirname(__DIR__) . '/private/bootstrap.php';
 require dirname(__DIR__) . '/private/catalog_mutex.php';
+require_once dirname(__DIR__) . '/private/marketplace.php';
 // Exercise the public artist overview and profile contracts during routed PHP HTTP CI.
 (static function (): void {
   require __DIR__ . '/public_artist_profile_contract_test.php';
@@ -90,6 +91,9 @@ function by_number(int $nr): array|false {
 }
 
 try {
+  claim(marketplace_requires_open_confirmation(new DateTimeImmutable('2027-09-14T21:59:59+00:00'))
+    && !marketplace_requires_open_confirmation(new DateTimeImmutable('2027-09-14T22:00:00+00:00')),
+    'Early opening confirmation stops at midnight on 15 September in Belgium');
   claim(money('850.50') === '€ 850,50'
       && money('1234.56') === '€ 1.234,56'
       && money('100') === '€ 100'
@@ -2027,7 +2031,7 @@ try {
     [$directStatus] = request_page('/admin/index.php',['csrf'=>token($updatedLotOrder),'action'=>'lot-status',
       'lot_id'=>$orderLots[1],'status'=>'sold']);
     claim($directStatus===422,'Market sales cannot bypass registration via the general lot overview');
-    [$enabled] = request_page('/admin/marktplaats.php',['csrf'=>token($updatedLotOrder),'action'=>'sales-toggle','enabled'=>'1']);
+    [$enabled] = request_page('/admin/marktplaats.php',['csrf'=>token($updatedLotOrder),'action'=>'sales-toggle','enabled'=>'1','confirm_early_sale'=>'1']);
     [$status] = request_page('/admin/marktplaats.php',['csrf'=>token($updatedLotOrder),'action'=>'sale',
       'lot_id'=>$orderLots[1],'version'=>'0','price'=>'62']);
     [, $soldOrder] = request_page($lotOrderPage);
@@ -2151,7 +2155,15 @@ try {
       [, $orderBeforeStart]=request_page($allMarketPage);
       $move['order_version']=$orderVersion($orderBeforeStart);
       $move['position']='2';
-      [$started]=request_page($marketPage,['csrf'=>$marketToken,'action'=>'sales-toggle','enabled'=>'1']);
+      $startSale=['csrf'=>$marketToken,'action'=>'sales-toggle','enabled'=>'1'];
+      [$started,$startNotice]=request_page($marketPage,$startSale);
+      if (marketplace_requires_open_confirmation()) {
+        claim($started===200 && str_contains($startNotice,'De verkoopdagen beginnen pas eind september 2027.')
+          && str_contains($startNotice,'Ja, open de marktplaats')
+          && !db()->query('SELECT enabled FROM marketplace_access WHERE id=1')->fetchColumn(),
+          'Starting early shows an explicit confirmation and keeps sales closed');
+        [$started]=request_page($marketPage,$startSale+['confirm_early_sale'=>'1']);
+      }
       [, $openMarket]=request_page($allMarketPage);
       [$openOrder]=request_page($allMarketPage,$move);
       claim($blockedSale===409 && $started===303 && str_contains($closedMarket,'Start verkoop')
