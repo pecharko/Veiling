@@ -103,12 +103,12 @@ admin_top('Veiling organisatie');
           <td><strong><?=e((string)$row['auction_number'])?></strong> <?php if ($canReorder): ?><span aria-hidden="true" title="Versleep">↕</span><?php endif; ?></td>
           <td><?=e((string)$row['lot_number'])?></td>
           <td><?php if (!empty($row['cover'])): ?><img class="dashboard-cover" src="<?=e(url($row['cover']))?>" alt="" loading="lazy" width="52" height="52"><?php else: ?><span class="dashboard-cover-empty" aria-label="Geen foto">▧</span><?php endif; ?></td>
-          <td><a href="<?=e(url('admin/kavel.php',['id'=>(int)$row['id']]))?>"><?=e($row['title'])?></a></td>
+          <td class="dashboard-title"><a href="<?=e(url('admin/kavel.php',['id'=>(int)$row['id']]))?>"><?=e($row['title'])?></a></td>
           <td>
             <?php $bid = lot_price_input_value($row['starting_bid']); $validBid = lot_whole_euro_valid($bid); ?>
             <?php if ($bid !== '' && !$validBid): ?><p class="alert warning">Ongeldig opgeslagen startbod: <?=e(money($row['starting_bid']))?></p><?php endif; ?>
             <?php if ($canEdit): ?>
-            <form method="post" action="<?=e($pageUrl)?>">
+            <form method="post" action="<?=e($pageUrl)?>" onsubmit="return confirm('Weet je zeker dat je het startbod wilt aanpassen?')">
               <?=csrf_field()?>
               <input type="hidden" name="action" value="startbid">
               <input type="hidden" name="lot_id" value="<?=(int)$row['id']?>">

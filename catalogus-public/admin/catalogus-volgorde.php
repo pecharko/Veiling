@@ -94,7 +94,7 @@ admin_top($title);
                 <?php else: ?><span class="dashboard-cover-empty" aria-label="Geen foto">▧</span><?php endif; ?>
               </td>
             <?php endif; ?>
-            <td><a href="<?=e(url($editPage, ['id' => (int)$row['id']]))?>"><?=e($rowTitle)?></a></td>
+            <td<?= $artists ? '' : ' class="dashboard-title"' ?>><a href="<?=e(url($editPage, ['id' => (int)$row['id']]))?>"><?=e($rowTitle)?></a></td>
             <?php if ($artists): ?><td><?=e(ARTIST_STATUS_LABELS[(int)$row['status']] ?? ARTIST_STATUS_LABELS[0])?></td><?php endif; ?>
             <td>
               <form method="post">

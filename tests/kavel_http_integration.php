@@ -220,7 +220,7 @@ try {
 
   // Private seller CRUD with fake contacts and IBAN, before any lots are created.
   [$sellerStatus, $sellerPage] = request_page('/admin/verkopers.php');
-  claim($sellerStatus === 200 && str_contains($sellerPage, 'Verkopers beheren')
+  claim($sellerStatus === 200 && str_contains($sellerPage, '<h1>Verkopers</h1>')
       && !str_contains($sellerPage, 'name="bank_account_iban"')
       && !str_contains($sellerPage, 'id="seller-form"'), 'Seller overview has no embedded form');
   [$sellerStatus, $newSellerPage] = request_page('/admin/verkoper.php');
@@ -1296,7 +1296,7 @@ try {
       && (string)by_number(401)['status']==='draft',
     'Assistant cannot change status even on own draft through forged AJAX request');
   [$sellerOverviewStatus, $sellerAssistantOverview] = request_page('/admin/verkopers.php');
-  claim($sellerOverviewStatus===200 && str_contains($sellerAssistantOverview,'Verkopers beheren'),
+  claim($sellerOverviewStatus===200 && str_contains($sellerAssistantOverview,'<h1>Verkopers</h1>'),
     'Assistant may open seller management');
   [$sellerFormStatus, $sellerAssistantForm] = request_page('/admin/verkoper.php');
   claim($sellerFormStatus===200 && str_contains($sellerAssistantForm,'Nieuwe verkoper'),
@@ -1742,7 +1742,7 @@ try {
     'Unowned seller has read-only name link and no Alleen bekijken action');
   db()->prepare("UPDATE admins SET role='veilingmeester' WHERE id=?")->execute([$actor]);
   [$masterListStatus, $masterListPage] = request_page('/admin/verkopers.php');
-  claim($masterListStatus===200 && str_contains($masterListPage,'Verkopers beheren')
+  claim($masterListStatus===200 && str_contains($masterListPage,'<h1>Verkopers</h1>')
     && !str_contains($masterListPage,'Aangemaakt door / op')
     && !str_contains($masterListPage,'Laatst gewijzigd door / op'),
     'Auctioneer sees seller overview without audit columns');
@@ -2147,6 +2147,16 @@ try {
     foreach (['administrator','veilingmeester'] as $managerRole) {
       db()->prepare('UPDATE admins SET role=? WHERE id=?')->execute([$managerRole,$actor]);
       [, $closedMarket]=request_page($marketPage);
+      $pricePost=['csrf'=>$marketToken,'action'=>'market-price','lot_id'=>$marketId];
+      [$invalidMarketPrice]=request_page($marketPage,$pricePost+['market_price'=>'0.5','previous_market_price'=>'']);
+      [$savedMarketPrice]=request_page($marketPage,$pricePost+['market_price'=>'0','previous_market_price'=>'']);
+      $storedMarketPrice=by_number($marketNumber)['market_price'];
+      [$staleMarketPrice]=request_page($marketPage,$pricePost+['market_price'=>'20','previous_market_price'=>'']);
+      [$clearedMarketPrice]=request_page($marketPage,$pricePost+['market_price'=>'','previous_market_price'=>(string)$storedMarketPrice]);
+      claim(str_contains($closedMarket,'Weet je zeker dat je de marktprijs wilt aanpassen?')
+        && $invalidMarketPrice===422 && $savedMarketPrice===303 && $storedMarketPrice!==null && (int)$storedMarketPrice===0
+        && $staleMarketPrice===409 && $clearedMarketPrice===303 && by_number($marketNumber)['market_price']===null,
+        'Both marketplace managers can change or clear a whole-euro asking price after prompting for confirmation');
       [$blockedSale]=request_page($marketPage,$marketPost+['price'=>'65']);
       $allMarketPage='/admin/marktplaats.php?sold=1';
       [, $marketOrderPage]=request_page($allMarketPage);
@@ -2195,7 +2205,9 @@ try {
     [, $assistantOverview]=request_page('/admin/index.php');
     [$deniedStart]=request_page($marketPage,['csrf'=>$marketToken,'action'=>'sales-toggle','enabled'=>'1']);
     [$deniedMove]=request_page('/admin/marktplaats.php',$move);
-    claim($closedStatus===200 && $deniedStart===403 && $deniedMove===403
+    [$deniedMarketPrice]=request_page($marketPage,$pricePost+['market_price'=>'20','previous_market_price'=>'']);
+    claim($closedStatus===200 && $deniedStart===403 && $deniedMove===403 && $deniedMarketPrice===403
+      && !str_contains($closedForAssistant,'name="market_price"')
       && str_contains($assistantOverview,'href="/admin/marktplaats.php"')
       && str_contains($closedForAssistant,'Verkoop gesloten') && !str_contains($closedForAssistant,'Verkoop registreren')
       && !str_contains($closedForAssistant,'<th scope="col">Acties</th>')
@@ -2315,7 +2327,8 @@ try {
       && !str_contains($withoutBidPage,'data-id="'.$bidLot.'"') && !str_contains($withoutBidPage,'id="auction-drop-form"'),
       'Auction filter tiles preserve startbid editing and hide newly completed lots without enabling reorder');
     $savedStartBid=db()->query('SELECT starting_bid FROM lots WHERE id='.$bidLot)->fetchColumn();
-    claim($invalidBid===200 && str_contains($invalidBidBody,'vanaf € 0') && $filteredMove===422
+    claim(str_contains($bidForm,'Weet je zeker dat je het startbod wilt aanpassen?')
+      && $invalidBid===200 && str_contains($invalidBidBody,'vanaf € 0') && $filteredMove===422
       && $savedBid===303 && $savedStartBid!==null && (int)$savedStartBid===0,
       'Inline startbid accepts an explicit zero and rejects a negative amount');
   } finally {

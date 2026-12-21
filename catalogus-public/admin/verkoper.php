@@ -202,7 +202,7 @@ if ($fromLot && ($_GET['completed']??'')==='1' && filter_var($_GET['seller_id']?
   })();
   </script>
   <?php
-  admin_bottom($sellerScreen!=='kunstenaar');
+  admin_bottom();
   exit;
 }
 // On a failed photo action, redisplay the stored seller rather than an empty form.
@@ -583,4 +583,4 @@ admin_top($editId===null?'Nieuwe '.$screenLabel:ucfirst($screenLabel).' bewerken
 </script>
 <script src="<?=e(url('assets/photo-upload.js', ['v'=>substr((string)hash_file('sha256', __DIR__ . '/../assets/photo-upload.js'), 0, 12)]))?>" defer></script>
 <script src="<?=e(url('admin/seller-photo-preview.js', ['v'=>substr((string)hash_file('sha256', __DIR__ . '/seller-photo-preview.js'), 0, 12)]))?>" defer></script>
-<?php admin_bottom($sellerScreen!=='kunstenaar'); ?>
+<?php admin_bottom(); ?>
