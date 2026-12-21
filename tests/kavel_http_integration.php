@@ -2016,8 +2016,13 @@ try {
     db()->prepare("UPDATE lots SET status='sold' WHERE id=?")->execute([$orderLots[0]]);
     [, $lotEditorOrder] = request_page($lotOrderPage);
     [, $artistEditorOrder] = request_page($artistOrderPage);
-    claim(!str_contains($lotEditorOrder,'data-id="'.$hiddenLotId.'"') && str_contains($lotEditorOrder,'Verkocht')
+    claim(!str_contains($lotEditorOrder,'data-id="'.$hiddenLotId.'"')
+      && str_contains($lotEditorOrder,'data-id="'.$orderLots[0].'"')
       && !str_contains($artistEditorOrder,'data-id="'.$hiddenArtistId.'"'), 'Ordering editors list only publicly visible records');
+    claim(str_contains($lotEditorOrder, '<th>Foto</th><th>Kavel</th>')
+      && !str_contains($lotEditorOrder, '<th>Status</th>')
+      && str_contains($artistEditorOrder, '<th>Kunstenaar</th><th>Status</th>'),
+      'Catalog order shows a photo column while artist order retains its status column');
     [$forgedMove, $forgedMoveBody] = request_page($lotOrderPage,['csrf'=>token($lotEditorOrder),
       'record_id'=>$hiddenLotId,'position'=>1,'order_version'=>$orderVersion($lotEditorOrder)]);
     claim($forgedMove===200 && str_contains($forgedMoveBody,'Kies een bestaande rij'), 'Hidden lot cannot be reordered by POST');
