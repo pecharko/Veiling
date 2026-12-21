@@ -507,7 +507,12 @@ hr {border:0;border-top:1px solid var(--line);margin:24px 0}
 .lot-editor-seller-percentage{display:grid;gap:6px;max-width:28rem;margin-bottom:20px}
 .lot-editor-seller-percentage label{font-weight:700}
 .lot-editor-seller-percentage input[type=range]{width:100%;margin:0;min-height:32px;accent-color:var(--wine)}
-.lot-editor-percentage-ticks{display:flex;justify-content:space-between;font-size:13px}
+.lot-editor-percentage-ticks{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));font-size:13px}
+.lot-editor-percentage-ticks span:nth-child(2){text-align:center}
+.lot-editor-percentage-ticks span:last-child{text-align:right}
+.lot-editor-percentage-ticks small{display:block;font-size:inherit}
+.lot-editor-sale-value{margin-top:19px;align-items:end}
+.lot-editor-sale-value p{margin:0}
 .lot-editor-seller-percentage p{margin:0;font-size:13px}
 .dashboard-bank-missing{background:#fde7e7;color:#9b1c1c}
 a.dashboard-bank-missing:hover{background:#f9d3d3;color:#801515}

@@ -2258,6 +2258,22 @@ try {
     [$revoked]=request_page($marketPage,$marketPost+['price'=>'70']);
     claim($revoked===409,'Stopping sales rejects a subsequent submission from an already open form');
     db()->prepare("UPDATE admins SET role='administrator' WHERE id=?")->execute([$actor]);
+    $setSellerPercentage=db()->prepare('UPDATE lots SET seller_percentage=? WHERE id=?');
+    $setSalePrice=db()->prepare('UPDATE marketplace_sale_events SET sale_price=? WHERE id=?');
+    $originalSellerPercentage=by_number($marketNumber)['seller_percentage'];
+    try {
+      foreach ([[0,600,'€ 0'],[30,199,'€ 0'],[30,200,'€ 60'],[30,501,'€ 150,30'],
+                [60,199,'€ 0'],[60,200,'€ 60'],[60,499,'€ 149,70'],[60,500,'€ 300'],[60,501,'€ 300,60']] as [$percent,$price,$expectedPayout]) {
+        $setSellerPercentage->execute([$percent,$marketId]);
+        $setSalePrice->execute([$price,$event['id']]);
+        [$editorStatus,$valuation]=request_page($marketLotEditor);
+        claim($editorStatus===200 && str_contains($valuation,'id="lot-seller-payout">'.$expectedPayout.'</strong>'),
+          'Seller payout '.$percent.'% at € '.$price.' is '.$expectedPayout);
+      }
+    } finally {
+      $setSellerPercentage->execute([$originalSellerPercentage,$marketId]);
+      $setSalePrice->execute([$event['sale_price'],$event['id']]);
+    }
     $allMarketPage='/admin/marktplaats.php?sold=1';
     [, $allMarketHtml]=request_page($allMarketPage);
     [$soldMove]=request_page($allMarketPage,['csrf'=>$marketToken,'action'=>'reorder','lot_id'=>$marketId,

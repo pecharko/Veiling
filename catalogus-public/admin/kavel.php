@@ -408,6 +408,16 @@ if ($submitted !== null && $suggestedNumber !== '') $d['lot_number'] = (string)$
 $canEditLot = !$lot || lot_can_edit(effective_admin_role(), (int)$_SESSION['admin_id'], $lot);
 $sale = lot_is_sold_market($lot ?? []) && can_edit_auction() && marketplace_sales_enabled($pdo) !== null
   ? marketplace_latest_event($pdo,$id) : null;
+if (isset($sale['sale_price'])) {
+  $salePrice = (int)$sale['sale_price'];
+  $sellerPercentage = (int)$lot['seller_percentage'];
+  $payoutPercentage = match (true) {
+    $sellerPercentage === 60 && $salePrice >= 500 => 60,
+    in_array($sellerPercentage, [30, 60], true) && $salePrice >= 200 => 30,
+    default => 0,
+  };
+  $sellerPayoutCents = $salePrice * $payoutPercentage;
+}
 $availableCategories = lot_category_names($pdo);
 $selectedSeller=null;
 $sellerBankMissing=false;
@@ -477,19 +487,12 @@ if ($error === $cancelAuctionWarning) {
     </div>
   </div>
   <?php if (isset($sale['sale_price'])): ?>
-    <section class="lot-editor-card" aria-labelledby="market-sale-title">
-      <div class="lot-editor-card-header"><h2 id="market-sale-title">Verkoopprijs</h2></div>
-      <form method="post" class="lot-editor-fields lot-editor-two">
-        <?=csrf_field()?>
-        <input type="hidden" name="id" value="<?=$id?>">
-        <input type="hidden" name="action" value="correct-market-sale">
-        <input type="hidden" name="version" value="<?=e((string)$sale['id'])?>">
-        <label>Verkoopprijs (€)
-          <input type="number" name="price" min="1" max="9999999999" step="1" required value="<?=e((string)$sale['sale_price'])?>">
-        </label>
-        <div><button class="secondary" type="submit">Prijs corrigeren</button></div>
-      </form>
-    </section>
+    <form id="lot-sale-correction-form" method="post">
+      <?=csrf_field()?>
+      <input type="hidden" name="id" value="<?=$id?>">
+      <input type="hidden" name="action" value="correct-market-sale">
+      <input type="hidden" name="version" value="<?=e((string)$sale['id'])?>">
+    </form>
   <?php endif; ?>
   <form id="lot-editor-form" method="post" enctype="multipart/form-data">
     <?=csrf_field()?><input type="hidden" name="id" value="<?=$id?>"><input type="hidden" name="action" value="save"><input type="hidden" name="donation_confirmed" value="0">
@@ -581,11 +584,22 @@ if ($error === $cancelAuctionWarning) {
             <label for="lot-seller-percentage">Percentage verkoper</label>
             <input id="lot-seller-percentage" name="seller_percentage" type="range" min="0" max="60" step="30"
               value="<?=in_array((string)$d['seller_percentage'],['0','30','60'],true) ? e((string)$d['seller_percentage']) : '0'?>"
-              aria-describedby="lot-seller-percentage-hint">
-            <div class="lot-editor-percentage-ticks" aria-hidden="true"><span>0%</span><span>30%</span><span>60%</span></div>
+              aria-describedby="lot-seller-percentage-ticks lot-seller-percentage-hint">
+            <div class="lot-editor-percentage-ticks" id="lot-seller-percentage-ticks">
+              <span>0%</span><span>30% <small>(vanaf € 200)</small></span><span>60% <small>(vanaf € 500)</small></span>
+            </div>
             <p id="lot-seller-percentage-hint">Bij 30% of 60% moet je een verkoper selecteren. Ontbrekende bankgegevens kun je later aanvullen.</p>
           </div>
           <div class="lot-editor-fields lot-editor-two"><label>Marktprijs (€)<input type="number" min="0" step="1" <?=lot_is_sold_market($lot ?? [])?'readonly ':''?>name="market_price" value="<?=e(lot_price_input_value($d['market_price'], $submitted !== null))?>" placeholder="0"></label><label>Startbod (€)<input type="number" min="0" max="9999999999" step="1" name="starting_bid" value="<?=e(lot_price_input_value($d['starting_bid'], $submitted !== null))?>" placeholder="0"></label></div>
+          <?php if (isset($sale['sale_price'])): ?>
+            <div class="lot-editor-fields lot-editor-two lot-editor-sale-value">
+              <label>Verkoopprijs (€)
+                <input form="lot-sale-correction-form" type="number" name="price" min="1" max="9999999999" step="1" required value="<?=e((string)$sale['sale_price'])?>">
+              </label>
+              <div><button form="lot-sale-correction-form" class="secondary" type="submit">Prijs corrigeren</button></div>
+              <p class="lot-full">Uit te betalen bedrag aan verkoper: <strong id="lot-seller-payout"><?=e(money($sellerPayoutCents / 100))?></strong></p>
+            </div>
+          <?php endif; ?>
         </section>
       </div>
     </div>
