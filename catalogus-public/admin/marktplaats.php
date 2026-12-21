@@ -175,8 +175,8 @@ admin_top('Marktplaats organisatie');
   <?php foreach ([
       [['sold'=>'1'], 'Alle kavels', '◇', (int)$counts['available']+(int)$counts['sold'], $allLots, false],
       [[], 'Beschikbaar', '◉', (int)$counts['available'], !$missingPrice && $saleFilter==='', false],
-      [['sold'=>'only'], 'Verkocht', '✓', (int)$counts['sold'], !$missingPrice && $saleFilter==='only', true],
       [['prijs'=>'zonder'], 'Kavels zonder marktprijs', '!', (int)$counts['without_price'], $missingPrice, true],
+      [['sold'=>'only'], 'Verkocht', '✓', (int)$counts['sold'], !$missingPrice && $saleFilter==='only', true],
   ] as [$tileParams,$label,$icon,$count,$active,$hideWhenEmpty]):
       if ($hideWhenEmpty && $count===0) continue;
       if ($perPage !== 20) $tileParams['per_page'] = $perPage;
@@ -255,9 +255,9 @@ admin_top('Marktplaats organisatie');
         <?php if ($lot['cover']): ?><img class="dashboard-cover" width="52" height="52" src="<?=e(url($lot['cover']))?>" alt="" loading="lazy">
         <?php else: ?><span class="dashboard-cover-empty" aria-label="Geen foto">▧</span><?php endif; ?>
       </td>
-      <td class="dashboard-title">
+      <td>
         <?php if ($manage): ?><a href="<?=e(url('admin/kavel.php',['id'=>$id]))?>"><?=e($lot['title'])?></a>
-        <?php else: ?><strong><?=e($lot['title'])?></strong><?php endif; ?>
+        <?php else: ?><?=e($lot['title'])?><?php endif; ?>
         <?php if (!$sold) $renderHistory($events); ?>
       </td>
       <td><?=e($lot['market_price'] === null ? '—' : money($lot['market_price']))?></td>

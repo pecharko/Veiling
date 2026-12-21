@@ -11,7 +11,7 @@ $error = '';
 $missingBid = ($_GET['startbod'] ?? '') === 'zonder';
 $pageParams = $missingBid ? ['startbod'=>'zonder'] : [];
 $pageUrl = url('admin/veiling-organisatie.php',$pageParams);
-$select = "SELECT l.id,l.lot_number,l.title,l.auction_number,l.status,l.starting_bid,(SELECT li.path FROM lot_images li WHERE li.lot_id=l.id ORDER BY li.sort_order,li.id LIMIT 1) AS cover FROM lots l WHERE l.sale_location='veiling' ORDER BY l.auction_number,l.id";
+$select = "SELECT l.id,l.lot_number,l.title,l.auction_number,l.starting_bid,(SELECT li.path FROM lot_images li WHERE li.lot_id=l.id ORDER BY li.sort_order,li.id LIMIT 1) AS cover FROM lots l WHERE l.sale_location='veiling' ORDER BY l.auction_number,l.id";
 $canEdit = can_edit_auction();
 $canReorder = $canEdit && !$missingBid;
 if (is_post()) {
@@ -96,7 +96,7 @@ admin_top('Veiling organisatie');
   <?php if (!$rows): ?><p><?= $missingBid ? 'Alle veilingkavels hebben een geldig startbod.' : 'Er zijn nog geen kavels in de veiling.' ?></p><?php endif; ?>
   <div class="dashboard-table-scroll" tabindex="0" role="region" aria-label="Tabel met veilingkavels">
     <table class="dashboard-table" id="auction-order-table">
-      <thead><tr><th>Positie</th><th>Lotnummer</th><th>Foto</th><th>Kavel</th><th>Startbod (€)</th><th>Status</th><?php if ($canReorder): ?><th>Verplaatsen</th><?php endif; ?></tr></thead>
+      <thead><tr><th>Positie</th><th>Lotnummer</th><th>Foto</th><th>Kavel</th><th>Startbod (€)</th><?php if ($canReorder): ?><th>Verplaatsen</th><?php endif; ?></tr></thead>
       <tbody>
       <?php foreach ($rows as $index => $row): ?>
         <tr draggable="<?= $canReorder ? 'true' : 'false' ?>" data-id="<?=(int)$row['id']?>" data-position="<?=$index+1?>">
@@ -119,7 +119,6 @@ admin_top('Veiling organisatie');
             </form>
             <?php elseif ($validBid): ?><?=e(money($row['starting_bid']))?><?php elseif ($bid === ''): ?>—<?php endif; ?>
           </td>
-          <td><?=e(['published'=>'Gepubliceerd','draft'=>'Concept','sold'=>'Verkocht','canceled'=>'Geannuleerd'][$row['status']] ?? '')?></td>
           <?php if ($canReorder): ?><td>
             <form method="post" class="auction-move-form">
               <?=csrf_field()?>

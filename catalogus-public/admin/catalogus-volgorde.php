@@ -24,7 +24,8 @@ $select = $artists
     ? "SELECT s.id,s.artist_name AS title,s.name AS fallback_title,
            s.artist_published AS status,s.public_position FROM lot_sellers s
        WHERE " . PUBLIC_ORDER_ARTISTS . " ORDER BY " . public_artist_order_sql()
-    : "SELECT l.id,l.lot_number AS number,l.title,l.status,l.public_position
+    : "SELECT l.id,l.lot_number AS number,l.title,l.public_position,
+           (SELECT li.path FROM lot_images li WHERE li.lot_id=l.id ORDER BY li.sort_order,li.id LIMIT 1) AS cover
        FROM lots l WHERE " . PUBLIC_ORDER_LOTS . " ORDER BY " . public_lot_order_sql();
 $version = static fn(array $rows): string => hash('sha256', implode(',', array_map(
     static fn(array $row): string => $row['id'] . ':' . ($row['public_position'] ?? 'null'), $rows
@@ -66,7 +67,6 @@ if (is_post()) {
 
 $rows = $pdo->query($select)->fetchAll(PDO::FETCH_ASSOC);
 $orderVersion = $version($rows);
-$lotStatuses = ['published' => 'Gepubliceerd', 'sold' => 'Verkocht'];
 admin_top($title);
 ?>
 <section class="dashboard-panel">
@@ -79,18 +79,23 @@ admin_top($title);
   <?php else: ?>
     <div class="dashboard-table-scroll">
       <table class="dashboard-table" id="public-order-table">
-        <thead><tr><th>Positie</th><?php if (!$artists): ?><th>Lotnummer</th><?php endif; ?><th><?= $artists ? 'Kunstenaar' : 'Kavel' ?></th><th>Status</th><th>Verplaatsen</th></tr></thead>
+        <thead><tr><th>Positie</th><?php if (!$artists): ?><th>Lotnummer</th><th>Foto</th><?php endif; ?><th><?= $artists ? 'Kunstenaar' : 'Kavel' ?></th><?php if ($artists): ?><th>Status</th><?php endif; ?><th>Verplaatsen</th></tr></thead>
         <tbody>
         <?php foreach ($rows as $index => $row):
           $rowTitle = $row['title'] ?: ($row['fallback_title'] ?? '');
           $editPage = $artists ? 'admin/kunstenaar-bewerken.php' : 'admin/kavel.php';
-          $statusLabel = $artists ? (ARTIST_STATUS_LABELS[(int)$row['status']] ?? ARTIST_STATUS_LABELS[0]) : $lotStatuses[$row['status']];
         ?>
           <tr draggable="true" data-id="<?=(int)$row['id']?>" data-position="<?=$index + 1?>">
             <td><strong><?=$index + 1?></strong> <span aria-hidden="true" title="Versleep">↕</span></td>
-            <?php if (!$artists): ?><td><?=(int)$row['number']?></td><?php endif; ?>
+            <?php if (!$artists): ?>
+              <td><?=(int)$row['number']?></td>
+              <td class="dashboard-cover-cell">
+                <?php if ($row['cover']): ?><img class="dashboard-cover" width="52" height="52" src="<?=e(url($row['cover']))?>" alt="" loading="lazy">
+                <?php else: ?><span class="dashboard-cover-empty" aria-label="Geen foto">▧</span><?php endif; ?>
+              </td>
+            <?php endif; ?>
             <td><a href="<?=e(url($editPage, ['id' => (int)$row['id']]))?>"><?=e($rowTitle)?></a></td>
-            <td><?=e($statusLabel)?></td>
+            <?php if ($artists): ?><td><?=e(ARTIST_STATUS_LABELS[(int)$row['status']] ?? ARTIST_STATUS_LABELS[0])?></td><?php endif; ?>
             <td>
               <form method="post">
                 <?=csrf_field()?>

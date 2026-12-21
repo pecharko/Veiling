@@ -296,15 +296,18 @@ function admin_top(string $title): void {
   };
   $nav = $navLink('admin/index.php', 'Kavels')
     . $navLink('admin/kunstenaars.php', 'Kunstenaars')
-    . $navLink('admin/verkopers.php', 'Verkopers')
-    . $navLink('admin/veiling-organisatie.php', 'Veiling organisatie');
+    . $navLink('admin/verkopers.php', 'Verkopers');
+  $canEditAuction = can_edit_auction();
+  if ($canEditAuction) {
+    $nav .= $navLink('admin/catalogus-volgorde.php', 'Catalogusvolgorde');
+  }
+  $nav .= $navLink('admin/veiling-organisatie.php', 'Veiling organisatie');
   require_once __DIR__.'/marketplace.php';
   if (marketplace_sales_enabled(db()) !== null) {
     $nav .= $navLink('admin/marktplaats.php', 'Marktplaats organisatie');
   }
-  if (can_edit_auction()) {
-    $nav .= $navLink('admin/catalogus-volgorde.php', 'Catalogusvolgorde')
-      . $navLink('admin/catalogus-volgorde.php', 'Kunstenaarsvolgorde', ['type' => 'kunstenaars']);
+  if ($canEditAuction) {
+    $nav .= $navLink('admin/catalogus-volgorde.php', 'Kunstenaarsvolgorde', ['type' => 'kunstenaars']);
   }
   if ($isAdministrator) {
     $nav .= $navLink('admin/instellingen.php', 'Veilinginfo');
