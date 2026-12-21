@@ -62,6 +62,25 @@ if (is_post()) {
             if (!$id || !$position) throw new InvalidArgumentException('Kies een kavel en een geldige marktpositie.');
             marketplace_move($pdo,$id,$position,$_POST['order_version'] ?? null,$actor);
             $message = 'Marktvolgorde opgeslagen.';
+        } elseif ($action === 'market-price') {
+            $id = filter_var($_POST['lot_id'] ?? null,FILTER_VALIDATE_INT,['options'=>['min_range'=>1]]);
+            $marketPrice = $_POST['market_price'] ?? null;
+            if (!$id || !is_string($marketPrice) || ($marketPrice !== '' && !lot_whole_euro_valid($marketPrice))) {
+                throw new InvalidArgumentException('Vul een marktprijs in hele euro’s in, vanaf € 0, of laat het veld leeg.');
+            }
+            $stmt = $pdo->prepare("SELECT l.market_price FROM lots l
+                WHERE l.id=? AND l.sale_location='markt' AND ".MARKET_AVAILABLE." FOR UPDATE");
+            $stmt->execute([$id]);
+            $lot = $stmt->fetch();
+            if (!$lot || (string)$lot['market_price'] !== ($_POST['previous_market_price'] ?? null)) {
+                throw new DomainException('Dit marktkavel of de marktprijs is intussen gewijzigd. Vernieuw de pagina.');
+            }
+            $marketPrice = $marketPrice === '' ? '' : (string)(int)$marketPrice;
+            if (lot_price_input_value($lot['market_price']) !== $marketPrice) {
+                $pdo->prepare('UPDATE lots SET market_price=? WHERE id=?')->execute([$marketPrice === '' ? null : $marketPrice,$id]);
+                lot_audit_touch($pdo,$id,$actor);
+            }
+            $message = 'Marktprijs opgeslagen.';
         } elseif (in_array($action,['sale','reversal'],true)) {
             if ($action === 'sale' && $salesEnabled !== true) {
                 throw new DomainException('De verkoop is gesloten. Vraag een veilingmeester of administrator om de verkoop te starten.');
@@ -175,13 +194,13 @@ admin_top('Marktplaats organisatie');
   <?php foreach ([
       [['sold'=>'1'], 'Alle kavels', '◇', (int)$counts['available']+(int)$counts['sold'], $allLots, false],
       [[], 'Beschikbaar', '◉', (int)$counts['available'], !$missingPrice && $saleFilter==='', false],
-      [['sold'=>'only'], 'Verkocht', '✓', (int)$counts['sold'], !$missingPrice && $saleFilter==='only', true],
       [['prijs'=>'zonder'], 'Kavels zonder marktprijs', '!', (int)$counts['without_price'], $missingPrice, true],
+      [['sold'=>'only'], 'Verkocht', '✓', (int)$counts['sold'], !$missingPrice && $saleFilter==='only', true],
   ] as [$tileParams,$label,$icon,$count,$active,$hideWhenEmpty]):
       if ($hideWhenEmpty && $count===0) continue;
       if ($perPage !== 20) $tileParams['per_page'] = $perPage;
   ?>
-    <a class="dashboard-stat<?=$icon==='!'?' is-warning':''?>" href="<?=e(url('admin/marktplaats.php',$tileParams))?>" <?=$active?'aria-current="page"':''?>>
+    <a class="dashboard-stat<?=$icon==='!'?' is-warning':''?><?=$icon==='✓'?' marketplace-sold':''?>" href="<?=e(url('admin/marktplaats.php',$tileParams))?>" <?=$active?'aria-current="page"':''?>>
       <span class="dashboard-icon" aria-hidden="true"><?=e($icon)?></span>
       <div><small><?=e($label)?></small><div><strong><?=$count?></strong> <?=$count===1?'kavel':'kavels'?></div></div>
     </a>
@@ -260,7 +279,23 @@ admin_top('Marktplaats organisatie');
         <?php else: ?><strong><?=e($lot['title'])?></strong><?php endif; ?>
         <?php if (!$sold) $renderHistory($events); ?>
       </td>
-      <td><?=e($lot['market_price'] === null ? '—' : money($lot['market_price']))?></td>
+      <td>
+        <?php if ($manage && !$sold): ?>
+          <?php $validMarketPrice = lot_whole_euro_valid($defaultPrice); ?>
+          <?php if ($defaultPrice !== '' && !$validMarketPrice): ?><p class="alert warning">Ongeldige opgeslagen marktprijs: <?=e(money($lot['market_price']))?></p><?php endif; ?>
+          <form method="post" action="<?=e($actionUrl)?>" onsubmit="return confirm('Weet je zeker dat je de marktprijs wilt aanpassen?')">
+            <?=csrf_field()?>
+            <input type="hidden" name="action" value="market-price">
+            <input type="hidden" name="lot_id" value="<?=$id?>">
+            <input type="hidden" name="previous_market_price" value="<?=e((string)$lot['market_price'])?>">
+            <label class="sr-only" for="market-asking-price-<?=$id?>">Marktprijs voor kavel <?=(int)$lot['lot_number']?></label>
+            <input id="market-asking-price-<?=$id?>" name="market_price" type="number" min="0" max="9999999999" step="1" value="<?=e($validMarketPrice ? $defaultPrice : '')?>">
+            <button type="submit" class="secondary">Opslaan</button>
+          </form>
+        <?php else: ?>
+          <?=e($lot['market_price'] === null ? '—' : money($lot['market_price']))?>
+        <?php endif; ?>
+      </td>
       <?php if ($showSaleDetails): ?><td>
         <?php if ($sold): ?>
           <strong><?=e($price === null ? '—' : money($price))?></strong>

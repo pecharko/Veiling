@@ -507,7 +507,12 @@ hr {border:0;border-top:1px solid var(--line);margin:24px 0}
 .lot-editor-seller-percentage{display:grid;gap:6px;max-width:28rem;margin-bottom:20px}
 .lot-editor-seller-percentage label{font-weight:700}
 .lot-editor-seller-percentage input[type=range]{width:100%;margin:0;min-height:32px;accent-color:var(--wine)}
-.lot-editor-percentage-ticks{display:flex;justify-content:space-between;font-size:13px}
+.lot-editor-percentage-ticks{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));font-size:13px}
+.lot-editor-percentage-ticks span:nth-child(2){text-align:center}
+.lot-editor-percentage-ticks span:last-child{text-align:right}
+.lot-editor-percentage-ticks small{display:block;font-size:inherit}
+.lot-editor-sale-value{margin-top:19px;align-items:end}
+.lot-editor-sale-value p{margin:0}
 .lot-editor-seller-percentage p{margin:0;font-size:13px}
 .dashboard-bank-missing{background:#fde7e7;color:#9b1c1c}
 a.dashboard-bank-missing:hover{background:#f9d3d3;color:#801515}
@@ -521,6 +526,9 @@ a.dashboard-bank-missing:focus-visible{outline:2px solid #9b1c1c;outline-offset:
 .seller-table [hidden] { display:none !important }
 
 .dashboard-two-tiles{grid-template-columns:repeat(2,minmax(0,1fr))}
+.marketplace-tiles .marketplace-sold:not([aria-current]){background:#fbfdff;border-color:#d4e6f5}
+.marketplace-tiles .marketplace-sold strong{color:#174a75}
+.marketplace-tiles .marketplace-sold .dashboard-icon{background:#e5f3ff;color:#277ac0}
 @media(min-width:651px){.marketplace-tiles:has(> :nth-child(3):last-child){grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(min-width:1000px){.marketplace-tiles:has(> :nth-child(4)){grid-template-columns:repeat(4,minmax(0,1fr))}}
 @media(min-width:651px){.marketplace-dashboard .dashboard-filters{grid-template-columns:minmax(0,1.25fr) minmax(0,1fr) 150px}}

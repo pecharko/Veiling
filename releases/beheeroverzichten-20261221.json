@@ -1,0 +1,50 @@
+{
+  "schema": 1,
+  "files": [
+    {
+      "path": "catalogus-public/admin/admin.css",
+      "source_sha256": "7f734b9ef413abbb428b132b5761b1a23ba364ffa415bb35d711d6f400ea9a9b",
+      "remote_sha256": "5f4edad642937f3f8980233baddc041ec0a25951aa7bef2b1287abff4b9b34ae"
+    },
+    {
+      "path": "catalogus-public/admin/catalogus-volgorde.php",
+      "source_sha256": "83c9260162e53efb6b455bdbe14401bbe11d1cb58ecb4adb17168fbdc122ec94",
+      "remote_sha256": "702da2c8a5ef7fcab54681d88972acdc993b067b21249d48dfe49db0abb33333"
+    },
+    {
+      "path": "catalogus-public/admin/index.php",
+      "source_sha256": "baf2159db77f5d290ffd28b3f560784e448cd8e6088e2eed3e1377a7aa37de11",
+      "remote_sha256": "e10f7ef52e7b67c5ef0b7f49eb2d4945378990f1d9246f8b8eecd93fa196373f"
+    },
+    {
+      "path": "catalogus-public/admin/kavel.php",
+      "source_sha256": "f150e06caa45a6cd3da4e007d039eae1ca544f6e351e141ab7a2e9edd3d32d8c",
+      "remote_sha256": "f5699a9c7efd87a5b7c9ac9251558dd264496f2464e1b368b48485ac34a75dde"
+    },
+    {
+      "path": "catalogus-public/admin/marktplaats.php",
+      "source_sha256": "dbf98094fb0c4597897d7ffec0db21faa445f544b8288031873333e8c9189fd2",
+      "remote_sha256": "8cd1fce564300c107ffbc854376e3a80dc3f2827c3d6b934acb554248a361c29"
+    },
+    {
+      "path": "catalogus-public/admin/veiling-organisatie.php",
+      "source_sha256": "62c2472a01366b02065ab29c37ea0ee6cf3cbd01db1f5df0a603dc73557646a7",
+      "remote_sha256": "d1c5450757508c551f1db0a67e25ecc2a168ac0980370574851c9535c5fff741"
+    },
+    {
+      "path": "catalogus-public/admin/verkoper.php",
+      "source_sha256": "bb7ea8eaf814005a1a2860d9a6d7d180f709735be8dc0a30b607e87a7b9b6398",
+      "remote_sha256": "696cfe31771394f638f924f4cf6c5eda05c1bf001f9407d0660cff8ce93f09a6"
+    },
+    {
+      "path": "catalogus-public/admin/verkopers.php",
+      "source_sha256": "96b4f82f79d3627b18a46faaa5f24c0a6616fec1c73a18641f40b37ce40dfd4f",
+      "remote_sha256": "aa184f2aa4b53d05bd049984631fbc2c69fb4e194a6b96bdf49a8e3273f8749c"
+    },
+    {
+      "path": "private/bootstrap.php",
+      "source_sha256": "0d685c257746da959f8c270cd45d408c2ea2bf89cc365718663dddf0cfef7215",
+      "remote_sha256": "84dd5fdea624b5dc7d9f8e3d0ad568adac43964ae81b495c3959d276b69f59d0"
+    }
+  ]
+}

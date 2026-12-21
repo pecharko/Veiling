@@ -15,7 +15,7 @@ if (($_GET['view'] ?? '') === '1') {
 $sellerScreen=($sellerScreen??'particulier')==='kunstenaar'?'kunstenaar':'particulier';
 $screenUrl=$sellerScreen==='kunstenaar'?'admin/kunstenaars.php':'admin/verkopers.php';
 $editorUrl=$sellerScreen==='kunstenaar'?'admin/kunstenaar-bewerken.php':'admin/verkoper.php';
-$screenTitle=$sellerScreen==='kunstenaar'?'Kunstenaars beheren':'Verkopers beheren';
+$screenTitle=$sellerScreen==='kunstenaar'?'Kunstenaars':'Verkopers';
 $screenSingular=$sellerScreen==='kunstenaar'?'kunstenaar':'verkoper';
 $pdo=db();
 $error='';

@@ -195,7 +195,7 @@ $activeTile = match (true) {
   $saleLocation !== '' => $saleLocation,
   default => 'total',
 };
-admin_top('Kaveloverzicht');
+admin_top('Kavels');
 ?>
 <div class="dashboard-modern">
   <div class="dashboard-scope" data-dashboard-filter-part="scope" aria-label="Hoofdfilter voor het volledige kaveloverzicht">
