@@ -61,9 +61,13 @@ try {
 
     // The whole snapshot and subsequent restore may be nested inside the
     // protective outer lock used by the admin safety-backup + restore route.
+    $pdo->exec('UPDATE lots SET popular_until=UTC_TIMESTAMP(), popular_views=17 WHERE lot_number=101');
     $created = snap_create($pdo);
     gate_verify(snap_name($created) && is_file(snap_path($created)),
         'snapshot can create an archive under a nested catalog lock');
+    $snapshotRows = snap_verified($created)[0]['tables']['lots'];
+    gate_verify(!array_key_exists('popular_until', $snapshotRows[0]) && !array_key_exists('popular_views', $snapshotRows[0]),
+        'snapshot archives only durable catalog fields');
     gate_blocked($peer, 'snapshot releases only its nested lock, not the outer owner');
 
     $cacheDirectory = sys_get_temp_dir() . '/veiling-snapshot-cache-' . bin2hex(random_bytes(6));

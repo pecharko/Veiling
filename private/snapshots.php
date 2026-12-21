@@ -134,6 +134,16 @@ function snap_require_referenced_photos(array $tables, array $hashes): void {
  }
 }
 function snap_lock(){ $fp=fopen(snap_dir().'/.operation.lock','c'); if(!$fp||!flock($fp,LOCK_EX|LOCK_NB))throw new RuntimeException('Er loopt al een backup- of herstelbewerking.');return $fp; }
+/** Read durable catalog data without derived analysis or legacy photo payloads. */
+function snap_read_rows(PDO $pdo, string $table): array {
+ $columns=$table==='seller_images'?implode(',',SNAP_INSERT[$table]):'*';
+ $rows=$pdo->query('SELECT '.$columns.' FROM `'.$table.'`')->fetchAll(PDO::FETCH_ASSOC);
+ if ($table==='lots') {
+  foreach ($rows as &$row) unset($row['popular_until'], $row['popular_views']);
+  unset($row);
+ }
+ return $rows;
+}
 /** Allow a simulated quota only through explicit internal calls (e.g. isolated CI tests). */
 function snap_create(PDO $pdo,int $quotaBytes=1073741824): string {
  if($quotaBytes<=0)throw new InvalidArgumentException('Ongeldige hostinglimiet.');
@@ -152,8 +162,7 @@ function snap_create(PDO $pdo,int $quotaBytes=1073741824): string {
   try{
    $rows=[];
    foreach(SNAP_TABLES as $table){
-    $columns=$table==='seller_images'?implode(',',SNAP_INSERT[$table]):'*';
-    $rows[$table]=$pdo->query('SELECT '.$columns.' FROM `'.$table.'`')->fetchAll(PDO::FETCH_ASSOC);
+    $rows[$table]=snap_read_rows($pdo,$table);
    }
    $pdo->commit();
   }catch(Throwable $e){
