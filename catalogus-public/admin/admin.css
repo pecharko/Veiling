@@ -521,6 +521,9 @@ a.dashboard-bank-missing:focus-visible{outline:2px solid #9b1c1c;outline-offset:
 .seller-table [hidden] { display:none !important }
 
 .dashboard-two-tiles{grid-template-columns:repeat(2,minmax(0,1fr))}
+.marketplace-tiles .marketplace-sold:not([aria-current]){background:#fbfdff;border-color:#d4e6f5}
+.marketplace-tiles .marketplace-sold strong{color:#174a75}
+.marketplace-tiles .marketplace-sold .dashboard-icon{background:#e5f3ff;color:#277ac0}
 @media(min-width:651px){.marketplace-tiles:has(> :nth-child(3):last-child){grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(min-width:1000px){.marketplace-tiles:has(> :nth-child(4)){grid-template-columns:repeat(4,minmax(0,1fr))}}
 @media(min-width:651px){.marketplace-dashboard .dashboard-filters{grid-template-columns:minmax(0,1.25fr) minmax(0,1fr) 150px}}

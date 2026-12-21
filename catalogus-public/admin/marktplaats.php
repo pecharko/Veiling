@@ -181,7 +181,7 @@ admin_top('Marktplaats organisatie');
       if ($hideWhenEmpty && $count===0) continue;
       if ($perPage !== 20) $tileParams['per_page'] = $perPage;
   ?>
-    <a class="dashboard-stat<?=$icon==='!'?' is-warning':''?>" href="<?=e(url('admin/marktplaats.php',$tileParams))?>" <?=$active?'aria-current="page"':''?>>
+    <a class="dashboard-stat<?=$icon==='!'?' is-warning':''?><?=$icon==='✓'?' marketplace-sold':''?>" href="<?=e(url('admin/marktplaats.php',$tileParams))?>" <?=$active?'aria-current="page"':''?>>
       <span class="dashboard-icon" aria-hidden="true"><?=e($icon)?></span>
       <div><small><?=e($label)?></small><div><strong><?=$count?></strong> <?=$count===1?'kavel':'kavels'?></div></div>
     </a>
