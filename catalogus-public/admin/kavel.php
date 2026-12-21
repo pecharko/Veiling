@@ -201,8 +201,7 @@ if(is_post()){
     $status = lot_can_change_publication($role)
       ? $submittedStatus : (string)($lot['status'] ?? 'draft');
     $auctionOnly = !empty($_POST['auction_only']);
-    // The publication section is hidden for assistants, but a forged POST must
-    // not allow them to move lots to or from the auction.
+    // Assistants cannot move lots to or from the auction.
     $saleLocation=lot_can_change_publication($role)
       ? (string)($_POST['sale_location']??'markt')
       : (string)($lot['sale_location'] ?? 'markt');
@@ -406,7 +405,11 @@ $submitted = ($error !== '' && is_post() && ($_POST['action'] ?? 'save') === 'sa
 $d=lot_form_values($defaults,$lot?:null,$submitted);
 if ($submitted !== null && $suggestedNumber !== '') $d['lot_number'] = (string)$suggestedNumber;
 $canEditLot = !$lot || lot_can_edit(effective_admin_role(), (int)$_SESSION['admin_id'], $lot);
-$sale = lot_is_sold_market($lot ?? []) && can_edit_auction() && marketplace_sales_enabled($pdo) !== null
+$canChangePublication = lot_can_change_publication(effective_admin_role());
+$isSoldMarketLot = lot_is_sold_market($lot ?? []);
+$canCorrectSale = $canEditLot && can_edit_auction();
+$publicationStatuses = ['draft'=>'Nieuw — niet zichtbaar','published'=>'Gepubliceerd','sold'=>'Verkocht','canceled'=>'Canceled'];
+$sale = $isSoldMarketLot && marketplace_sales_enabled($pdo) !== null
   ? marketplace_latest_event($pdo,$id) : null;
 if (isset($sale['sale_price'])) {
   $salePrice = (int)$sale['sale_price'];
@@ -486,7 +489,7 @@ if ($error === $cancelAuctionWarning) {
       <?php if($canEditLot): ?><button form="lot-editor-form" class="primary" type="submit"><?=$lot?'Wijzigingen opslaan':'Kavel opslaan'?></button><?php endif; ?>
     </div>
   </div>
-  <?php if (isset($sale['sale_price'])): ?>
+  <?php if ($canCorrectSale && isset($sale['sale_price'])): ?>
     <form id="lot-sale-correction-form" method="post">
       <?=csrf_field()?>
       <input type="hidden" name="id" value="<?=$id?>">
@@ -497,9 +500,26 @@ if ($error === $cancelAuctionWarning) {
   <form id="lot-editor-form" method="post" enctype="multipart/form-data">
     <?=csrf_field()?><input type="hidden" name="id" value="<?=$id?>"><input type="hidden" name="action" value="save"><input type="hidden" name="donation_confirmed" value="0">
     <fieldset <?=!$canEditLot?'disabled':''?> style="border:0;padding:0;margin:0;min-width:0">
-        <?php if (lot_can_change_publication(effective_admin_role())): ?>
-        <section class="lot-editor-card lot-editor-publication"><div class="lot-editor-card-header"><div><h2>Publicatie</h2><p>Bepaal of bezoekers dit kavel mogen zien.</p></div></div>
-          <div class="lot-editor-fields lot-editor-two"><?php if(lot_is_sold_market($lot ?? [])): ?><input type="hidden" name="status" value="sold"><p><strong>Status:</strong> Verkocht · <a href="<?=e(url('admin/marktplaats.php',['q'=>(string)$d['lot_number'],'sold'=>'1']))?>">Bekijk in Marktplaats</a></p><?php elseif($canEditLot): ?><label>Status<select name="status"><option value="draft" <?=$d['status']==='draft'?'selected':''?>>Nieuw — niet zichtbaar</option><option value="published" <?=$d['status']==='published'?'selected':''?>>Gepubliceerd</option><option value="sold" data-lot-auction-sold <?=$d['status']==='sold'?'selected':''?>>Verkocht</option><option value="canceled" <?=$d['status']==='canceled'?'selected':''?>>Canceled</option></select></label><?php else: ?><p class="lot-editor-help"><strong>Status:</strong> <?=(['draft'=>'Nieuw — niet zichtbaar','published'=>'Gepubliceerd','sold'=>'Verkocht','canceled'=>'Canceled'][$d['status']] ?? 'Onbekend')?>. Alleen Veilingmeester en Administrator mogen publicatie wijzigen.</p><?php endif; ?><?php if(lot_is_sold_market($lot ?? [])): ?><input type="hidden" name="sale_location" value="markt"><p><strong>Verkoopplaats:</strong> Markt</p><?php else: ?><label>Verkoopplaats <select name="sale_location"><option value="markt" <?=$d['sale_location']==='markt'?'selected':''?>>Markt</option><option value="veiling" <?=$d['sale_location']==='veiling'?'selected':''?>>Veiling</option></select></label><?php endif; ?><p class="lot-editor-help lot-full">Nieuwe kavels staan standaard als nieuw en niet zichtbaar op Markt. Administrator en Veilingmeester kunnen de publicatiestatus en verkoopplaats meteen aanpassen. Een gepubliceerd kavel wordt pas zichtbaar als de veilingwebsite zelf openbaar staat.</p></div>
+        <?php if ($lot || $canChangePublication): ?>
+        <section class="lot-editor-card lot-editor-publication">
+          <div class="lot-editor-card-header"><div><h2>Publicatie</h2>
+            <p><?= $canChangePublication ? 'Bepaal of bezoekers dit kavel mogen zien.' : 'Bekijk de publicatiestatus en verkoopplaats van dit kavel.' ?></p>
+          </div></div>
+          <div class="lot-editor-fields lot-editor-two">
+            <?php if ($canChangePublication && !$isSoldMarketLot): ?>
+              <label>Status<select name="status">
+                <?php foreach ($publicationStatuses as $statusValue => $label): ?>
+                  <option value="<?=e($statusValue)?>" <?=$statusValue==='sold'?'data-lot-auction-sold ':''?><?=$d['status']===$statusValue?'selected':''?>><?=e($label)?></option>
+                <?php endforeach; ?>
+              </select></label>
+              <label>Verkoopplaats <select name="sale_location"><option value="markt" <?=$d['sale_location']==='markt'?'selected':''?>>Markt</option><option value="veiling" <?=$d['sale_location']==='veiling'?'selected':''?>>Veiling</option></select></label>
+            <?php else: ?>
+              <?php if ($canChangePublication): ?><input type="hidden" name="status" value="sold"><input type="hidden" name="sale_location" value="markt"><?php endif; ?>
+              <p><strong>Status:</strong> <?=e($publicationStatuses[$d['status']] ?? 'Onbekend')?><?php if ($isSoldMarketLot): ?> · <a href="<?=e(url('admin/marktplaats.php',['q'=>(string)$d['lot_number'],'sold'=>'1']))?>">Bekijk in Marktplaats</a><?php endif; ?></p>
+              <p><strong>Verkoopplaats:</strong> <?=$d['sale_location']==='veiling'?'Veiling':'Markt'?></p>
+            <?php endif; ?>
+            <?php if ($canChangePublication): ?><p class="lot-editor-help lot-full">Nieuwe kavels staan standaard als nieuw en niet zichtbaar op Markt. Administrator en Veilingmeester kunnen de publicatiestatus en verkoopplaats meteen aanpassen. Een gepubliceerd kavel wordt pas zichtbaar als de veilingwebsite zelf openbaar staat.</p><?php endif; ?>
+          </div>
         </section>
         <?php endif; ?>
     <div class="lot-editor-layout lot-editor-layout--single">
@@ -593,10 +613,14 @@ if ($error === $cancelAuctionWarning) {
           <div class="lot-editor-fields lot-editor-two"><label>Marktprijs (€)<input type="number" min="0" step="1" <?=lot_is_sold_market($lot ?? [])?'readonly ':''?>name="market_price" value="<?=e(lot_price_input_value($d['market_price'], $submitted !== null))?>" placeholder="0"></label><label>Startbod (€)<input type="number" min="0" max="9999999999" step="1" name="starting_bid" value="<?=e(lot_price_input_value($d['starting_bid'], $submitted !== null))?>" placeholder="0"></label></div>
           <?php if (isset($sale['sale_price'])): ?>
             <div class="lot-editor-fields lot-editor-two lot-editor-sale-value">
-              <label>Verkoopprijs (€)
-                <input form="lot-sale-correction-form" type="number" name="price" min="1" max="9999999999" step="1" required value="<?=e((string)$sale['sale_price'])?>">
-              </label>
-              <div><button form="lot-sale-correction-form" class="secondary" type="submit">Prijs corrigeren</button></div>
+              <?php if ($canCorrectSale): ?>
+                <label>Verkoopprijs (€)
+                  <input form="lot-sale-correction-form" type="number" name="price" min="1" max="9999999999" step="1" required value="<?=e((string)$sale['sale_price'])?>">
+                </label>
+                <div><button form="lot-sale-correction-form" class="secondary" type="submit">Prijs corrigeren</button></div>
+              <?php else: ?>
+                <p class="lot-full">Verkoopprijs: <strong><?=e(money($sale['sale_price']))?></strong></p>
+              <?php endif; ?>
               <p class="lot-full">Uit te betalen bedrag aan verkoper: <strong id="lot-seller-payout"><?=e(money($sellerPayoutCents / 100))?></strong></p>
             </div>
           <?php endif; ?>

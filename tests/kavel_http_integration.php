@@ -1770,7 +1770,11 @@ try {
   db()->prepare("UPDATE admins SET role='assistant' WHERE id=?")->execute([$actor]);
   [$status, $ownForm] = request_page('/admin/kavel.php?id='.(int)by_number(401)['id']);
   claim($status===200 && !str_contains($ownForm,'alleen-lezen')
-    && !str_contains($ownForm,'<h2>Publicatie</h2>'), 'Assistant may edit own draft without publication box');
+    && str_contains($ownForm,'<h2>Publicatie</h2>')
+    && str_contains($ownForm,'<strong>Status:</strong> Nieuw — niet zichtbaar')
+    && str_contains($ownForm,'<strong>Verkoopplaats:</strong> Markt')
+    && !str_contains($ownForm,'<select name="status">') && !str_contains($ownForm,'<select name="sale_location">'),
+    'Assistant may edit own draft and read its publication without changing it');
   [$status, $assistantNewForm] = request_page('/admin/kavel.php');
   claim($status===200 && !str_contains($assistantNewForm,'<h2>Publicatie</h2>'),
     'Assistant cannot see publication when creating a lot');
@@ -2252,8 +2256,11 @@ try {
     $correction=['csrf'=>$marketToken,'action'=>'correct-market-sale','price'=>'72','version'=>(string)$event['id']];
     [, $assistantEditor]=request_page($marketLotEditor);
     [$denyCorrection]=request_page($marketLotEditor,$correction);
-    claim($denyCorrection===403 && !str_contains($assistantEditor,'Prijs corrigeren'),
-      'Assistant cannot see or use the correction form in the lot editor');
+    claim($denyCorrection===403 && str_contains($assistantEditor,'<strong>Status:</strong> Verkocht')
+      && str_contains($assistantEditor,'Verkoopprijs: <strong>€ 65</strong>')
+      && str_contains($assistantEditor,'id="lot-seller-payout">€ 0</strong>')
+      && !str_contains($assistantEditor,'lot-sale-correction-form') && !str_contains($assistantEditor,'Prijs corrigeren'),
+      'Assistant sees sold status, recorded sale price and payout without correction rights');
     db()->exec('UPDATE marketplace_access SET enabled=0 WHERE id=1');
     [$revoked]=request_page($marketPage,$marketPost+['price'=>'70']);
     claim($revoked===409,'Stopping sales rejects a subsequent submission from an already open form');
