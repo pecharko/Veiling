@@ -66,7 +66,23 @@ try {
         'snapshot can create an archive under a nested catalog lock');
     gate_blocked($peer, 'snapshot releases only its nested lock, not the outer owner');
 
-    snap_restore($pdo, $created);
+    $cacheDirectory = sys_get_temp_dir() . '/veiling-snapshot-cache-' . bin2hex(random_bytes(6));
+    if (!mkdir($cacheDirectory, 0700)) throw new RuntimeException('Cache fixture directory unavailable.');
+    $GLOBALS['catalog_cfg']['settings_cache_dir'] = $cacheDirectory;
+    try {
+        $snapshotTitle = settings()['title'];
+        $pdo->exec("UPDATE settings SET title='Title after the snapshot' WHERE id=1");
+        settings_cache_end_change(settings_cache_begin_change());
+        gate_verify(settings()['title'] === 'Title after the snapshot', 'settings cache contains a post-snapshot value');
+        $pdo->exec("UPDATE catalog_popularity_refresh SET last_success_at=UTC_TIMESTAMP() WHERE id=1");
+        snap_restore($pdo, $created);
+        gate_verify(settings()['title'] === $snapshotTitle, 'restore invalidates the settings cache');
+        gate_verify(catalog_popularity_health($pdo)['last_success_at'] === null, 'restore clears the derived selection');
+    } finally {
+        unset($GLOBALS['catalog_cfg']['settings_cache_dir']);
+        unlink($cacheDirectory . '/settings-v1.json');
+        rmdir($cacheDirectory);
+    }
     gate_blocked($peer, 'restore releases only its nested lock, not the outer owner');
     gate_verify(!$pdo->inTransaction(), 'restore leaves no open database transaction');
 

@@ -1,6 +1,7 @@
 <?php
 declare(strict_types=1);
 require_once __DIR__.'/photo_delete_safety.php';
+require_once __DIR__.'/catalog_popularity_refresh.php';
 
 /**
  * Destructive, explicit administrator operation.
@@ -20,6 +21,7 @@ function reset_catalog_lots(PDO $pdo): array {
     $pdo->exec('DELETE FROM lot_images');
     $count = $pdo->exec('DELETE FROM lots');
     $pdo->exec('DELETE FROM issued_lot_numbers');
+    catalog_popularity_clear($pdo);
     $pdo->commit();
     return ['deleted' => $count, 'paths' => $paths];
   } catch (Throwable $e) {

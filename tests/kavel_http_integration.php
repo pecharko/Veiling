@@ -6,6 +6,7 @@ declare(strict_types=1);
  */
 require dirname(__DIR__) . '/private/bootstrap.php';
 require dirname(__DIR__) . '/private/catalog_mutex.php';
+require_once dirname(__DIR__) . '/private/catalog_popularity_refresh.php';
 require_once dirname(__DIR__) . '/private/marketplace.php';
 // Exercise the public artist overview and profile contracts during routed PHP HTTP CI.
 (static function (): void {
@@ -2100,6 +2101,7 @@ try {
       VALUES (UTC_DATE()-INTERVAL 1 DAY,?,1,100000)');
     $recordPopularity->execute([$orderLots[1]]);
     $recordPopularity->execute([$directLotId]);
+    catalog_popularity_refresh(db());
     [, $catalog] = request_page('/index.php', anonymous: true);
     [, $directory] = request_page('/kunstenaars.php', anonymous: true);
     claim($cardBadges($catalog,'CI volgordekavel 950002','article')===['Verkocht']

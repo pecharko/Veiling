@@ -9,7 +9,7 @@ require_once dirname(__DIR__, 2) . '/private/admin_names.php';
 require_once dirname(__DIR__, 2) . '/private/visitor_stats_archive_one_day_experimental.php';
 require_once dirname(__DIR__, 2) . '/private/visitor_stats_cron_log.php';
 require_once dirname(__DIR__, 2) . '/private/catalog_mutex.php';
-require_once dirname(__DIR__, 2) . '/private/catalog_popular_lots.php';
+require_once dirname(__DIR__, 2) . '/private/catalog_popularity_refresh.php';
 
 // All deletion requires a current authenticated session, a valid CSRF token,
 // a server-generated preview token and explicit confirmation in a second POST.
@@ -219,6 +219,7 @@ if (is_post()) {
                     $pdo->exec('DELETE FROM visitor_stats_lot_totals');
                     $deleted += $pdo->exec('DELETE FROM visitor_stats_day_totals');
                     $deleted += $pdo->exec('DELETE FROM visitor_stats_daily');
+                    catalog_popularity_clear($pdo);
                 }
                 $pdo->commit();
                 $analyticsLocked=false;catalog_data_unlock($pdo);

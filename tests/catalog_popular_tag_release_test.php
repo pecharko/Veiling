@@ -20,15 +20,15 @@ popular_assert(str_contains($helper, 'FROM visitor_stats_daily') && str_contains
 popular_assert(str_contains($helper, "WHERE l.status='published'") && str_contains($helper, 'HAVING SUM(v.views) > 0'), 'Only published, viewed lots');
 popular_assert(str_contains($helper, 'ORDER BY total_views DESC, l.id ASC') && str_contains($helper, 'count($groups[$group]) >= 5'), 'Stable ranking with group caps');
 popular_assert(str_contains($helper, '$group = $splitActive ? (string)$lot[\'sale_location\'] : \'alle\';'), 'Separate veiling and markt rankings');
-popular_assert(str_contains($catalog, 'catalog_popular_lots($pdo, $splitPreview)'), 'Public catalog uses shared ranking');
+popular_assert(str_contains($catalog, 'catalog_popular_ids($pdo, $rows, $splitPreview'), 'Public catalog uses shared ranking');
 popular_assert(str_contains($catalog, 'isset($popularLotIds[(int)$lot[\'id\']])'), 'Public badge checks ranked IDs');
-popular_assert(str_contains($admin, 'catalog_popular_lots($pdo, $popularSplitActive, $popularDays)'), 'Admin uses identical shared ranking');
-popular_assert(str_contains($admin, '$popularSplitActive = (int)(settings()[\'catalog_split_active\'] ?? 0) === 1;'), 'Admin follows real split activation');
+popular_assert(str_contains($admin, 'catalog_popularity_report($pdo)'), 'Admin uses identical shared ranking');
+popular_assert(str_contains($admin, 'Laatste geslaagde berekening'), 'Admin reports the last successful run');
 popular_assert(str_contains($admin, "'Veiling' : 'Marktplaats'"), 'Admin displays both groups');
 popular_assert(str_contains($admin, 'title\'])?></td>') && str_contains($admin, "total_views"), 'Admin displays lot names and view counts');
 popular_assert(str_contains($admin, "Geen kavels met het label Populair"), 'Empty groups clearly explained');
 popular_assert(str_contains($css, '.lot-cover .lot-sold-badge,.lot-cover .public-new-tag,.lot-cover .lot-popular-tag,'), 'Visible tag styling');
-popular_assert(str_contains($catalog, 'catch (PDOException $exception)'), 'Statistics failure never blocks public catalog');
+popular_assert(str_contains($helper, 'catch (PDOException)'), 'Statistics failure never blocks public catalog');
 popular_assert(str_contains($catalog, '>Populair</span>'), 'Public card has the visible tag');
 popular_assert(str_contains($config, 'Periode populaire kavels') && !str_contains($admin, 'set_popularity_period')
     && str_contains($admin, 'Top 10 meest bekeken kavels'), 'Config holds the period controls and the report shows the rankings');

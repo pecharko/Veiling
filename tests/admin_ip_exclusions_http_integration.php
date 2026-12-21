@@ -2,6 +2,7 @@
 declare(strict_types=1);
 /** Actual HTTP, separate source IPs, auth/CSRF and isolated MySQL. */
 require dirname(__DIR__).'/private/bootstrap.php';
+require_once dirname(__DIR__) . '/private/catalog_popularity_refresh.php';
 require_once dirname(__DIR__).'/private/analytics_control.php';
 if (getenv('GITHUB_ACTIONS') !== 'true' || cfg('setup_key') !== 'ci-test-only-nonproduction'
     || (cfg('database')['host'] ?? '') !== '127.0.0.1'
@@ -117,6 +118,7 @@ try {
     [, $page]=ip_http('/index.php');ip_http('/kavel.php?nr=999111');
     ip_check(ip_views()===$before && str_contains($page,'Statistieken kunnen worden verzameld'),'Active admin still excluded while the IP exclusion switch is off');
     [$status] = ip_http('/kavel.php?nr=999111', null, '127.0.0.2', 'anonymous-popularity-test');
+    catalog_popularity_refresh($pdo);
     [$statsStatus, $statsPage] = ip_http('/admin/statistieken-overzicht.php');
     preg_match('~id="popular-lots-results">(.*?)</section>~s', $statsPage, $ranking);
     [, $statsConfig] = ip_http('/admin/statistieken.php');

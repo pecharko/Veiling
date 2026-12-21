@@ -22,7 +22,7 @@ function catalog_set_popularity_days(PDO $pdo, int $days): void
 }
 
 /**
- * The exact "Populair" ranking shared by the public catalogue and admin stats.
+ * The "Populair" ranking used by the refresh task and alternate-mode preview.
  * The selected window covers seven or fourteen UTC dates including today. Raw and archived dates are disjoint.
  * At most one in three published lots can receive the label across the whole catalogue.
  * No visitor identifiers are selected, and this function never writes data.
@@ -62,4 +62,28 @@ function catalog_popular_lots(PDO $pdo, bool $splitActive, ?int $days = null): a
         $awarded++;
     }
     return $groups;
+}
+
+/** Public requests only inspect flags on lots they have already loaded. */
+function catalog_popular_ids(PDO $pdo, array $lots, bool $viewSplit, bool $publicSplit): array
+{
+    $ids = [];
+    if ($viewSplit !== $publicSplit) {
+        // Only the authenticated preview may supply a different catalogue mode.
+        try {
+            foreach (catalog_popular_lots($pdo, $viewSplit) as $group) {
+                foreach ($group as $lot) $ids[(int)$lot['lot_id']] = true;
+            }
+        } catch (PDOException) {
+            error_log('Popular lot statistics unavailable for preview.');
+        }
+        return $ids;
+    }
+    $now = gmdate('Y-m-d H:i:s');
+    foreach ($lots as $lot) {
+        if ($lot['status'] === 'published' && ($lot['popular_until'] ?? '') > $now) {
+            $ids[(int)$lot['id']] = true;
+        }
+    }
+    return $ids;
 }

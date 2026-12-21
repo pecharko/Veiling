@@ -16,21 +16,8 @@ $st = db()->prepare("SELECT l.*, CASE WHEN seller.seller_type='kunstenaar' THEN 
 $st->execute([$lotNum]);
 $lot = $st->fetch();
 if (!$lot) { http_response_code(404); exit('Kavel niet gevonden.'); }
-// Use the same read-only seven-day top-five ranking as catalog cards, without changing
-// views or the published/sold visibility rules. Missing stats never block a detail page.
-$isPopular = false;
-try {
-    foreach (catalog_popular_lots(db(), $splitPreview) as $popularGroup) {
-        foreach ($popularGroup as $popularLot) {
-            if ((int)$popularLot['lot_id'] === (int)$lot['id']) {
-                $isPopular = true;
-                break 2;
-            }
-        }
-    }
-} catch (PDOException $exception) {
-    error_log('Popular lot statistics unavailable on detail.');
-}
+$popularLotIds = catalog_popular_ids(db(), [$lot], $splitPreview, (bool)($s['catalog_split_active'] ?? false));
+$isPopular = isset($popularLotIds[(int)$lot['id']]);
 require_once dirname(__DIR__) . '/private/visitor_stats.php';
 track_catalog_view((int)$lot['id']);
 $imagesSt = db()->prepare('SELECT path FROM lot_images WHERE lot_id=? ORDER BY sort_order, id');

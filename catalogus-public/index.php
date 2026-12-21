@@ -74,14 +74,7 @@ if ($published) {
   $st->bindValue($i, $offset, PDO::PARAM_INT);
   $st->execute();
   $rows = $st->fetchAll();
-  // One shared, read-only popularity ranking for public badges and admin statistics.
-  try {
-    foreach (catalog_popular_lots($pdo, $splitPreview) as $popularGroup) {
-      foreach ($popularGroup as $popularLot) $popularLotIds[(int)$popularLot['lot_id']] = true;
-    }
-  } catch (PDOException $exception) {
-    error_log('Popular lot statistics unavailable.');
-  }
+  $popularLotIds = catalog_popular_ids($pdo, $rows, $splitPreview, (bool)($s['catalog_split_active'] ?? false));
 }
 function page_link(int $number): string {
   $p = [];

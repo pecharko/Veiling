@@ -9,7 +9,8 @@ if (!in_array($_SERVER['REQUEST_METHOD'], ['GET', 'HEAD'], true)) {
     exit;
 }
 require_once dirname(__DIR__, 2) . '/private/visitor_stats_weekly.php';
-require_once dirname(__DIR__, 2) . '/private/catalog_popular_lots.php';
+require_once dirname(__DIR__, 2) . '/private/catalog_popularity_refresh.php';
+require_once dirname(__DIR__, 2) . '/private/lot_audit.php';
 require_once dirname(__DIR__, 2) . '/private/photo_overview.php';
 
 $weeklyChartWeeks = filter_input(INPUT_GET, 'weken', FILTER_VALIDATE_INT, [
@@ -28,8 +29,9 @@ $weeklyChart = [];
 $top = [];
 $popularGroups = [];
 $lotCovers = [];
-$popularDays = 7;
-$popularSplitActive = (int)(settings()['catalog_split_active'] ?? 0) === 1;
+$popularDays = null;
+$popularSplitActive = false;
+$popularLastSuccess = null;
 $available = true;
 try {
     $pdo = db();
@@ -42,8 +44,11 @@ try {
         SELECT lot_id, views FROM visitor_stats_daily WHERE page_kind='lot'
       ) v INNER JOIN lots l ON l.id=v.lot_id
       GROUP BY l.id, l.lot_number, l.title ORDER BY views DESC, l.lot_number LIMIT 10")->fetchAll();
-    $popularDays = catalog_popularity_days($pdo);
-    $popularGroups = catalog_popular_lots($pdo, $popularSplitActive, $popularDays);
+    try {
+        [$popularGroups, $popularSplitActive, $popularDays, $popularLastSuccess] = catalog_popularity_report($pdo);
+    } catch (PDOException $error) {
+        if ((string)$error->getCode() !== '42S02') throw $error;
+    }
     $rankedLots = array_merge($top, ...array_values($popularGroups));
     $lotIds = array_values(array_unique(array_column($rankedLots, 'lot_id')));
     if ($lotIds) {
@@ -276,8 +281,11 @@ admin_top('Statistieken');
       </section>
     <?php endforeach; ?>
     <section class="dashboard-panel" aria-labelledby="popular-lots-title">
-      <h2 id="popular-lots-title">Populaire kavels over de laatste <?= $popularDays ?> dagen</h2>
+      <h2 id="popular-lots-title">Populaire kavels<?= $popularDays === null ? '' : ' over de laatste ' . $popularDays . ' dagen' ?></h2>
       <div id="popular-lots-results">
+        <?php if ($popularLastSuccess !== null): ?>
+          <p>Laatste geslaagde berekening: <?=e(lot_audit_label($popularLastSuccess))?> (Brussel).</p>
+        <?php else: ?><p>Er is nog geen geslaagde berekening.</p><?php endif; ?>
         <p>Deze kavels krijgen het label <strong>Populair</strong> op de website. Maximaal één op de drie gepubliceerde kavels krijgt het label. Vandaag telt mee (UTC).</p>
         <?php foreach ($popularGroups as $group => $popularLots): ?>
           <?php if ($popularSplitActive): ?><h3><?=e($group === 'veiling' ? 'Veiling' : 'Marktplaats')?></h3><?php endif; ?>

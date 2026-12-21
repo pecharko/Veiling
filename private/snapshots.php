@@ -2,6 +2,8 @@
 declare(strict_types=1);
 /** 41 Lokeren snapshot engine; lives outside the public document root. */
 require_once __DIR__ . '/catalog_mutex.php';
+require_once __DIR__ . '/catalog_popularity_refresh.php';
+require_once __DIR__ . '/settings_cache.php';
 require_once __DIR__ . '/restore_journal.php';
 require_once __DIR__ . '/artist_photo_storage.php';
 const SNAP_FORMAT = '41lokeren-v13-catalog-only';
@@ -351,7 +353,7 @@ function snap_check_artist_refusals(PDO $pdo,array $tables): void {
 function snap_restore(PDO $pdo,string $name): void {
  snap_init();$lock=snap_lock();$stage=null;$old=null;$catalogLocked=false;
  $journal=null;$oldSaved=false;$newActive=false;$hadUploads=false;$preservedOld=null;
- $dbCommitted=false;$commitAttempted=false;
+ $dbCommitted=false;$commitAttempted=false;$settingsCacheLock=null;
  try{
   restore_journal_require_clear();
   catalog_data_lock($pdo);$catalogLocked=true;
@@ -411,6 +413,7 @@ function snap_restore(PDO $pdo,string $name): void {
 
   // Journal is atomically published BEFORE either photo-directory rename.
   // On SIGKILL it survives; bootstrap fails closed on subsequent PHP GETs.
+  $settingsCacheLock=settings_cache_begin_change();
   $journal=restore_journal_begin($name,$old,$stage,$hadUploads);
   if($hadUploads){
     if(!rename($uploads,$old))throw new RuntimeException('Kan huidige foto’s niet tijdelijk bewaren.');
@@ -458,6 +461,7 @@ function snap_restore(PDO $pdo,string $name): void {
    // A restore may reintroduce lots deleted after the snapshot was taken.
    // Never clear the registry here: only the administrator's explicit full reset can.
    $pdo->exec('INSERT IGNORE INTO issued_lot_numbers (lot_number) SELECT lot_number FROM lots');
+   catalog_popularity_clear($pdo);
    // If commit throws, the outcome can be ambiguous. Keep maintenance on.
    $commitAttempted=true;
    if(!$pdo->commit())throw new RuntimeException('Databasecommit kon niet worden bevestigd.');
@@ -508,6 +512,7 @@ function snap_restore(PDO $pdo,string $name): void {
   // A pending journal is evidence needed for manual recovery. Never delete
   // staging or old photos until a verified safe state has been restored.
   if($journal===null&&$stage&&is_dir($stage))snap_remove_tree($stage);
+  settings_cache_end_change($settingsCacheLock);
   try{if($catalogLocked)catalog_data_unlock($pdo);}
   finally{flock($lock,LOCK_UN);fclose($lock);}
  }

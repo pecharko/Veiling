@@ -414,11 +414,23 @@ $pdo->exec(file_get_contents(dirname(__DIR__,2).'/database/migrations/20261219_m
 if (!$pdo->query("SHOW COLUMNS FROM lots LIKE 'market_position'")->fetch()) {
     $pdo->exec(file_get_contents(dirname(__DIR__,2).'/database/migrations/20261220_marketplace_order.sql'));
 }
+$popularitySchema = [
+    (bool)$pdo->query("SHOW COLUMNS FROM lots LIKE 'popular_until'")->fetch(),
+    (bool)$pdo->query("SHOW COLUMNS FROM lots LIKE 'popular_views'")->fetch(),
+    (bool)$pdo->query("SHOW TABLES LIKE 'catalog_popularity_refresh'")->fetch(),
+];
+if (!in_array(true, $popularitySchema, true)) {
+    $pdo->exec(file_get_contents(dirname(__DIR__,2).'/database/migrations/20261221_catalog_popularity_refresh.sql'));
+} elseif (in_array(false, $popularitySchema, true)) {
+    throw new RuntimeException('Partial popularity schema in preview.');
+}
+require_once dirname(__DIR__, 2) . '/private/catalog_popularity_refresh.php';
 require __DIR__.'/artist-submissions.php';
 if ((int)$pdo->query('SELECT COUNT(*) FROM lots')->fetchColumn() !== 0) {
     preview_seed_public_artist($pdo);
     preview_seed_artist_gallery($pdo);
     preview_seed_popularity($pdo);
+    catalog_popularity_refresh($pdo);
     echo "Preview fixtures already present.\n";
     return;
 }
@@ -439,6 +451,7 @@ try {
     $pdo->commit();
     preview_seed_public_artist($pdo);
     preview_seed_popularity($pdo);
+    catalog_popularity_refresh($pdo);
     echo "Six synthetic lots and preview admin prepared.\n";
 } catch (Throwable $e) {
     $pdo->rollBack();
