@@ -1,0 +1,10 @@
+{
+  "schema": 1,
+  "files": [
+    {
+      "path": "catalogus-public/admin/settings-cache-probe.php",
+      "source_sha256": "dacd840dd8d9ef7dc8a476b18ec2e8e6f0ac74acb3fbbc2b35e1326800cc8a2f",
+      "remote_sha256": "ABSENT"
+    }
+  ]
+}
