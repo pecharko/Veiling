@@ -4,9 +4,10 @@ declare(strict_types=1);
 const PROBE_LOCK_SECONDS = 90;
 const PROBE_UNLOCKED_SECONDS = 45;
 
+require dirname(__DIR__, 2) . '/private/bootstrap.php';
+
 $isCli = PHP_SAPI === 'cli';
 if (!$isCli) {
-    require dirname(__DIR__, 2) . '/private/bootstrap.php';
     header('Content-Type: text/plain; charset=UTF-8');
     header('Cache-Control: no-store');
     require_no_index();
@@ -25,6 +26,10 @@ if ($private === false) {
     exit("PRIVATE_DIRECTORY_UNAVAILABLE\n");
 }
 $directory = $private . '/settings-cache';
+if (getenv('LOCAL_PREVIEW_ISOLATED') === '1' && cfg('setup_key') === 'local-preview-only-nonproduction') {
+    // Match the native container filesystem that the actual preview cache uses.
+    $directory = sys_get_temp_dir() . '/veiling-preview-settings';
+}
 $file = $directory . '/.flock-probe';
 
 if ($isCli) {
