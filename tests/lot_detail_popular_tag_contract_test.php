@@ -13,18 +13,18 @@ function popular_detail_assert(bool $ok, string $error): void {
 }
 popular_detail_assert(
     str_contains($detail, "require_once dirname(__DIR__) . '/private/catalog_popular_lots.php';")
-    && str_contains($detail, 'catalog_popular_lots(db(), $splitPreview)')
-    && str_contains($catalog, 'catalog_popular_lots($pdo, $splitPreview)'),
+    && str_contains($detail, 'catalog_popular_ids(db(), [$lot], $splitPreview')
+    && str_contains($catalog, 'catalog_popular_ids($pdo, $rows, $splitPreview'),
     'Detail and catalogue must use same popularity ranking and split mode'
 );
 popular_detail_assert(
-    str_contains($detail, "if ((int)$" . "popularLot['lot_id'] === (int)$" . "lot['id'])")
+    str_contains($helper, "\$lot['status'] === 'published' && (\$lot['popular_until'] ?? '') > \$now")
     && str_contains($detail, '<?php elseif ($isPopular): ?><span class="lot-popular-tag detail-popular-tag">Populair</span>'),
     'Badge must be visible only on qualifying lot detail photos'
 );
 popular_detail_assert(
-    str_contains($detail, 'catch (PDOException $exception)')
-    && str_contains($detail, "error_log('Popular lot statistics unavailable on detail.')"),
+    str_contains($helper, 'catch (PDOException)')
+    && str_contains($helper, "error_log('Popular lot statistics unavailable for preview.')"),
     'Unavailable statistics must not block lot details'
 );
 popular_detail_assert(

@@ -1,0 +1,65 @@
+{
+  "schema": 1,
+  "files": [
+    {
+      "path": "private/catalog_popular_lots.php",
+      "source_sha256": "20f6cc73c4571d1f045020280c1587f531916a2e615dc73a4ba91ffa61879c00",
+      "remote_sha256": "34641fc04536c6fd5c3b958e010d06800be56e62e350ef198c5c3cca2cbf4678"
+    },
+    {
+      "path": "private/bootstrap.php",
+      "source_sha256": "c77d3444bedf26df64cd568fd5bfffc5cd25fbd613d8392e80ae60b6d917d58f",
+      "remote_sha256": "0d685c257746da959f8c270cd45d408c2ea2bf89cc365718663dddf0cfef7215"
+    },
+    {
+      "path": "private/catalog_reset.php",
+      "source_sha256": "33e55769c70a59e8fb69ea803cc550eae8c2f17f41f527357579cd53fcdb427a",
+      "remote_sha256": "72c7fb290189a4fa1972f990972900d1731f7e228b97ea3d40eaee2797927222"
+    },
+    {
+      "path": "private/restore_diagnosis.php",
+      "source_sha256": "bf2015fca2f3a0a2e80a9a7ca4e510bc3a24b36d7feca82f9b4bf106ec6c3a96",
+      "remote_sha256": "8183ce872eb9e99d7c85bae3625319ba9eb93fb122744a5d44bf93356f1da447"
+    },
+    {
+      "path": "private/restore_mixed_diagnosis.php",
+      "source_sha256": "229f0c4c4ef2d2490e8101b07a213486200913eb16666a71025f8a027d90b678",
+      "remote_sha256": "310b1fa093c7e5682da88636b983a8555d928f6b1aba7c75821564e25a764a8e"
+    },
+    {
+      "path": "catalogus-public/admin/instellingen.php",
+      "source_sha256": "191b1659dd9e4fc9e92fd1c2c4ecab0f0b9262032e770fcbe6e262c64b07f754",
+      "remote_sha256": "4688d2590a1f1561506700697099506e7f6cb112e690ae37a290b81e77d6835c"
+    },
+    {
+      "path": "catalogus-public/admin/statistieken-overzicht.php",
+      "source_sha256": "3cd89c504665484cc157f977729944a2796b86950ef2594e7af93e23682177e0",
+      "remote_sha256": "7c91df4f25e6a846e497fa02c5936cebf31daeaeab5a09af145fec28834375e1"
+    },
+    {
+      "path": "catalogus-public/admin/statistieken.php",
+      "source_sha256": "73bd3458a88236ce177a6a8eaa00c6e5392cec454a93075d58d0a9bd0a282d3f",
+      "remote_sha256": "6340df7a7b5fe10fedbebf6413b871c2d92c8abfafb00553f07a874fbc9b487c"
+    },
+    {
+      "path": "catalogus-public/admin/systeemcheck.php",
+      "source_sha256": "b3c3b60eefa9728041324289205332f5d340917ad3e50165cc187318fea9dd37",
+      "remote_sha256": "5b8dce0aaf6f9fce6b2897d40a2bce0d2837d5137555c797dcae1a257699547c"
+    },
+    {
+      "path": "catalogus-public/assets/catalogus.css",
+      "source_sha256": "4e4d15f92cb4e8a4b6e14a7b38f54264b963ffb6e05c5d38347030f7e8a4392f",
+      "remote_sha256": "d0f32591b6a695d3806d645b0ebb968219dea5450b0237eee8810f6c7b7d98cb"
+    },
+    {
+      "path": "catalogus-public/index.php",
+      "source_sha256": "168d4a38dd15b117776ce057fa11d5283f293f6e5f51b13f7b4a533f38113edc",
+      "remote_sha256": "d3e67b00014a34f64e66ab364922544c82d324c2237e014057b7d9e1d9a762de"
+    },
+    {
+      "path": "catalogus-public/kavel.php",
+      "source_sha256": "049dfbea891bbf234d62d162af3232bfdfa84f1966d5133dcb91a4789be7900f",
+      "remote_sha256": "74b58b121ffef79ccfe489722f8acf90349ef33c8f811f6fbcb7e0f1a719411c"
+    }
+  ]
+}

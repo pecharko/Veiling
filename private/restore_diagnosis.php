@@ -75,9 +75,7 @@ function recovery_compare_database(PDO $pdo,array $target,array $requiredRefusal
     try {
         $differences=[];
         foreach(SNAP_TABLES as $table){
-            $columns=$table==='seller_images'?implode(',',SNAP_INSERT[$table]):'*';
-            $query='SELECT '.$columns.' FROM '.chr(96).$table.chr(96);
-            $actual=$pdo->query($query)->fetchAll(PDO::FETCH_ASSOC);
+            $actual=snap_read_rows($pdo,$table);
             // Catalog-only v8 snapshots never compare user or login state.
             $matches=$table==='artist_submission_refusals'
                 ?recovery_refusals_match(recovery_refusal_index($actual),$target['tables'],

@@ -43,9 +43,14 @@ function db(): PDO {
   }
   return $pdo;
 }
+require_once __DIR__ . '/settings_cache.php';
+
+function settings_from_database(): array {
+  return db()->query('SELECT * FROM settings WHERE id=1')->fetch() ?: [];
+}
+
 function settings(): array {
-  $s = db()->query('SELECT * FROM settings WHERE id=1')->fetch();
-  return $s ?: [];
+  return settings_cached_read('settings_from_database');
 }
 /**
  * Public entry-point guard. An installation without the new column remains online

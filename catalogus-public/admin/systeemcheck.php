@@ -3,6 +3,8 @@ declare(strict_types=1);
 require dirname(__DIR__, 2) . '/private/bootstrap.php';
 require_auth();
 require_no_index();
+require_once dirname(__DIR__, 2) . '/private/catalog_popularity_refresh.php';
+require_once dirname(__DIR__, 2) . '/private/lot_audit.php';
 
 function upload_limit_bytes(string $value): int {
   $value = trim($value);
@@ -52,6 +54,20 @@ try {
   $dbMessage = 'Databaseverbinding of vereiste tabellen niet beschikbaar. Contacteer de websitebeheerder voor gecontroleerd herstel volgens de interne procedure; importeer geen ongeverifieerde SQL of publieke setup-route.';
 }
 report_item($rows, 'MySQL en database-tabellen', $dbOkay, $dbMessage);
+try {
+  $popular = catalog_popularity_health(db());
+  if ($popular['last_success_at'] === null) {
+    $popularDetail = $popular['failed'] ? 'De cronrun is mislukt.' : 'Nog geen geslaagde cronrun.';
+  } else {
+    $popularDetail = ($popular['failed'] ? 'De laatste cronrun is mislukt. '
+      : ($popular['healthy'] ? '' : 'Een verwachte cronrun is uitgebleven. '))
+      . 'Laatste geslaagde berekening: ' . lot_audit_label($popular['last_success_at']) . ' (Brussel).';
+  }
+  $popularDetail .= $popular['visible'] ? ' Labels zijn beschikbaar.' : ' Labels worden verborgen.';
+  report_item($rows, 'Cron Populair', $popular['healthy'], $popularDetail, $popular['visible']);
+} catch (PDOException) {
+  report_item($rows, 'Cron Populair', false, 'De status van de cron kon niet worden gelezen.');
+}
 $errors = count(array_filter($rows, static fn(array $r) => $r['state'] === 'FOUT'));
 $warn = count(array_filter($rows, static fn(array $r) => $r['state'] === 'AANDACHT'));
 admin_top('Systeemcontrole OVHcloud');

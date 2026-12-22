@@ -81,8 +81,7 @@ $actualPhotoBytes=0;
 foreach ($assets as $path) $actualPhotoBytes+=(int)filesize($path);
 $tables=[];
 foreach (SNAP_TABLES as $t) {
-    $columns=$t==='seller_images'?implode(',',SNAP_INSERT[$t]):'*';
-    $tables[$t]=$pdo->query('SELECT '.$columns.' FROM '.$t)->fetchAll(PDO::FETCH_ASSOC);
+    $tables[$t]=snap_read_rows($pdo,$t);
 }
 foreach ($tables['seller_images'] as $image) {
     if (artist_submission_photo_path($image['path'])) {

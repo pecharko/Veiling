@@ -8,7 +8,7 @@ require_auth();
 
 $error = '';
 $pdo = db();
-$s = settings();
+$s = settings_from_database();
 $overviewMailChoice = null;
 $goodCausesAvailable = array_key_exists('show_good_causes', $s);
 $homepageSectionsAvailable = array_key_exists('show_artist_recruitment', $s)
@@ -19,7 +19,7 @@ $totalLots = (int)$pdo->query('SELECT COUNT(*) FROM lots')->fetchColumn();
 if (is_post()) {
   check_csrf();
   catalog_lock_for_request($pdo);
-  $s = settings();
+  $s = settings_from_database();
   $overviewMailChoice = $_POST['artist_overview_mail_choice'] ?? null;
   $fields = [
     'title' => mb_substr(trim((string)($_POST['title'] ?? '')), 0, 200),
@@ -81,8 +81,9 @@ if (is_post()) {
       is_site_online = :is_site_online,
       show_report_issue_link = :show_report_issue_link' . $homepageSectionAssignments . $goodCausesAssignment . '
       WHERE id = 1');
-    $pdo->beginTransaction();
+    $settingsCacheLock = settings_cache_begin_change();
     try {
+      $pdo->beginTransaction();
       $st->execute($fields);
       if (($_POST['artist_publication_mail_present'] ?? null) === '1') {
         $enabled = ($_POST['artist_publication_mail_enabled'] ?? null) === '1' ? 1 : 0;
@@ -97,6 +98,8 @@ if (is_post()) {
     } catch (Throwable $ex) {
       if ($pdo->inTransaction()) $pdo->rollBack();
       throw $ex;
+    } finally {
+      settings_cache_end_change($settingsCacheLock);
     }
     if (!$activatingArtistsOverview || $overviewMailChoice === 'send') {
       seller_send_pending_artist_publication_mail($pdo);

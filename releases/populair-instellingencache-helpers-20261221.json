@@ -1,0 +1,25 @@
+{
+  "schema": 1,
+  "files": [
+    {
+      "path": "private/settings_cache.php",
+      "source_sha256": "c5952cc8cf5041afdaac3648de7e520cb4089c902a618f2aee0f6194918b518b",
+      "remote_sha256": "ABSENT"
+    },
+    {
+      "path": "private/catalog_popularity_refresh.php",
+      "source_sha256": "5f0d2380f1ae84245eddc1c61d1a4db035c96f6c18cf8b27a69c75752389e8e6",
+      "remote_sha256": "ABSENT"
+    },
+    {
+      "path": "private/settings_cache_refresh_cli.php",
+      "source_sha256": "2dfe5ebeeef2db3bd5d13802fa2ba290a47ae51d63d6df2249b0c3cbca6e28be",
+      "remote_sha256": "ABSENT"
+    },
+    {
+      "path": "private/catalog_popularity_cron.php",
+      "source_sha256": "94e191beb2d33553b92173af75f96848916984d984fff361f8a0f864989c00a6",
+      "remote_sha256": "ABSENT"
+    }
+  ]
+}

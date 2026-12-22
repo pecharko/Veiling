@@ -127,7 +127,7 @@ const output = path.join(__dirname, '.screenshots');
     await page.locator('[name=email]').fill('ci-admin@example.invalid');
     await page.locator('[name=password]').fill('ci-password-not-a-real-secret');
     await Promise.all([page.waitForURL('**/admin/index.php'), page.locator('button[type=submit]').click()]);
-    assert.match(await page.textContent('body'), /Kaveloverzicht/);
+    assert.equal((await page.locator('main h1').textContent()).trim(), 'Kavels');
     for (const width of [1440, 390]) {
       await page.setViewportSize({ width, height: 900 });
       await page.screenshot({ path: path.join(output, `admin-${width}.png`), fullPage: true, animations: 'disabled' });

@@ -287,4 +287,5 @@ foreach (explode(';', $publicOrderSql) as $statement) {
 $pdo->exec(file_get_contents($dir . '/database/migrations/20261218_catalog_buddies.sql'));
 $pdo->exec(file_get_contents($dir . '/database/migrations/20261219_marketplace_sales.sql'));
 $pdo->exec(file_get_contents($dir . '/database/migrations/20261220_marketplace_order.sql'));
+$pdo->exec(file_get_contents($dir . '/database/migrations/20261221_catalog_popularity_refresh.sql'));
 echo "Isolated MySQL schema ready; production is not accessed.\n";

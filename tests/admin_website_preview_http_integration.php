@@ -2,6 +2,7 @@
 declare(strict_types=1);
 /** Real HTTP/session/CSRF + disposable MySQL; refuses all production targets. */
 require dirname(__DIR__) . '/private/bootstrap.php';
+require_once dirname(__DIR__) . '/private/catalog_popularity_refresh.php';
 require_once dirname(__DIR__) . '/private/analytics_control.php';
 if (getenv('GITHUB_ACTIONS') !== 'true' || cfg('setup_key') !== 'ci-test-only-nonproduction'
     || (cfg('database')['host'] ?? '') !== '127.0.0.1'
@@ -107,6 +108,7 @@ try {
     $pdo->prepare('INSERT INTO visitor_stats_week_lot_totals (week_start,lot_id,visitor_days,views)
         SELECT ?,id,1,100 FROM lots WHERE lot_number=990102')->execute([$historicalMonday]);
     try {
+        catalog_popularity_refresh($pdo);
         [$statsStatus, $stats] = preview_request('/admin/statistieken-overzicht.php');
         preg_match('~aria-labelledby="visitor-chart-daily">(.*?)</section>~s', $stats, $dayGraph);
         preg_match('~aria-labelledby="visitor-chart-weekly">(.*?)</section>~s', $stats, $weekGraph);
@@ -167,6 +169,11 @@ try {
             && str_contains($config, 'value="14" aria-pressed="true"')
             && (int)$pdo->query('SELECT days FROM visitor_stats_popularity_state WHERE id=1')->fetchColumn() === 14,
             'Popularity configuration requires CSRF and persists for the public catalogue');
+
+        [, $previousSelection] = preview_request('/admin/statistieken-overzicht.php');
+        preview_check(str_contains($previousSelection, 'Populaire kavels over de laatste 7 dagen</h2>'),
+            'The saved selection retains the previous period until a successful refresh');
+        catalog_popularity_refresh($pdo);
 
         foreach (['administrator', 'veilingmeester', 'assistant'] as $role) {
             [, $switchForm] = preview_request('/admin/rol-wissel.php');
