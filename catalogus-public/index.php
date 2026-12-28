@@ -78,7 +78,7 @@ $subtitle = (string)($s['subtitle'] ?? 'Een bijzondere selectie');
                sizes="(max-width: 600px) 36px, clamp(46px, 7.5vw, 82px)" alt="" width="390" height="575">
           <p class="front-eyebrow">41 LOKEREN ORGANISEERT</p>
           <h1 id="front-title">2<sup>e</sup> Kunstveiling <span>voor het goede doel</span></h1>
-          <p class="front-hero-intro">Bijzondere stukken, een warm verhaal en samen iets betekenen.</p>
+          <p class="front-hero-intro">Kunst, lifestyle, antiek en vintage voor een warm verhaal</p>
           <img class="front-hero-gallery" src="<?=e(public_photo_url('assets/kunstgalerij-warm.webp'))?>"
                srcset="<?=e(public_photo_url('assets/kunstgalerij-warm-232.webp'))?> 232w,
                  <?=e(public_photo_url('assets/kunstgalerij-warm-352.webp'))?> 352w,
