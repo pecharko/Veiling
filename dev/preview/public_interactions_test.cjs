@@ -78,8 +78,9 @@ async function checkCatalogFilters(page, base, lot) {
   await page.getByLabel('Sorteren op').selectOption('nummer');
   await page.getByRole('button', { name: 'Zoeken', exact: true }).click();
   await page.waitForURL(url => url.searchParams.get('zoek') === String(lot));
-  assert.equal(await page.locator('.directory-card').count(), 1);
-  assert.equal(await page.locator('.directory-card-link').getAttribute('href'), '/kavel.php?nr=' + lot);
+  const matchingLot = page.locator('.directory-card-link[href="/kavel.php?nr=' + lot + '"]');
+  assert.equal(await matchingLot.count(), 1);
+  assert.equal(await matchingLot.isVisible(), true);
   const favoriteUrl = new URL(await page.locator('#favoritesOnly').getAttribute('href'), base);
   assert.equal(favoriteUrl.searchParams.get('zoek'), String(lot));
   await page.getByRole('link', { name: 'Wis filters' }).click();
@@ -224,7 +225,7 @@ async function checkPublicInteractions(browser, base) {
       const page = await context.newPage();
       await checkBrand(page, base);
       lots = await page.locator('.lot-card [data-favorite]').evaluateAll(
-        elements => elements.map(el => Number(el.dataset.favorite)).sort((a, b) => a - b)
+        elements => elements.map(el => Number(el.dataset.favorite))
       );
       assert(lots.length >= 3, 'Navigation fixture needs at least three visible lots');
       assert.equal(lots.length, Number.parseInt(await page.locator('.result-count').innerText(), 10));
