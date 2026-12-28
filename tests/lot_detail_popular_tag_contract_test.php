@@ -2,7 +2,7 @@
 declare(strict_types=1);
 $root = dirname(__DIR__);
 $detail = file_get_contents($root . '/catalogus-public/kavel.php');
-$catalog = file_get_contents($root . '/catalogus-public/index.php');
+$catalog = file_get_contents($root . '/catalogus-public/kavels.php');
 $css = file_get_contents($root . '/catalogus-public/assets/catalogus.css');
 $helper = file_get_contents($root . '/private/catalog_popular_lots.php');
 if (!is_string($detail) || !is_string($catalog) || !is_string($css) || !is_string($helper)) {
@@ -14,7 +14,7 @@ function popular_detail_assert(bool $ok, string $error): void {
 popular_detail_assert(
     str_contains($detail, "require_once dirname(__DIR__) . '/private/catalog_popular_lots.php';")
     && str_contains($detail, 'catalog_popular_ids(db(), [$lot], $splitPreview')
-    && str_contains($catalog, 'catalog_popular_ids($pdo, $rows, $splitPreview'),
+    && str_contains($catalog, 'catalog_popular_ids($pdo, $rows, $split'),
     'Detail and catalogue must use same popularity ranking and split mode'
 );
 popular_detail_assert(

@@ -2,7 +2,7 @@
 declare(strict_types=1);
 $root = dirname(__DIR__);
 $admin = file_get_contents($root.'/catalogus-public/admin/instellingen.php');
-$home = file_get_contents($root.'/catalogus-public/index.php');
+$home = file_get_contents($root.'/catalogus-public/kavels.php');
 $detail = file_get_contents($root.'/catalogus-public/kavel.php');
 $helper = file_get_contents($root.'/private/catalog_preview_modes.php');
 $seed = file_get_contents($root.'/dev/preview/seed.php');

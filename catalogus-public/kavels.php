@@ -46,6 +46,7 @@ $resultsLink = static fn(array $params = []): string => $catalogLink($params) . 
 
 $rows = $categories = $popular = [];
 $total = 0;
+$splitCounts = ['veiling' => 0, 'markt' => 0];
 $page = $pages = 1;
 $perPage = 6;
 if ($published) {
@@ -53,7 +54,12 @@ if ($published) {
     track_catalog_view();
     $pdo = db();
     $scope = PUBLIC_ORDER_LOTS;
-    if ($split) $scope .= $section === 'markt' ? " AND l.sale_location='markt'" : " AND l.sale_location='veiling'";
+    if ($split) {
+        $scope .= $section === 'markt' ? " AND l.sale_location='markt'" : " AND l.sale_location='veiling'";
+        $counts = $pdo->query("SELECT l.sale_location, COUNT(*) FROM lots l WHERE " . PUBLIC_ORDER_LOTS
+            . " GROUP BY l.sale_location")->fetchAll(PDO::FETCH_KEY_PAIR);
+        foreach (array_keys($splitCounts) as $location) $splitCounts[$location] = (int)($counts[$location] ?? 0);
+    }
     $categories = $pdo->query("SELECT DISTINCT l.category FROM lots l WHERE $scope AND l.category<>'' ORDER BY l.category")->fetchAll(PDO::FETCH_COLUMN);
     if (!in_array($category, $categories, true)) {
         $category = '';
@@ -132,7 +138,7 @@ $clearFilters = ($split ? ['deel' => $section] : []) + $favoriteFilters;
   <link rel="stylesheet" href="<?=e(url('assets/catalogus.css'))?>?v=214">
   <link rel="stylesheet" href="<?=e(url('assets/homepage-bundle.css'))?>?v=11">
   <link rel="stylesheet" href="<?=e(url('assets/kavels.css'))?>?v=1">
-  <script src="<?=e(url('assets/catalogus.js'))?>?v=3" defer></script>
+  <script src="<?=e(url('assets/catalogus.js'))?>?v=4" defer></script>
 </head>
 <body class="lot-directory" data-favorites="<?=$onlyFavorites ? '1' : '0'?>">
 <?php admin_preview_banner(); ?>
@@ -181,11 +187,36 @@ $clearFilters = ($split ? ['deel' => $section] : []) + $favoriteFilters;
   <?php else: ?>
   <section class="directory-results" id="kavelresultaten" aria-label="Kavelresultaten">
     <?php if ($split): ?>
-      <nav class="directory-sections" aria-label="Verkoopplaats">
-        <?php foreach (['veiling' => 'Veiling', 'markt' => 'Marktplaats'] as $value => $label): ?>
-          <a class="directory-button" href="<?=e($resultsLink(['deel' => $value] + $favoriteFilters))?>"<?= $section === $value ? ' aria-current="page"' : '' ?>><?=e($label)?></a>
-        <?php endforeach; ?>
-      </nav>
+    <div class="front-recruit front-recruit-artist catalog-preview-intro">
+      <div class="shell front-recruit-artist-grid">
+        <div class="front-recruit-photo front-recruit-illustration">
+          <img src="<?=e(public_photo_url('assets/catalogus-veilinghamer-illustratie.webp'))?>"
+               srcset="<?=e(public_photo_url('assets/catalogus-veilinghamer-illustratie-520.webp'))?> 520w,
+                 <?=e(public_photo_url('assets/catalogus-veilinghamer-illustratie.webp'))?> 820w"
+               sizes="(max-width: 900px) 144px, (max-width: 1050px) 185px, 315px"
+               alt="Illustratie van een abstract schilderij met een veilinghamer en een kaartje Verkocht"
+               width="820" height="820" loading="lazy" decoding="async">
+        </div>
+        <div class="catalog-preview-explain-copy front-recruit-copy">
+          <h2 id="catalogus-verkoopplaatsen">Veiling en marktplaats.</h2>
+          <p class="front-recruit-lead">Ontdek bijzondere stukken en kies hoe je meedoet.</p>
+          <ul>
+            <li><strong>Veiling:</strong> heb je een favoriet? Bied mee tijdens de benefietveiling. Het hoogste bod wint.</li>
+            <li><strong>Marktplaats:</strong> iets moois gevonden? Koop het meteen tijdens de kijkdagen voor de vermelde marktprijs.</li>
+          </ul>
+        </div>
+        <nav class="catalog-preview-tabs front-recruit-benefits" aria-label="Veiling of marktplaats">
+          <a class="front-recruit-button <?= $section === 'veiling' ? 'active' : '' ?>" href="<?=e($catalogLink(['deel' => 'veiling'] + $favoriteFilters))?>" <?= $section === 'veiling' ? 'aria-current="page"' : '' ?>><span class="catalog-preview-tab-icon"><svg viewBox="0 0 48 48" fill="currentColor" aria-hidden="true" focusable="false" data-icon="auction-gavel"><g transform="rotate(35 24 24)"><rect x="13" y="10" width="22" height="14" rx="2"/><rect x="7" y="8" width="8" height="18" rx="2"/><rect x="33" y="8" width="8" height="18" rx="2"/><rect x="21" y="23" width="6" height="19" rx="2"/></g></svg></span>Veiling (<?=$splitCounts['veiling']?>)</a>
+          <a class="front-recruit-button <?= $section === 'markt' ? 'active' : '' ?>" href="<?=e($catalogLink(['deel' => 'markt'] + $favoriteFilters))?>" <?= $section === 'markt' ? 'aria-current="page"' : '' ?>><span class="catalog-preview-tab-icon"><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="3.3" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true" focusable="false"><path d="M7 20 11 8h26l4 12v5c-1 4-6 5-9 1-3 4-8 4-11 0-3 4-8 4-11 0-3 4-8 3-9-1v-5z" transform="translate(3 0) scale(.88)"/><path d="M10 25v15h28V25M20 40V29h10v11"/></svg></span>Marktplaats (<?=$splitCounts['markt']?>)</a>
+        </nav>
+      </div>
+    </div>
+    <div class="catalog-preview-help">
+      <span class="catalog-preview-icon catalog-preview-icon--small"><?= $section === 'veiling' ? '<svg viewBox="0 0 48 48" fill="currentColor" aria-hidden="true" focusable="false" data-icon="auction-gavel"><g transform="rotate(35 24 24)"><rect x="13" y="10" width="22" height="14" rx="2"/><rect x="7" y="8" width="8" height="18" rx="2"/><rect x="33" y="8" width="8" height="18" rx="2"/><rect x="21" y="23" width="6" height="19" rx="2"/></g></svg>' : '<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="3.3" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true" focusable="false"><path d="M7 20 11 8h26l4 12v5c-1 4-6 5-9 1-3 4-8 4-11 0-3 4-8 4-11 0-3 4-8 3-9-1v-5z" transform="translate(3 0) scale(.88)"/><path d="M10 25v15h28V25M20 40V29h10v11"/></svg>' ?></span>
+      <div><strong><?= $section === 'veiling' ? 'Veiling' : 'Marktplaats' ?></strong>
+        <p><?= $section === 'veiling' ? 'Deze kavels worden geveild. Je vindt hier het veilingsnummer en het startbod.' : 'Deze kavels kunnen tijdens de kijkdagen onmiddellijk worden aangekocht. Je vindt hier de marktprijs.' ?></p>
+      </div>
+    </div>
     <?php endif; ?>
     <form class="directory-filters" method="get" action="<?=e($catalogLink())?>#kavelresultaten">
       <?php foreach (($split ? ['deel' => $section] : []) + $favoriteFilters as $key => $value): ?>
@@ -248,11 +279,11 @@ $clearFilters = ($split ? ['deel' => $section] : []) + $favoriteFilters;
               <p class="directory-lot-number">Kavel #<?=e(str_pad((string)$number, 3, '0', STR_PAD_LEFT))?>
                 <?php if ($split && $section === 'veiling' && !empty($lot['auction_number'])): ?> · Veilingnr. <?=(int)$lot['auction_number']?><?php endif; ?>
               </p>
-              <h2><a href="<?=e($detail)?>"><?=e($lot['title'])?></a></h2>
+              <h2><a href="<?=e($detail)?>" title="<?=e($lot['title'])?>"><?=e($lot['title'])?></a></h2>
               <?php if (trim((string)$lot['subtitle']) !== ''): ?><p><?=e($lot['subtitle'])?></p><?php endif; ?>
               <?php if (trim((string)$lot['details']) !== ''): ?><p><?=e($lot['details'])?></p><?php endif; ?>
-              <?php if (!empty($lot['artist_name'])): ?><p><strong>Kunstenaar</strong> <?=lot_artist_markup($lot)?></p><?php endif; ?>
-              <?php if ($lotPrice !== null): ?><p><strong><?=e($lotPrice['label'])?></strong> <?=e($lotPrice['amount'])?></p><?php endif; ?>
+              <?php if (!empty($lot['artist_name'])): ?><p class="lot-artist"><strong class="lot-artist-label">Kunstenaar:</strong> <span class="lot-artist-name" title="<?=e($lot['artist_name'])?>"><?=lot_artist_markup($lot)?></span></p><?php endif; ?>
+              <?php if ($lotPrice !== null): ?><p class="directory-price"><strong><?=e($lotPrice['label'])?></strong> <?=e($lotPrice['amount'])?></p><?php endif; ?>
               <a class="directory-button directory-card-link" href="<?=e($detail)?>" aria-label="Bekijk kavel <?=$number?>: <?=e($lot['title'])?>">Bekijk kavel <span aria-hidden="true">→</span></a>
             </div>
           </article>

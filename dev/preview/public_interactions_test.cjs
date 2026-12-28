@@ -224,11 +224,20 @@ async function checkPublicInteractions(browser, base) {
     try {
       const page = await context.newPage();
       await checkBrand(page, base);
-      lots = await page.locator('.lot-card [data-favorite]').evaluateAll(
-        elements => elements.map(el => Number(el.dataset.favorite))
-      );
+      assert.equal(await page.locator('#catalogus').count(), 0, 'The homepage has no catalogue');
+      await visit(page, base, '/kavels.php');
+      const count = Number.parseInt(await page.locator('.directory-count').innerText(), 10);
+      lots = [];
+      while (true) {
+        lots.push(...await page.locator('.directory-card [data-favorite]').evaluateAll(
+          elements => elements.map(el => Number(el.dataset.favorite))
+        ));
+        const next = page.getByRole('link', { name: 'Volgende →', exact: true });
+        if (!(await next.count())) break;
+        await next.click();
+      }
       assert(lots.length >= 3, 'Navigation fixture needs at least three visible lots');
-      assert.equal(lots.length, Number.parseInt(await page.locator('.result-count').innerText(), 10));
+      assert.equal(lots.length, count);
       await checkFavorites(page, base, lots[1]);
       await checkCatalogFilters(page, base, lots[1]);
       await checkNavigation(page, base, lots, width);

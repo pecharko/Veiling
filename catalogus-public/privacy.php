@@ -19,7 +19,7 @@ require_public_site_online();
 <body>
 <?php admin_preview_banner(); ?>
 <main class="shell public-privacy">
-  <a class="back-link" href="<?=e(url('index.php'))?>#catalogus">← Terug naar de catalogus</a>
+  <a class="back-link" href="<?=e(url('kavels.php'))?>">← Terug naar de catalogus</a>
   <h1>Privacy en bezoekersstatistieken</h1>
   <p><strong>Verantwoordelijke organisatie:</strong> 41 Lokeren.</p>
   <p>De veilingwebsite van 41 Lokeren gebruikt eigen, cookievrije bezoekersstatistieken om paginaweergaven en belangstelling voor kavels te meten. Er worden hiervoor geen externe advertentie- of statistiekdiensten gebruikt.</p>

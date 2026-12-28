@@ -61,8 +61,7 @@
 }
 .directory-button:hover { border-color: var(--directory-wine); color: var(--directory-wine); }
 .directory-button--primary,
-.lot-directory .front-header .directory-button--primary,
-.directory-sections [aria-current="page"] {
+.lot-directory .front-header .directory-button--primary {
   border-color: var(--directory-wine);
   background: var(--directory-wine);
   color: white;
@@ -71,7 +70,6 @@
 .directory-button--primary:hover,
 .lot-directory .front-header .directory-button--primary:hover { background: #690011; color: white; }
 .directory-results { scroll-margin-top: 1rem; }
-.directory-sections { display: flex; gap: .65rem; margin-bottom: 1.2rem; }
 .directory-filters { margin: 0 0 22px; }
 .directory-filter-summary,
 .directory-filter-row { display: flex; flex-wrap: wrap; align-items: end; gap: 12px; }

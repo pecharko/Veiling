@@ -32,7 +32,7 @@ $editor = file_get_contents($root . '/catalogus-public/admin/kavel.php');
 $sellerEditor = file_get_contents($root . '/catalogus-public/admin/verkoper.php');
 $sellerValidation = file_get_contents($root . '/private/lot_sellers.php');
 $migration = file_get_contents($root . '/database/migrations/20261110_lot_bank_fields.sql');
-$public = file_get_contents($root . '/catalogus-public/index.php');
+$public = file_get_contents($root . '/catalogus-public/kavels.php');
 $detail = file_get_contents($root . '/catalogus-public/kavel.php');
 bank_check(is_string($editor) && is_string($migration) &&
   is_string($public) && is_string($detail), 'Expected files present');

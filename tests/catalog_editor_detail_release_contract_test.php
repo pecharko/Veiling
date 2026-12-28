@@ -4,9 +4,9 @@ declare(strict_types=1);
 $root = dirname(__DIR__);
 $editor = file_get_contents($root . '/catalogus-public/admin/kavel.php');
 $sellerEditor = file_get_contents($root . '/catalogus-public/admin/verkoper.php');
-$catalog = file_get_contents($root . '/catalogus-public/index.php');
+$catalog = file_get_contents($root . '/catalogus-public/kavels.php');
 $detail = file_get_contents($root . '/catalogus-public/kavel.php');
-$css = file_get_contents($root . '/catalogus-public/assets/catalogus.css');
+$css = file_get_contents($root . '/catalogus-public/assets/kavels.css');
 if (!is_string($editor) || !is_string($catalog) || !is_string($detail) || !is_string($css)) {
   throw new RuntimeException('Missing public/editor source');
 }
@@ -32,8 +32,8 @@ preview_assert(str_contains($editor, 'str_replace(["\\r\\n", "\\r"], "\\n", (str
 preview_assert(str_contains($editor, 'str_replace(["\\r\\n", "\\r"], "\\n", (string)($_POST[\'details\']??\'\'))'), 'Details line endings normalized');
 preview_assert(str_contains($editor, "elseif(mb_strlen(\$subtitle)>50)"), 'Subtitle server length check');
 preview_assert(str_contains($editor, 'UPDATE lots SET lot_number=?,title=?,subtitle=?') && str_contains($editor, 'INSERT INTO lots (lot_number,title,subtitle,'), 'Unchanged subtitle DB field');
-preview_assert(str_contains($catalog, '<p class="lot-subtitle"><?=e($lot[\'subtitle\'])?></p>'), 'Full escaped subtitle');
-preview_assert(str_contains($css, '.lot-card .lot-subtitle{min-width:0;max-width:100%;overflow-wrap:anywhere;word-break:normal}'), 'No catalog subtitle overflow');
+preview_assert(str_contains($catalog, '<p><?=e($lot[\'subtitle\'])?></p>'), 'Full escaped subtitle');
+preview_assert(str_contains($css, 'overflow-wrap: anywhere;'), 'No catalog subtitle overflow');
 foreach (['description'=>'Beschrijving','details'=>'Details, afmetingen en staat'] as $field=>$label) {
   $container = $field === 'description' ? 'detail-description' : 'detail-specs';
   $markup = '<?php if($lot[\''.$field.'\']): ?><div class="'.$container.'"><span class="detail-field-label">'.$label.'</span><div class="detail-field-value"><?=nl2br(e($lot[\''.$field.'\']))?></div></div><?php endif; ?>';

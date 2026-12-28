@@ -12,7 +12,7 @@ function artist_style_assert(bool $condition, string $message): void {
   if (!$condition) throw new RuntimeException($message);
 }
 
-$card = file_get_contents(__DIR__ . '/../catalogus-public/index.php');
+$card = file_get_contents(__DIR__ . '/../catalogus-public/kavels.php');
 $detail = file_get_contents(__DIR__ . '/../catalogus-public/kavel.php');
 $css = file_get_contents(__DIR__ . '/../catalogus-public/assets/catalogus.css');
 

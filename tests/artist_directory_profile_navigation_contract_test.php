@@ -58,7 +58,7 @@ $expected = [
     '<?php elseif ($fromDirectory || filter_has_var(INPUT_GET, \'kavel\')): ?>',
     'href="<?=e(url(\'kunstenaars.php\'))?>">← Terug naar alle kunstenaars</a>',
     '<?php else: ?>',
-    'href="<?=e(url(\'index.php\'))?>#catalogus">← Terug naar de catalogus</a>',
+    'href="<?=e(url(\'kavels.php\'))?>">← Terug naar de catalogus</a>',
     '<?php endif; ?>',
 ];
 $offset = 0;

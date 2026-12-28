@@ -1987,7 +1987,7 @@ try {
         'position'=>2,'order_version'=>$orderVersion($editor)]);
       claim($status===303, 'Second public order move saves');
     }
-    [$catalogStatus,$catalogPage] = request_page('/index.php', anonymous: true);
+    [$catalogStatus,$catalogPage] = request_page('/kavels.php', anonymous: true);
     [$lotDetailStatus,$lotDetail] = request_page('/kavel.php?nr=950002', anonymous: true);
     [$directoryStatus,$directory] = request_page('/kunstenaars.php', anonymous: true);
     [$artistDetailStatus,$artistDetail] = request_page('/kunstenaar.php?id='.$orderArtists[1].'&van=kunstenaars', anonymous: true);
@@ -2091,11 +2091,11 @@ try {
     db()->prepare('UPDATE lots SET published_at=UTC_TIMESTAMP() WHERE id=?')->execute([$orderLots[1]]);
     db()->exec('UPDATE settings SET catalog_split_active=0 WHERE id=1');
     $badges = static function (string $html): array {
-      preg_match_all('~<span class="(?:lot-sold-badge|lot-popular-tag|public-new-tag)(?: detail-[^"]+)?">(Verkocht|Populair|Nieuw)</span>~', $html, $matches);
+      preg_match_all('~<span class="(?:directory-badge|lot-sold-badge|lot-popular-tag|public-new-tag)(?: detail-[^"]+)?">(Verkocht|Populair|Nieuw)</span>~', $html, $matches);
       return $matches[1];
     };
     $cardBadges = static function (string $html, string $title, string $tag) use ($badges): array {
-      preg_match_all('~<' . $tag . ' class="(?:lot-card|artists-overview-card)"[^>]*>.*?</' . $tag . '>~s', $html, $cards);
+      preg_match_all('~<' . $tag . ' class="(?:directory-card|artists-overview-card)"[^>]*>.*?</' . $tag . '>~s', $html, $cards);
       foreach ($cards[0] as $card) {
         if (str_contains($card,$title)) return $badges($card);
       }
@@ -2106,7 +2106,7 @@ try {
     $recordPopularity->execute([$orderLots[1]]);
     $recordPopularity->execute([$directLotId]);
     catalog_popularity_refresh(db());
-    [, $catalog] = request_page('/index.php', anonymous: true);
+    [, $catalog] = request_page('/kavels.php', anonymous: true);
     [, $directory] = request_page('/kunstenaars.php', anonymous: true);
     claim($cardBadges($catalog,'CI volgordekavel 950002','article')===['Verkocht']
       && $cardBadges($catalog,'CI Rechtstreeks gepubliceerd kavel','article')===['Populair']
@@ -2122,7 +2122,7 @@ try {
 
     db()->prepare('UPDATE lots SET published_at=UTC_TIMESTAMP()-INTERVAL 7 DAY WHERE id=?')->execute([$hiddenLotId]);
     db()->prepare('UPDATE artist_status_audit SET changed_at=UTC_TIMESTAMP()-INTERVAL 7 DAY WHERE seller_id=?')->execute([$hiddenArtistId]);
-    [, $catalog] = request_page('/index.php', anonymous: true);
+    [, $catalog] = request_page('/kavels.php', anonymous: true);
     [, $directory] = request_page('/kunstenaars.php', anonymous: true);
     claim(!in_array('Nieuw',$cardBadges($catalog,'CI Verborgen conceptkavel','article'),true)
       && $cardBadges($directory,'CI Verborgen kunstenaar','a')===[],

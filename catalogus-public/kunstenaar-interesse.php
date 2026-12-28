@@ -42,7 +42,7 @@ $published = (int)(settings()['is_published'] ?? 0) === 1 || admin_preview_activ
 </header>
 <main id="inhoud" class="artist-invite">
   <div class="shell">
-    <a class="back-link artist-invite-return" href="<?=e(url('index.php'))?>#catalogus">← Terug naar de catalogus</a>
+    <a class="back-link artist-invite-return" href="<?=e(url('kavels.php'))?>">← Terug naar de catalogus</a>
     <div class="artist-invite-grid">
       <section class="artist-invite-copy" aria-labelledby="artist-invite-title">
         <header class="artist-invite-heading">

@@ -2,7 +2,7 @@
 declare(strict_types=1);
 // Same configured ranking must drive both public tags and admin statistics.
 $root = dirname(__DIR__);
-$catalog = file_get_contents($root . '/catalogus-public/index.php');
+$catalog = file_get_contents($root . '/catalogus-public/kavels.php');
 $admin = file_get_contents($root . '/catalogus-public/admin/statistieken-overzicht.php');
 $config = file_get_contents($root . '/catalogus-public/admin/statistieken.php');
 $helper = file_get_contents($root . '/private/catalog_popular_lots.php');
@@ -20,8 +20,8 @@ popular_assert(str_contains($helper, 'FROM visitor_stats_daily') && str_contains
 popular_assert(str_contains($helper, "WHERE l.status='published'") && str_contains($helper, 'HAVING SUM(v.views) > 0'), 'Only published, viewed lots');
 popular_assert(str_contains($helper, 'ORDER BY total_views DESC, l.id ASC') && str_contains($helper, 'count($groups[$group]) >= 5'), 'Stable ranking with group caps');
 popular_assert(str_contains($helper, '$group = $splitActive ? (string)$lot[\'sale_location\'] : \'alle\';'), 'Separate veiling and markt rankings');
-popular_assert(str_contains($catalog, 'catalog_popular_ids($pdo, $rows, $splitPreview'), 'Public catalog uses shared ranking');
-popular_assert(str_contains($catalog, 'isset($popularLotIds[(int)$lot[\'id\']])'), 'Public badge checks ranked IDs');
+popular_assert(str_contains($catalog, 'catalog_popular_ids($pdo, $rows, $split'), 'Public catalog uses shared ranking');
+popular_assert(str_contains($catalog, 'isset($popular[(int)$lot[\'id\']])'), 'Public badge checks ranked IDs');
 popular_assert(str_contains($admin, 'catalog_popularity_report($pdo)'), 'Admin uses identical shared ranking');
 popular_assert(str_contains($admin, 'Laatste geslaagde berekening'), 'Admin reports the last successful run');
 popular_assert(str_contains($admin, "'Veiling' : 'Marktplaats'"), 'Admin displays both groups');

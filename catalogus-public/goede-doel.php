@@ -101,7 +101,7 @@ if (($_GET['afbeelding'] ?? null) === '2027') {
   <section class="shell cause-last" aria-labelledby="cause-last-title">
     <h2 id="cause-last-title">Ook jouw aanwezigheid maakt het verschil.</h2>
     <p>Kom de bijzondere stukken bekijken, ontdek de verhalen achter de kavels en beleef de veiling mee.</p>
-    <div class="cause-actions"><a class="back-link" href="<?=e(url('index.php'))?>#catalogus">← Terug naar de catalogus</a></div>
+    <div class="cause-actions"><a class="back-link" href="<?=e(url('kavels.php'))?>">← Terug naar de catalogus</a></div>
   </section>
 </main>
 <footer class="footer"><div class="shell footer-inner public-footer-inner"><span class="footer-brand"><strong>41 LOKEREN · VEILING 2027</strong></span><p class="footer-secondary-note">Geen online biedingen. Geen registratie vereist.</p><a href="<?=e(url('privacy.php'))?>">Privacy</a><a href="https://pecharko-website.pages.dev/">Designed by Pecharko</a><?php public_social_footer(); ?></div></footer>

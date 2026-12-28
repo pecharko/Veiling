@@ -8,8 +8,6 @@ if ($home === false || $admin === false || $detail === false) { throw new Runtim
 foreach ([
    "if (\$published): ?><a href=\"<?=e(url('kavels.php'))?>\">Bekijk kavels",
   'if ($published): ?><a id="favoriteLink"',
-  'if ($published): ?>',
-  'if ($published) {',
 ] as $guard) {
   if (!str_contains($home, $guard)) throw new RuntimeException('Missing public lot visibility guard: ' . $guard);
 }

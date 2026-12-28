@@ -43,8 +43,8 @@ foreach ([
     'index.php' => ['>Vorige editie</a>'],
     'kunstenaars.php' => ['>← Terug naar startpagina</a>', 'artists-overview-bottom-action'],
     'goede-doel.php' => ['>← Terug naar de startpagina</a>', '>← Terug naar de catalogus</a>', '>Vorige editie</a>'],
-    'kunstenaar-interesse.php' => ['class="back-link artist-invite-return"', '#catalogus">← Terug naar de catalogus</a>'],
-    'kunstwerk-interesse.php' => ['class="back-link artist-invite-return"', '#catalogus">← Terug naar de catalogus</a>'],
+    'kunstenaar-interesse.php' => ['class="back-link artist-invite-return"', '">← Terug naar de catalogus</a>'],
+    'kunstwerk-interesse.php' => ['class="back-link artist-invite-return"', '">← Terug naar de catalogus</a>'],
     'vorige-editie.php' => ['>← Terug naar startpagina</a>'],
 ] as $pageName => $required) {
     foreach ($required as $item) {

@@ -30,7 +30,7 @@ $previousPos = strpos($nav, '>Vorige editie</a>');
 if (!($homePos < $catalogPos && $catalogPos < $artistsPos && $artistsPos < $previousPos)) {
     throw new RuntimeException('Good cause header order is incorrect.');
 }
-$catalogReturn = '<a class="back-link" href="<?=e(url(\'index.php\'))?>#catalogus">← Terug naar de catalogus</a>';
+$catalogReturn = '<a class="back-link" href="<?=e(url(\'kavels.php\'))?>">← Terug naar de catalogus</a>';
 $homeReturn = '<a class="back-link" href="<?=e(url(\'index.php\'))?>">← Terug naar de startpagina</a>';
 $topSection = 'class="shell cause-announcement-inner">';
 $bottomSection = '<div class="cause-actions">' . $catalogReturn . '</div>';

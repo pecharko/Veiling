@@ -55,7 +55,7 @@ $checks=[
     && str_contains($read('catalogus-public/admin/verkopers.php'), 'seller_set_artist_publication('),
   'overview filters unpublished artists'=>str_contains($read('catalogus-public/kunstenaars.php'), 's.artist_published=1'),
   'direct artist page filters unpublished artists'=>str_contains($read('catalogus-public/kunstenaar.php'), 's.artist_published=1'),
-  'catalogue and detail use published artist id'=>str_contains($read('catalogus-public/index.php'), 'AS published_artist_id')
+  'catalogue and detail use published artist id'=>str_contains($read('catalogus-public/kavels.php'), 'AS published_artist_id')
     && str_contains($read('catalogus-public/kavel.php'), 'AS published_artist_id'),
   'artist name is plain text without publication'=>str_contains($read('private/lot_artist.php'), 'if ($publishedId < 1) return $safeName;'),
   'role matrix contains publication control'=>str_contains($read('catalogus-public/admin/rollen.php'), 'Publicatiestatus van kunstenaars wijzigen'),

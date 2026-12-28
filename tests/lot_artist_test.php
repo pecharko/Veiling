@@ -31,7 +31,7 @@ $root=dirname(__DIR__);
 foreach (['catalogus-public/pecharko.php','catalogus-public/assets/pecharko.css'] as $deleted) {
   artist_check(!file_exists($root.'/'.$deleted), 'Obsolete Pecharko site asset must be absent: '.$deleted);
 }
-foreach (['catalogus-public/index.php', 'catalogus-public/kavel.php'] as $page) {
+foreach (['catalogus-public/kavels.php', 'catalogus-public/kavel.php'] as $page) {
   $source=file_get_contents($root.'/'.$page);
   artist_check(is_string($source) && str_contains($source, 'lot_artist_markup($lot)'),
     'Public page must display linked artist name: '.$page);
