@@ -113,7 +113,7 @@ if ($published) {
     $page = max(1, min($pages, (int)$get('pagina')));
     $offset = ($page - 1) * $perPage;
     $list = $pdo->prepare("SELECT l.id, l.lot_number, l.auction_number, l.title, l.subtitle, l.category, l.details,
-        l.status, l.published_at, l.sale_location, l.starting_bid, l.market_price,
+        l.status, l.published_at, l.popular_until, l.sale_location, l.starting_bid, l.market_price,
         CASE WHEN seller.seller_type='kunstenaar' THEN seller.artist_name ELSE '' END AS artist_name,
         CASE WHEN seller.seller_type='kunstenaar' AND seller.artist_published=1 THEN seller.artist_url ELSE '' END AS artist_url,
         CASE WHEN seller.seller_type='kunstenaar' AND seller.artist_published=1 THEN seller.id END AS published_artist_id,
