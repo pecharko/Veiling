@@ -17,13 +17,13 @@ async function checkBrand(page, base) {
     const brand = page.getByRole('link', { name: '41 Lokeren - naar startpagina', exact: true });
     assert.equal(await brand.count(), 1, path);
     assert.equal(await brand.getAttribute('href'), '/index.php', path);
-    assert.equal((await brand.textContent()).replace(/\s+/g, ' ').trim(), '41 LOKEREN KUNSTVEILING', path);
+    const expectedBrand = path === '/index.php' ? '41 LOKEREN' : '41 LOKEREN KUNSTVEILING';
+    assert.equal((await brand.textContent()).replace(/\s+/g, ' ').trim(), expectedBrand, path);
     const logo = brand.locator('.brand-mark');
     assert.equal(await logo.getAttribute('aria-hidden'), 'true');
     assert.equal(await logo.isVisible(), true);
     const logoUrl = await logo.evaluate(el => getComputedStyle(el).backgroundImage);
-    assert.equal(await brand.locator('small').isVisible(), true);
-    assert.equal(await brand.locator('small').evaluate(el => getComputedStyle(el).display), 'block');
+    assert.equal(await brand.locator('small').isVisible(), path !== '/index.php');
     const imageUrl = new URL(logoUrl.match(/url\(["']?(.*?)["']?\)/)[1]);
     assert.equal(imageUrl.origin, base);
     const usesFrontHeader = await brand.evaluate(el => el.closest('.front-header') !== null);
@@ -35,7 +35,7 @@ async function checkBrand(page, base) {
     await brand.evaluate(el => {
       for (const styleSheet of el.ownerDocument.styleSheets) styleSheet.disabled = true;
     });
-    assert.equal((await brand.innerText()).replace(/\s+/g, ' ').trim(), '41 LOKEREN KUNSTVEILING', path);
+    assert.equal((await brand.innerText()).replace(/\s+/g, ' ').trim(), expectedBrand, path);
   }
   await page.getByRole('link', { name: '41 Lokeren - naar startpagina', exact: true }).click();
   await page.waitForURL(base + '/index.php');

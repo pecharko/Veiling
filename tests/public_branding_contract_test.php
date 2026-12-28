@@ -18,7 +18,7 @@ foreach ($public as $file) {
     if (!is_string($source)) {
         throw new RuntimeException('Public page unavailable: ' . $file);
     }
-    $brandCount = in_array($file, ['kavel.php', 'kunstenaar.php'], true) ? 0 : 1;
+    $brandCount = in_array($file, ['index.php', 'kavel.php', 'kunstenaar.php'], true) ? 0 : 1;
     if (substr_count($source, '<small>KUNSTVEILING</small>') !== $brandCount ||
         str_contains($source, '<small>KUNST · LIFESTYLE · VINTAGE</small>')) {
         throw new RuntimeException('Incorrect public header subtitle: ' . $file);
@@ -27,7 +27,8 @@ foreach ($public as $file) {
 $home = file_get_contents($root . '/catalogus-public/index.php');
 if (!is_string($home) ||
     !preg_match('~<h1 id="front-title">(.*?)</h1>~s', $home, $heading) ||
-    trim(strip_tags($heading[1])) !== 'Kunstveiling voor het goede doel') {
+    !str_starts_with($heading[1], '2<sup>e</sup> ') ||
+    trim(strip_tags($heading[1])) !== '2e Kunstveiling voor het goede doel') {
     throw new RuntimeException('Homepage must show the revised auction headline.');
 }
 $previous = file_get_contents($root . '/catalogus-public/vorige-editie.php');

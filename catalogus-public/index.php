@@ -42,7 +42,7 @@ $title = (string)($s['title'] ?? 'Veilingcatalogus');
 $subtitle = (string)($s['subtitle'] ?? 'Een bijzondere selectie');
 ?><!doctype html>
 <html lang="nl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#850015"><meta name="description" content="<?=e($published ? "Bekijk de kavels, foto's en beschrijvingen van " . $title . ". Bieden gebeurt uitsluitend op locatie." : $title . ". Een veiling voor het goede doel, georganiseerd door 41 Lokeren.")?>"><title><?=e($title)?> | 41 Lokeren</title><?php if (!admin_preview_active()): ?><link rel="canonical" href="https://41lokeren.be/"><?php endif; ?><link rel="icon" type="image/png" sizes="48x48" href="<?=e(url('favicon.png', ['v' => 19]))?>"><link rel="stylesheet" href="<?=e(url('assets/catalogus.css'))?>?v=214">
-<link rel="stylesheet" href="<?=e(url('assets/homepage-bundle.css'))?>?v=11">
+<link rel="stylesheet" href="<?=e(url('assets/homepage-bundle.css'))?>?v=12">
 </head>
 <body data-legacy-catalog-url="<?=e(url('kavels.php'))?>">
   <?php admin_preview_banner(); ?>
@@ -50,7 +50,7 @@ $subtitle = (string)($s['subtitle'] ?? 'Een bijzondere selectie');
     <div class="shell header-inner front-header-inner">
       <a class="brand front-brand" href="<?=e(url('index.php'))?>" aria-label="41 Lokeren - naar startpagina">
         <span class="brand-mark" aria-hidden="true"></span>
-        <span class="brand-name">41 LOKEREN <small>KUNSTVEILING</small></span>
+        <span class="brand-name">41 LOKEREN</span>
       </a>
       <nav class="header-nav front-nav" aria-label="Hoofdnavigatie">
         <?php if ($published): ?><a href="<?=e(url('kavels.php'))?>">Bekijk kavels</a><?php endif; ?>
@@ -77,7 +77,7 @@ $subtitle = (string)($s['subtitle'] ?? 'Een bijzondere selectie');
                  <?=e(public_photo_url('assets/poster-41-transparent.webp'))?> 390w"
                sizes="(max-width: 600px) 36px, clamp(46px, 7.5vw, 82px)" alt="" width="390" height="575">
           <p class="front-eyebrow">41 LOKEREN ORGANISEERT</p>
-          <h1 id="front-title">Kunstveiling <span>voor het goede doel</span></h1>
+          <h1 id="front-title">2<sup>e</sup> Kunstveiling <span>voor het goede doel</span></h1>
           <p class="front-hero-intro">Bijzondere stukken, een warm verhaal en samen iets betekenen.</p>
           <img class="front-hero-gallery" src="<?=e(public_photo_url('assets/kunstgalerij-warm.webp'))?>"
                srcset="<?=e(public_photo_url('assets/kunstgalerij-warm-232.webp'))?> 232w,
@@ -97,14 +97,6 @@ $subtitle = (string)($s['subtitle'] ?? 'Een bijzondere selectie');
         <div class="front-fact">
           <span class="front-fact-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1116 0Z"/><circle cx="12" cy="10" r="2.7"/></svg></span>
           <span><strong>Locatie</strong><small><?=e($s['location'] ?: 'Wordt aangekondigd')?></small><?php if(!empty($s['address'])): ?><small><?=e($s['address'])?></small><?php endif; ?></span>
-        </div>
-        <div class="front-fact">
-          <span class="front-fact-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M20.8 5.6a5.5 5.5 0 00-7.8 0l-1 1-1-1a5.5 5.5 0 00-7.8 7.8L12 22l8.8-8.6a5.5 5.5 0 000-7.8Z"/></svg></span>
-          <span><strong>Kunst, lifestyle en vintage</strong><small>Bijzondere stukken voor een goed doel</small></span>
-        </div>
-        <div class="front-fact front-fact-last">
-          <span class="front-fact-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3"/><path d="M2 20v-2a7 7 0 0114 0v2"/><circle cx="18" cy="9" r="2"/><path d="M17.5 15.5A5 5 0 0122 20"/></svg></span>
-          <span><strong>Een organisatie van<br>41 Lokeren</strong><small><?= $showGoodCauses ? 'Voor Emiliani en Matinu vzw' : 'Het goede doel wordt later onthuld' ?></small></span>
         </div>
       </div>
     </section>

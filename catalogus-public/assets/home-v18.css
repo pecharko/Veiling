@@ -50,6 +50,7 @@ html { scroll-padding-top: 100px; }
   font:700 clamp(27px,4.25vw,55px)/1.07 Georgia,'Times New Roman',serif;
   letter-spacing:-.047em; text-wrap:balance;
 }
+.front-hero-heading h1 sup { font-size:.55em; line-height:0; }
 .front-hero-heading h1 span { display:inline-block; }
 .front-hero-intro {
   grid-column:2; grid-row:3; align-self:start; margin:3px 0 0; color:#345b41;
@@ -71,7 +72,7 @@ html { scroll-padding-top: 100px; }
 .front-btn-outline:hover { background:#fff; color:var(--front-wine); }
 
 .front-facts { background:#fffdfa; border-bottom:1px solid #eee2da; }
-.front-facts .front-facts-grid { width:min(1500px,calc(100% - 76px)); display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:0; padding:23px 0; }
+.front-facts .front-facts-grid { width:min(1500px,calc(100% - 76px)); display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:0; padding:23px 0; }
 .front-fact { display:flex; gap:14px; align-items:center; min-width:0; padding:0 25px; border-left:1px solid #eaded7; }
 .front-fact:first-child { padding-left:0; border-left:0; }
 .front-fact:last-child { padding-right:0; }
@@ -108,8 +109,7 @@ html { scroll-padding-top: 100px; }
   .front-header .brand-name { font-size:16px; }
   .front-header .front-nav { gap:15px; }
   .front-header .front-contact-link,.front-header .front-nav .front-nav-home { display:none; }
-  .front-facts .front-facts-grid { grid-template-columns:repeat(2,minmax(0,1fr)); gap:15px 0; padding:21px 0; }
-  .front-fact:nth-child(3) { border-left:0; padding-left:0; }
+  .front-facts .front-facts-grid { padding:21px 0; }
   .front-impact { grid-template-columns:1fr 1fr; gap:20px; }
   .front-impact h2 { font-size:clamp(29px,4vw,44px); }
 }
