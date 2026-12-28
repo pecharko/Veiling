@@ -47,7 +47,7 @@ if (($_GET['afbeelding'] ?? null) === '2027') {
     </a>
     <nav class="header-nav front-nav" aria-label="Hoofdnavigatie">
       <a href="<?=e(url('index.php'))?>">Home</a>
-      <?php if ($published): ?><a href="<?=e(url('index.php'))?>#catalogus">Bekijk kavels</a><?php endif; ?>
+      <?php if ($published): ?><a href="<?=e(url('kavels.php'))?>">Bekijk kavels</a><?php endif; ?>
       <a href="<?=e(url('kunstenaars.php'))?>">Kunstenaars</a>
       <a href="<?=e(url('vorige-editie.php'))?>">Vorige editie</a>
     </nav>

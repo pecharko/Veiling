@@ -10,7 +10,7 @@ if (!preg_match('~<nav class="header-nav front-nav" aria-label="Hoofdnavigatie">
 }
 $nav = $matches[1];
 if (str_contains($nav, 'front-header-cta') || str_contains($nav, 'Bekijk kavels ↗')
-    || substr_count($nav, 'href="#catalogus"') !== 1) {
+    || substr_count($nav, "url('kavels.php')") !== 1) {
     throw new RuntimeException('Redundant far-right catalog header CTA still exists.');
 }
 if (str_contains($nav, '>Home</a>') || str_contains($nav, 'front-nav-home')) {

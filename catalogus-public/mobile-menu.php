@@ -13,7 +13,7 @@ $mobilePage = basename($_SERVER['SCRIPT_NAME'] ?? '');
       <a href="<?=e(url('index.php'))?>">Home</a>
     <?php endif; ?>
     <?php if (!empty($published)): ?>
-      <a href="<?=e(url('index.php'))?>#catalogus">Bekijk kavels</a>
+      <a href="<?=e(url('kavels.php'))?>"<?= $mobilePage === 'kavels.php' ? ' aria-current="page"' : '' ?>>Bekijk kavels</a>
     <?php endif; ?>
     <a href="<?=e(url('kunstenaars.php'))?>"<?= $mobilePage === 'kunstenaars.php' ? ' aria-current="page"' : '' ?>>Kunstenaars</a>
     <?php if ($mobilePage !== 'goede-doel.php'): ?>

@@ -2,7 +2,7 @@
 const assert = require('node:assert/strict');
 
 const brandPages = [
-  '/index.php', '/kunstenaar-interesse.php', '/kunstwerk-interesse.php',
+  '/index.php', '/kavels.php', '/kunstenaar-interesse.php', '/kunstwerk-interesse.php',
   '/kunstenaars.php', '/goede-doel.php', '/vorige-editie.php',
 ];
 
@@ -44,7 +44,7 @@ async function checkBrand(page, base) {
 async function checkFavorites(page, base, lot) {
   const detailPath = '/kavel.php?nr=' + lot;
   const detailFavorite = page.locator('#detailFavorite');
-  const cardFavorite = page.locator('.lot-card [data-favorite="' + lot + '"]');
+  const cardFavorite = page.locator('.directory-card [data-favorite="' + lot + '"]');
   const checkState = async (button, active) => {
     assert.equal(await button.getAttribute('aria-pressed'), String(active));
     assert.equal(await button.evaluate(el => el.classList.contains('active')), active);
@@ -57,19 +57,34 @@ async function checkFavorites(page, base, lot) {
   await page.reload();
   await checkState(detailFavorite, true);
   await page.getByRole('link', { name: '← Terug naar de catalogus' }).click();
-  await page.waitForURL(base + '/index.php#catalogus');
+  await page.waitForURL(base + '/kavels.php#kavelresultaten');
   await checkState(cardFavorite, true);
   await page.locator('#favoritesOnly').click();
   await page.waitForURL(url => url.searchParams.get('favorieten') === '1' && url.searchParams.get('nummers') === String(lot));
-  assert.equal(await page.locator('.lot-card').count(), 1);
+  assert.equal(await page.locator('.directory-card').count(), 1);
   await checkState(cardFavorite, true);
   await cardFavorite.click();
   await page.waitForURL(url => url.searchParams.get('favorieten') === '1' && url.searchParams.get('nummers') === '');
-  assert.equal(await page.locator('.lot-card').count(), 0);
-  await visit(page, base, '/index.php');
+  assert.equal(await page.locator('.directory-card').count(), 0);
+  await visit(page, base, '/kavels.php');
   await checkState(cardFavorite, false);
   await visit(page, base, detailPath);
   await checkState(detailFavorite, false);
+}
+
+async function checkCatalogFilters(page, base, lot) {
+  await visit(page, base, '/kavels.php');
+  await page.getByRole('searchbox', { name: 'Zoek een kavel' }).fill(String(lot));
+  await page.getByLabel('Sorteren op').selectOption('nummer');
+  await page.getByRole('button', { name: 'Zoeken', exact: true }).click();
+  await page.waitForURL(url => url.searchParams.get('zoek') === String(lot));
+  assert.equal(await page.locator('.directory-card').count(), 1);
+  assert.equal(await page.locator('.directory-card-link').getAttribute('href'), '/kavel.php?nr=' + lot);
+  const favoriteUrl = new URL(await page.locator('#favoritesOnly').getAttribute('href'), base);
+  assert.equal(favoriteUrl.searchParams.get('zoek'), String(lot));
+  await page.getByRole('link', { name: 'Wis filters' }).click();
+  await page.waitForURL(url => !url.searchParams.has('zoek'));
+  assert(await page.locator('.directory-card').count() > 1);
 }
 
 async function checkNavigation(page, base, lots, width) {
@@ -214,6 +229,7 @@ async function checkPublicInteractions(browser, base) {
       assert(lots.length >= 3, 'Navigation fixture needs at least three visible lots');
       assert.equal(lots.length, Number.parseInt(await page.locator('.result-count').innerText(), 10));
       await checkFavorites(page, base, lots[1]);
+      await checkCatalogFilters(page, base, lots[1]);
       await checkNavigation(page, base, lots, width);
       await checkArtistNavigation(page, base, width);
     } finally {

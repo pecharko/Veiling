@@ -39,7 +39,7 @@ $checks = [
         => !preg_match('/SELECT\\s+s\\.\\*/i', $profile),
     'lot has a bottom return link with the catalog target'
         => str_contains($lot, '<nav class="detail-bottom-nav" aria-label="Terug naar overzicht"><a href="<?=e($catalogReturn)?>">Terug naar de catalogus</a></nav>')
-            && str_contains($lot, "url('index.php', \$splitPreview ? ['deel' => \$saleLocation] : []) . '#catalogus'"),
+            && str_contains($lot, "url('kavels.php', \$splitPreview ? ['deel' => \$saleLocation] : []) . '#kavelresultaten'"),
 ];
 foreach ($checks as $name => $passed) {
     if (!$passed) throw new RuntimeException('Artist navigation regression: ' . $name);

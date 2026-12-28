@@ -3,7 +3,13 @@
   const KEY = 'veiling_catalogus_favorieten_v4';
   const getSaved = () => { try { const x = JSON.parse(localStorage.getItem(KEY) || '[]'); return Array.isArray(x) ? x.filter(n => Number.isInteger(n) && n > 0).slice(0, 300) : []; } catch { return []; } };
   let saved = getSaved();
-  const base = document.querySelector('#favoriteLink')?.getAttribute('href')?.split('?')[0] || 'index.php';
+  function favoritesUrl(href) {
+    const target = new URL(href);
+    target.searchParams.set('favorieten', '1');
+    target.searchParams.set('nummers', saved.join(','));
+    if (!target.hash) target.hash = 'catalogus';
+    return target;
+  }
   function paint() {
     document.querySelectorAll('[data-favorite]').forEach(btn => {
       const n = Number(btn.dataset.favorite);
@@ -14,9 +20,9 @@
       btn.setAttribute('aria-label', active ? `Verwijder kavel ${n} uit favorieten` : `Bewaar kavel ${n}`);
     });
     const n = document.querySelector('#favoriteCount'); if (n) n.textContent = String(saved.length);
-    const link = `${base}?favorieten=1&nummers=${encodeURIComponent(saved.join(','))}#catalogus`;
     for (const id of ['favoriteLink', 'favoritesOnly']) {
-      const el = document.getElementById(id); if (el) el.href = link;
+      const link = document.getElementById(id);
+      if (link) link.href = favoritesUrl(link.href).href;
     }
   }
   // Delegated favourites also work after switching catalog sections without a reload.
@@ -27,7 +33,11 @@
     saved = saved.includes(n) ? saved.filter(x => x !== n) : [...saved, n];
     try { localStorage.setItem(KEY, JSON.stringify(saved)); } catch { /* privévenster */ }
     paint();
-    if (document.body.dataset.favorites === '1') location.assign(`${base}?favorieten=1&nummers=${encodeURIComponent(saved.join(','))}#catalogus`);
+    if (document.body.dataset.favorites === '1') {
+      const current = new URL(window.location.href);
+      current.searchParams.delete('pagina');
+      location.assign(favoritesUrl(current.href));
+    }
   });
 
   // Change between Veiling / Marktplaats in place. No #catalogus jump or full reload.
