@@ -18,7 +18,8 @@ class CanonicalDomainContract(unittest.TestCase):
 
     def test_unique_catalogue_canonicals(self):
         paths = {
-            "index.php": 'href="https://41lokeren.be/',
+            "index.php": 'href="https://41lokeren.be/"',
+            "kavels.php": 'href="https://41lokeren.be/kavels.php',
             "kavel.php": 'href="https://41lokeren.be/kavel.php?nr=',
             "vorige-editie.php": 'href="https://41lokeren.be/vorige-editie.php"',
         }
@@ -36,8 +37,8 @@ class CanonicalDomainContract(unittest.TestCase):
         self.assertNotIn('rel="canonical"', privacy)
 
     def test_catalogue_pagination_and_detail_ids_stable(self):
-        index = (PUBLIC / "index.php").read_text(encoding="utf-8")
-        self.assertIn("$page > 1 ? '?pagina=' . $page : ''", index)
+        catalog = (PUBLIC / "kavels.php").read_text(encoding="utf-8")
+        self.assertIn("$page > 1 ? '?pagina=' . $page : ''", catalog)
         kavel = (PUBLIC / "kavel.php").read_text(encoding="utf-8")
         self.assertIn('kavel.php?nr=<?=(int)$lotNum?>', kavel)
 

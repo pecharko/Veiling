@@ -7,6 +7,7 @@ $sellerEditor = file_get_contents($root . '/catalogus-public/admin/verkoper.php'
 $catalog = file_get_contents($root . '/catalogus-public/kavels.php');
 $detail = file_get_contents($root . '/catalogus-public/kavel.php');
 $css = file_get_contents($root . '/catalogus-public/assets/kavels.css');
+$detailCss = file_get_contents($root . '/catalogus-public/assets/catalogus.css');
 if (!is_string($editor) || !is_string($catalog) || !is_string($detail) || !is_string($css)) {
   throw new RuntimeException('Missing public/editor source');
 }
@@ -39,5 +40,5 @@ foreach (['description'=>'Beschrijving','details'=>'Details, afmetingen en staat
   $markup = '<?php if($lot[\''.$field.'\']): ?><div class="'.$container.'"><span class="detail-field-label">'.$label.'</span><div class="detail-field-value"><?=nl2br(e($lot[\''.$field.'\']))?></div></div><?php endif; ?>';
   preview_assert(str_contains($detail, $markup), "Labeled and escaped $field");
 }
-preview_assert(str_contains($css, '.detail-page-grid .detail-field-label{display:block;'), 'Visible detail field labels');
+preview_assert(is_string($detailCss) && str_contains($detailCss, '.detail-page-grid .detail-field-label{display:block;'), 'Visible detail field labels');
 echo "PASS: editor limits, DB continuity, catalog subtitle wrap and detail labels.\n";

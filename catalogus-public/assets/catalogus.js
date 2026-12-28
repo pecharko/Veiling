@@ -1,9 +1,12 @@
 'use strict';
 (() => {
   const legacyCatalogUrl = document.body.dataset.legacyCatalogUrl;
-  if (legacyCatalogUrl && window.location.hash === '#catalogus') {
-    window.location.replace(legacyCatalogUrl);
-    return;
+  if (legacyCatalogUrl) {
+    const forwardLegacyCatalog = () => {
+      if (window.location.hash === '#catalogus') window.location.replace(legacyCatalogUrl);
+    };
+    forwardLegacyCatalog();
+    window.addEventListener('hashchange', forwardLegacyCatalog);
   }
   const KEY = 'veiling_catalogus_favorieten_v4';
   const getSaved = () => { try { const x = JSON.parse(localStorage.getItem(KEY) || '[]'); return Array.isArray(x) ? x.filter(n => Number.isInteger(n) && n > 0).slice(0, 300) : []; } catch { return []; } };
