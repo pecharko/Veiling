@@ -223,7 +223,7 @@ try {
     preview_check($status === 403, 'Missing valid CSRF blocks preview activation');
     [$status] = preview_request('/index.php', ['admin_preview_action'=>'start','csrf'=>$csrf]);
     preview_check($status === 303, 'Valid authenticated CSRF POST starts preview');
-    [$status,$body,$headers] = preview_request('/index.php');
+    [$status,$body,$headers] = preview_request('/kavels.php');
     preview_check($status === 200 && str_contains($body,'ADMINVOORBEELD')
         && str_contains($body,'Preview fixture published') && str_contains($body,'Preview fixture sold')
         && !str_contains($body,'Preview fixture draft'), 'Preview overrides global toggle but never exposes drafts');
@@ -234,7 +234,7 @@ try {
     preview_check(strpos($body,'ADMINVOORBEELD') < strpos($body,'class="site-header'), 'Banner precedes public header');
     $closeCsrf = preview_csrf($body);
     foreach (['/kavel.php?nr=990101','/kavel.php?nr=990102','/privacy.php','/vorige-editie.php',
-              '/index.php?q=Preview&categorie=Preview%20CI','/index.php?favorieten=1&nummers=990101'] as $path) {
+              '/kavels.php?zoek=Preview&categorie=Preview%20CI','/kavels.php?favorieten=1&nummers=990101'] as $path) {
         [$status,$body] = preview_request($path);
         preview_check($status === 200 && str_contains($body,'ADMINVOORBEELD'), 'Preview survives detail/filter/favorites/privacy navigation');
     }
@@ -242,7 +242,7 @@ try {
     preview_check($status === 404, 'Preview direct draft URL stays forbidden');
     preview_check(preview_views() === $before, 'Preview home/detail/navigation produces no statistics writes');
     preview_check((int)settings()['is_published'] === 0, 'Preview does not publish global settings');
-    [$status,$body] = preview_request('/index.php', null, true);
+    [$status,$body] = preview_request('/kavels.php', null, true);
     preview_check($status === 200 && !str_contains($body,'ADMINVOORBEELD') && !str_contains($body,'Preview fixture'), 'Concurrent public session remains unaffected');
     preview_check(preview_views() === $before, 'Another session at the same admin IP is also excluded');
     $before = preview_views();
