@@ -2001,9 +2001,13 @@ try {
       'Artist list and next-artist link use public positions');
     db()->exec('UPDATE settings SET catalog_split_active=1 WHERE id=1');
     [$splitStatus,$splitDetail] = request_page('/kavel.php?nr=950002', anonymous: true);
-    claim($splitStatus===200 && str_contains($splitDetail,'/index.php?deel=markt#catalogus')
+    claim($splitStatus===200 && str_contains($splitDetail,'/kavels.php?deel=markt#kavelresultaten')
       && str_contains($splitDetail,'detail-side-nav-next" href="/kavel.php?nr=950001"'),
       'Split catalog navigation keeps the matching section and sort order');
+    [$splitListStatus, $splitList] = request_page('/kavels.php?deel=markt&zoek=95000', anonymous: true);
+    claim($splitListStatus===200 && $before($splitList,'CI volgordekavel 950002','CI volgordekavel 950001')
+      && str_contains($splitList, 'name="prijs"'),
+      'Dedicated market catalog filters results and keeps the configured order');
     claim(array_intersect_key(db()->query('SELECT id,auction_number FROM lots ORDER BY id')->fetchAll(PDO::FETCH_KEY_PAIR),$auctionNumbers)===$auctionNumbers,
       'Public reorder preserves existing auction numbers');
     $firstOrderId = static function (string $html): int {
