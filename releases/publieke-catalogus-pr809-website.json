@@ -1,0 +1,110 @@
+{
+  "schema": 1,
+  "files": [
+    {
+      "path": "private/lot_sellers.php",
+      "source_sha256": "327372c3db659552a0b07e581d486b06ec579b1fc9d7c689b90b0e2bf0a7b451",
+      "remote_sha256": "c87a85c025f134662755a198611e9eb597861afeaa41dea858d83f1c1eef1b02"
+    },
+    {
+      "path": "catalogus-public/assets/catalogus.css",
+      "source_sha256": "dcca9798ab5128fcffa60744449b5b890f6aa80bb7f088db3a7b8ee266a82572",
+      "remote_sha256": "4e4d15f92cb4e8a4b6e14a7b38f54264b963ffb6e05c5d38347030f7e8a4392f"
+    },
+    {
+      "path": "catalogus-public/assets/catalogus.js",
+      "source_sha256": "c7370f16b28819782d488a705c48c84b64264caad44d1d574d5596a14ef9928c",
+      "remote_sha256": "27136349c78bb2f13f7c844ddeecd88ef06b845b7e39ca3a4d4e5a81df5e32d6"
+    },
+    {
+      "path": "catalogus-public/assets/goede-doel.css",
+      "source_sha256": "dc66d7ca76ec734599f93978eeef827d5708e69c7a7b53643e0aa710f8e44e28",
+      "remote_sha256": "13cb75224e01daa0552329bed0c5869f32ead42b319c434205f4090e751660dd"
+    },
+    {
+      "path": "catalogus-public/assets/home-recruitment-preview.css",
+      "source_sha256": "a1c02a50fb469e62ba8437416bd466e26b4ceb1a997b31f33f1f670b3eb10949",
+      "remote_sha256": "3dd5dbb50ef5aa58b8cf1e29398340e2282d7858de764d782f0be771090e5145"
+    },
+    {
+      "path": "catalogus-public/assets/home-v18.css",
+      "source_sha256": "c83ff74c413491e1e73d98d5747f0269aa700a72059244bd166637443a914807",
+      "remote_sha256": "c3857f833b85927890364fabdb3643144b29c4edd8bcfe7cbee9b2b1aab33a72"
+    },
+    {
+      "path": "catalogus-public/assets/homepage-bundle.css",
+      "source_sha256": "3a27da267bce6a7ba34649e121d8ff1d174193d754e90c046b159ea3f09898f0",
+      "remote_sha256": "a30aefc60a471d1aa8bc92581d519f63b82afa4276ed19b018803d4400d62b76"
+    },
+    {
+      "path": "catalogus-public/kavels.php",
+      "source_sha256": "db8a5f8b253b969f4f487b4074a2c8de03d8b4a72f58ff1ff0c7b695a3383fbb",
+      "remote_sha256": "ABSENT"
+    },
+    {
+      "path": "catalogus-public/admin/instellingen.php",
+      "source_sha256": "5af19e9e21ea4586d7e647bb9a0ad415be96f5bafb703360c0fc2352521a081f",
+      "remote_sha256": "191b1659dd9e4fc9e92fd1c2c4ecab0f0b9262032e770fcbe6e262c64b07f754"
+    },
+    {
+      "path": "catalogus-public/admin/verkoper.php",
+      "source_sha256": "c65bdf8dd29f496aad3e78c9c66a34435d85d8bd265efa66af2312f86d1b2d3d",
+      "remote_sha256": "bb7ea8eaf814005a1a2860d9a6d7d180f709735be8dc0a30b607e87a7b9b6398"
+    },
+    {
+      "path": "catalogus-public/admin/verkopers.php",
+      "source_sha256": "f6ae3ae8dc0c01f4492a0a3ba2bcd0d8a4ea64852f509e3cde3319c2dbaa6d3a",
+      "remote_sha256": "96b4f82f79d3627b18a46faaa5f24c0a6616fec1c73a18641f40b37ce40dfd4f"
+    },
+    {
+      "path": "catalogus-public/goede-doel.php",
+      "source_sha256": "bf373e0cfe63359911f3c9baf8880276217f65235366bfed277de14098dea4c0",
+      "remote_sha256": "62afe350ca689ad2cfbf11fe53288f62c8987edfe8e698d4c7593c222250ecae"
+    },
+    {
+      "path": "catalogus-public/kavel.php",
+      "source_sha256": "c65398bc0e15a1d6add6655e22eee7bd7b0cce04e89cc81e089359c9227c81d7",
+      "remote_sha256": "049dfbea891bbf234d62d162af3232bfdfa84f1966d5133dcb91a4789be7900f"
+    },
+    {
+      "path": "catalogus-public/kunstenaar-interesse.php",
+      "source_sha256": "90659574174958554fb8ef4b25d69c1e6e44746e11654b70da04ca16ee1af915",
+      "remote_sha256": "482971e7c25602643096e2d2120416c9ed9422c51dda49fa59ecac4140478223"
+    },
+    {
+      "path": "catalogus-public/kunstenaar.php",
+      "source_sha256": "7f029bb9aeed2380573be20f5144f219844fc10d7e57d600724782c0d3958179",
+      "remote_sha256": "2acb174fcc8c97f4ac507ef8117d5026620c0a4121992f1d2ee8a63a09a2bc6b"
+    },
+    {
+      "path": "catalogus-public/kunstenaars.php",
+      "source_sha256": "df5efd914a66d4e9307f3acd047b967a1f567b6630bdeb46a5abbe25f00f672b",
+      "remote_sha256": "f41db82d9836881eefa2e6565e775230d65fa24e6fc5f923c22ef1ddf3d36475"
+    },
+    {
+      "path": "catalogus-public/kunstwerk-interesse.php",
+      "source_sha256": "4cb6ad3e4737a786837c256fef2e219c76435ef00518c4f7b50be81419f9b9aa",
+      "remote_sha256": "228d8f6738188f43cb5e542e629c891b2c1daa0948eb805f08d7f88e763f691b"
+    },
+    {
+      "path": "catalogus-public/mobile-menu.php",
+      "source_sha256": "16e10e058bfdc6851e7c871a2337f82316492b0b6e0e2ffc02b827c241f97a8b",
+      "remote_sha256": "03f1adc18363ee278022c5ef41e5bb29474333d0f3c0a0d65af984c7588ee795"
+    },
+    {
+      "path": "catalogus-public/privacy.php",
+      "source_sha256": "962b98a1b28645ef4e8e9983af8ea8c08677030357e1c5e47208c3ffd65304a2",
+      "remote_sha256": "261afd5b5a789dd17c90e85abaa78ac83515b94f2ab93deb26f442566288d98c"
+    },
+    {
+      "path": "catalogus-public/vorige-editie.php",
+      "source_sha256": "472927711ba84f2a145a911812277abffa33fb5eb4e6c4f5f881f6c71998efda",
+      "remote_sha256": "125de42c7c5f56934c075a8e38413f0cf9b8557c75e5065d1ce872cc01d678b6"
+    },
+    {
+      "path": "catalogus-public/index.php",
+      "source_sha256": "45c543f2d598fda0672193752de833f954397f2fd0935ac7696c3fed2f304a92",
+      "remote_sha256": "168d4a38dd15b117776ce057fa11d5283f293f6e5f51b13f7b4a533f38113edc"
+    }
+  ]
+}
