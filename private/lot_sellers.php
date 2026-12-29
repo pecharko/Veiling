@@ -447,6 +447,14 @@ function seller_save(PDO $pdo, ?int $id, array $input, int $actorId, string $rol
           ? 'Kies een actieve gebruiker als buddy.'
           : 'Laat een veilingmeester of administrator eerst een buddy toewijzen.');
       }
+      // Only a changed profile should update its last-editor audit fields.
+      $changed=false;
+      foreach ($data as $key=>$value) {
+        if ((string)($current[$key]??'')!==(string)$value) {
+          $changed=true;
+          break;
+        }
+      }
       if ($artistStatus!==null) {
         if ($current['seller_type']!=='kunstenaar') throw new InvalidArgumentException('Kunstenaar niet gevonden.');
         if ((int)$current['artist_published']!==$artistStatus) {
