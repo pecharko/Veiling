@@ -7,8 +7,8 @@ $css = file_get_contents($root . '/catalogus-public/assets/goede-doel.css');
 if (!is_string($home) || !is_string($page) || !is_string($css)) {
     throw new RuntimeException('Good cause page source missing.');
 }
-if (substr_count($home, "url('goede-doel.php')") !== 2) {
-    throw new RuntimeException('Homepage navigation and the published charity card must link to the dedicated page.');
+if (substr_count($home, "url('goede-doel.php')") !== 3) {
+    throw new RuntimeException('Homepage navigation and both published charity cards must link to the dedicated page.');
 }
 if (str_contains($home, 'href="#goede-doel"')) {
     throw new RuntimeException('Old in-page good-cause link still present.');
@@ -20,8 +20,8 @@ foreach (['require_public_site_online()', 'admin_preview_banner()', 'public_soci
 }
 $mainStart = strpos($page, '<main id="inhoud">');
 $announcement = strpos($page, '<section class="cause-announcement"');
-$story = strpos($page, '<section class="shell cause-story"');
-$last = strpos($page, '<section class="shell cause-last"');
+$story = strpos($page, '<section class="cause-story"');
+$last = strpos($page, '<section class="cause-last"');
 if ($mainStart === false || $announcement === false || $story === false || $last === false
     || !($mainStart < $announcement && $announcement < $story && $story < $last)) {
     throw new RuntimeException('Good-cause announcement must be the first section.');
@@ -37,10 +37,10 @@ if (str_contains($css, '.cause-hero')) {
 if (!str_contains($page, 'Binnenkort stellen we het goede doel voor.')) {
     throw new RuntimeException('The original announcement must remain available before publication.');
 }
-if (!str_contains($css, '@media(max-width:650px)')) {
+if (!str_contains($css, '@media (max-width:650px)')) {
     throw new RuntimeException('Missing mobile styles.');
 }
-foreach (['id="emiliani-title"', 'id="matinu-title"', 'cause-illustration'] as $expected) {
+foreach (['id="emiliani-title"', 'id="matinu-title"', 'emiliani-foto-640', 'matinu-foto-640', '100% van de netto-opbrengst'] as $expected) {
     if (!str_contains($page, $expected)) {
         throw new RuntimeException('Published good cause content missing: ' . $expected);
     }
