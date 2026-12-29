@@ -85,10 +85,20 @@ async function checkFavorites(page, base, lot) {
 
 async function checkCatalogFilters(page, base, lot) {
   await visit(page, base, '/kavels.php');
-  await page.getByRole('searchbox', { name: 'Zoek een kavel' }).fill(String(lot));
+  const category = page.getByLabel('Categorie');
+  const option = await category.locator('option[value]:not([value=""])').first().getAttribute('value');
+  await category.selectOption(option);
+  await page.waitForURL(url => url.searchParams.get('categorie') === option);
+  assert(await page.locator('.directory-card').count() > 0);
+  await category.selectOption('');
+  await page.waitForURL(url => !url.searchParams.has('categorie'));
   assert.equal(await page.getByLabel('Sorteren op').count(), 0);
-  await page.getByRole('button', { name: 'Zoeken', exact: true }).click();
+  assert.equal(await page.getByLabel('Status', { exact: true }).count(), 0);
+  assert.equal(await page.getByRole('button', { name: 'Zoeken', exact: true }).count(), 0);
+  const search = page.getByRole('searchbox', { name: 'Zoek een kavel' });
+  await search.fill(String(lot));
   await page.waitForURL(url => url.searchParams.get('zoek') === String(lot));
+  assert.equal(await search.evaluate(el => document.activeElement === el), true);
   const matchingLot = page.locator('.directory-card-link[href="/kavel.php?nr=' + lot + '"]');
   assert.equal(await matchingLot.count(), 1);
   assert.equal(await matchingLot.isVisible(), true);

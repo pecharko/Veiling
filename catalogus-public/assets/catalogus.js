@@ -50,10 +50,82 @@
     }
   });
 
-  // Change between Veiling / Marktplaats in place. No #catalogus jump or full reload.
-  // The ordinary href remains a fallback when JavaScript is unavailable.
   let switchingCatalog = false;
   let displayedCatalogUrl = window.location.pathname + window.location.search;
+  let filterTimer;
+  let filterRequest;
+
+  function stopFiltering() {
+    clearTimeout(filterTimer);
+    filterRequest?.abort();
+  }
+
+  function syncFavoriteLink(html) {
+    const favoriteLink = document.getElementById('favoriteLink');
+    const nextFavoriteLink = html.getElementById('favoriteLink');
+    if (favoriteLink && nextFavoriteLink) favoriteLink.setAttribute('href', nextFavoriteLink.getAttribute('href'));
+  }
+
+  async function filterCatalog(form) {
+    stopFiltering();
+    const next = new URL(form.action);
+    for (const [key, value] of new FormData(form)) {
+      if (value !== '' || key === 'nummers') next.searchParams.set(key, value);
+    }
+    const list = document.getElementById('directory-list');
+    const actions = document.getElementById('directory-filter-actions');
+    const count = document.querySelector('.directory-count');
+    const request = filterRequest = new AbortController();
+    list.setAttribute('aria-busy', 'true');
+    try {
+      const response = await fetch(next, {
+        signal: request.signal,
+        headers: { 'X-Catalog-Update': 'filters' },
+      });
+      if (!response.ok) throw new Error('Catalog filters unavailable');
+      const html = new DOMParser().parseFromString(await response.text(), 'text/html');
+      const nextList = html.getElementById('directory-list');
+      const nextActions = html.getElementById('directory-filter-actions');
+      const nextCount = html.querySelector('.directory-count');
+      if (!nextList || !nextActions || !nextCount) throw new Error('Catalog results missing');
+      if (request.signal.aborted) return;
+      list.replaceChildren(...nextList.childNodes);
+      actions.replaceWith(nextActions);
+      count.textContent = nextCount.textContent;
+      syncFavoriteLink(html);
+      displayedCatalogUrl = next.pathname + next.search;
+      window.history.replaceState(window.history.state, '', displayedCatalogUrl + window.location.hash);
+      paint();
+    } catch (_) {
+      if (!request.signal.aborted) window.location.assign(next.href);
+    } finally {
+      if (filterRequest === request) {
+        filterRequest = undefined;
+        list.removeAttribute('aria-busy');
+      }
+    }
+  }
+
+  function scheduleCatalogFilter(event) {
+    const search = event.target.closest('.directory-filters input[type="search"]');
+    if (!search || event.isComposing || switchingCatalog) return;
+    stopFiltering();
+    filterTimer = setTimeout(() => filterCatalog(search.form), 220);
+  }
+  document.addEventListener('input', scheduleCatalogFilter);
+  document.addEventListener('compositionend', scheduleCatalogFilter);
+  document.addEventListener('change', event => {
+    const select = event.target.closest('.directory-filters select');
+    if (select && !switchingCatalog) filterCatalog(select.form);
+  });
+  document.addEventListener('submit', event => {
+    const form = event.target.closest('.directory-filters');
+    if (!form) return;
+    event.preventDefault();
+    if (!switchingCatalog) filterCatalog(form);
+  });
+
+  // Change between Veiling / Marktplaats in place. The ordinary href is a fallback.
   window.addEventListener('popstate', () => {
     const requestedCatalogUrl = window.location.pathname + window.location.search;
     if (requestedCatalogUrl !== displayedCatalogUrl && document.querySelector('.catalog-preview-tabs')) {
@@ -68,6 +140,7 @@
     if (next.origin !== window.location.origin) return;
     event.preventDefault();
     if (next.pathname === window.location.pathname && next.search === window.location.search) return;
+    stopFiltering();
     switchingCatalog = true;
     const oldSection = document.getElementById('catalogus');
     const oldScrollY = window.scrollY;
@@ -80,9 +153,7 @@
         throw new Error('Catalog section missing');
       }
       oldSection.replaceWith(document.importNode(newSection, true));
-      const favoriteLink = document.getElementById('favoriteLink');
-      const nextFavoriteLink = html.getElementById('favoriteLink');
-      if (favoriteLink && nextFavoriteLink) favoriteLink.setAttribute('href', nextFavoriteLink.getAttribute('href'));
+      syncFavoriteLink(html);
       window.history.pushState({ catalogSection: true }, '', next.pathname + next.search);
       displayedCatalogUrl = next.pathname + next.search;
       paint();

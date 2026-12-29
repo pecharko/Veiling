@@ -52,7 +52,9 @@ $page = $pages = 1;
 $perPage = 6;
 if ($published) {
     require_once dirname(__DIR__) . '/private/visitor_stats.php';
-    track_catalog_view();
+    if (($_SERVER['HTTP_X_CATALOG_UPDATE'] ?? '') !== 'filters') {
+        track_catalog_view();
+    }
     $pdo = db();
     $scope = PUBLIC_ORDER_LOTS;
     if ($split) {
@@ -138,8 +140,8 @@ $clearFilters = ($split ? ['deel' => $section] : []) + $favoriteFilters;
   <link rel="icon" type="image/png" sizes="48x48" href="<?=e(url('favicon.png', ['v' => 19]))?>">
   <link rel="stylesheet" href="<?=e(url('assets/catalogus.css'))?>?v=216">
   <link rel="stylesheet" href="<?=e(url('assets/homepage-bundle.css'))?>?v=17">
-  <link rel="stylesheet" href="<?=e(url('assets/kavels.css'))?>?v=3">
-  <script src="<?=e(url('assets/catalogus.js'))?>?v=5" defer></script>
+  <link rel="stylesheet" href="<?=e(url('assets/kavels.css'))?>?v=4">
+  <script src="<?=e(url('assets/catalogus.js'))?>?v=6" defer></script>
 </head>
 <body class="lot-directory" data-favorites="<?=$onlyFavorites ? '1' : '0'?>">
 <?php admin_preview_banner(); ?>
@@ -224,83 +226,84 @@ $clearFilters = ($split ? ['deel' => $section] : []) + $favoriteFilters;
     </div>
     <?php endif; ?>
     <form class="directory-filters" method="get" action="<?=e($catalogLink())?>#kavelresultaten">
-      <?php foreach (($split ? ['deel' => $section] : []) + ($sort !== '' ? ['sorteren' => $sort] : []) + $favoriteFilters as $key => $value): ?>
+      <?php foreach (array_intersect_key($filters, array_flip(['deel', 'sorteren', 'status'])) + $favoriteFilters as $key => $value): ?>
         <input type="hidden" name="<?=e($key)?>" value="<?=e($value)?>">
       <?php endforeach; ?>
-      <div class="directory-filter-summary">
-        <label class="directory-search">
-          <span>Zoek een kavel</span>
-          <input type="search" name="zoek" maxlength="100" value="<?=e($search)?>" placeholder="Kavelnummer, titel of kunstenaar">
+      <label>
+        <span>Zoek een kavel</span>
+        <input type="search" name="zoek" maxlength="100" value="<?=e($search)?>" placeholder="Kavelnummer, titel of kunstenaar">
+      </label>
+      <?php foreach ([
+          ['categorie', 'Categorie', $category, ['' => 'Alle categorieën'] + array_combine(array_map('strval', $categories), $categories)],
+          ...($split ? [['prijs', $section === 'markt' ? 'Marktprijs' : 'Startbod', $price, $priceOptions]] : []),
+      ] as [$key, $label, $selected, $options]): ?>
+        <label<?= $key === 'prijs' ? ' class="directory-price-filter"' : '' ?>>
+          <span><?=e($label)?></span>
+          <select name="<?=e($key)?>">
+            <?php foreach ($options as $value => $caption): ?>
+              <option value="<?=e($value)?>"<?= (string)$value === $selected ? ' selected' : '' ?>><?=e($caption)?></option>
+            <?php endforeach; ?>
+          </select>
         </label>
-        <p class="directory-count"><?=$total?> <?=$total === 1 ? 'kavel' : 'kavels'?></p>
+      <?php endforeach; ?>
+      <noscript><button class="directory-button" type="submit">Filters toepassen</button></noscript>
+    </form>
+    <div class="directory-filter-summary">
+      <p class="directory-count" role="status" aria-atomic="true"><?=$total?> <?=$total === 1 ? 'kavel' : 'kavels'?></p>
+      <div id="directory-filter-actions" class="directory-filter-actions">
         <?php if ($onlyFavorites): ?>
           <a class="directory-button" href="<?=e($resultsLink($filters))?>">Toon alle kavels</a>
         <?php else: ?>
           <a class="directory-button" id="favoritesOnly" href="<?=e($resultsLink($filters + ['favorieten' => 1]))?>">♡ Toon alleen mijn favorieten</a>
         <?php endif; ?>
-      </div>
-      <div class="directory-filter-row">
-        <?php foreach ([
-            ['categorie', 'Categorie', $category, ['' => 'Alle categorieën'] + array_combine(array_map('strval', $categories), $categories)],
-            ...($split ? [['prijs', $section === 'markt' ? 'Marktprijs' : 'Startbod', $price, $priceOptions]] : []),
-            ['status', 'Status', $status, $statusOptions],
-        ] as [$key, $label, $selected, $options]): ?>
-          <label>
-            <span><?=e($label)?></span>
-            <select name="<?=e($key)?>">
-              <?php foreach ($options as $value => $caption): ?>
-                <option value="<?=e($value)?>"<?= (string)$value === $selected ? ' selected' : '' ?>><?=e($caption)?></option>
-              <?php endforeach; ?>
-            </select>
-          </label>
-        <?php endforeach; ?>
-        <button class="directory-button directory-button--primary" type="submit">Zoeken</button>
         <?php if ($search !== '' || $category !== '' || $status !== '' || $price !== '' || $sort !== ''): ?>
           <a class="directory-reset" href="<?=e($resultsLink($clearFilters))?>">Wis filters</a>
         <?php endif; ?>
       </div>
-    </form>
+    </div>
 
-    <?php if (!$rows): ?>
-      <div class="empty-state"><h2>Geen kavels gevonden</h2><p><?=$onlyFavorites && !$favoriteNumbers ? 'Tik op het hartje bij een kavel om het hier te bewaren.' : 'Pas je filters aan om meer kavels te vinden.'?></p></div>
-    <?php else: ?>
-      <div class="directory-grid">
-        <?php foreach ($rows as $lot):
-            $number = (int)$lot['lot_number'];
-            $detail = url('kavel.php', ['nr' => $number]);
-            $photo = catalog_overview_photo_path($lot['cover'] ?: 'assets/placeholder.svg', __DIR__);
-            $lotPrice = catalog_preview_price($lot, $split);
-        ?>
-          <article class="directory-card">
-            <div class="directory-photo">
-              <a href="<?=e($detail)?>"><img loading="lazy" decoding="async" src="<?=e(public_photo_url($photo, ['kavel' => (int)$lot['id']]))?>" alt="<?=e($lot['title'])?>"></a>
-              <?php if ($lot['status'] === 'sold'): ?><span class="directory-badge">Verkocht</span>
-              <?php elseif (isset($popular[(int)$lot['id']])): ?><span class="directory-badge">Populair</span>
-              <?php elseif (public_catalog_recently_published($lot['published_at'])): ?><span class="directory-badge">Nieuw</span><?php endif; ?>
-              <button class="heart-btn directory-heart" type="button" data-favorite="<?=$number?>" aria-label="Bewaar kavel <?=$number?>" aria-pressed="false">♡</button>
-            </div>
-            <div class="directory-card-copy">
-              <p class="directory-lot-number">Kavel #<?=e(str_pad((string)$number, 3, '0', STR_PAD_LEFT))?>
-                <?php if ($split && $section === 'veiling' && !empty($lot['auction_number'])): ?> · Veilingnr. <?=(int)$lot['auction_number']?><?php endif; ?>
-              </p>
-              <h2><a href="<?=e($detail)?>" title="<?=e($lot['title'])?>"><?=e($lot['title'])?></a></h2>
-              <?php if (trim((string)$lot['subtitle']) !== ''): ?><p><?=e($lot['subtitle'])?></p><?php endif; ?>
-              <?php if (trim((string)$lot['details']) !== ''): ?><p><?=e($lot['details'])?></p><?php endif; ?>
-              <?php if (!empty($lot['artist_name'])): ?><p class="lot-artist"><strong class="lot-artist-label">Kunstenaar:</strong> <span class="lot-artist-name" title="<?=e($lot['artist_name'])?>"><?=lot_artist_markup($lot)?></span></p><?php endif; ?>
-              <?php if ($lotPrice !== null): ?><p class="directory-price"><strong><?=e($lotPrice['label'])?></strong> <?=e($lotPrice['amount'])?></p><?php endif; ?>
-              <a class="directory-button directory-card-link" href="<?=e($detail)?>" aria-label="Bekijk kavel <?=$number?>: <?=e($lot['title'])?>">Bekijk kavel <span aria-hidden="true">→</span></a>
-            </div>
-          </article>
-        <?php endforeach; ?>
-      </div>
-      <?php if ($pages > 1): ?>
-        <nav class="pagination directory-pagination" aria-label="Paginering">
-          <?php if ($page > 1): ?><a class="directory-button" href="<?=e($pageLink($page - 1))?>">← Vorige</a><?php endif; ?>
-          <span>Pagina <?=$page?> van <?=$pages?></span>
-          <?php if ($page < $pages): ?><a class="directory-button" href="<?=e($pageLink($page + 1))?>">Volgende →</a><?php endif; ?>
-        </nav>
+    <div id="directory-list">
+      <?php if (!$rows): ?>
+        <div class="empty-state"><h2>Geen kavels gevonden</h2><p><?=$onlyFavorites && !$favoriteNumbers ? 'Tik op het hartje bij een kavel om het hier te bewaren.' : 'Pas je filters aan om meer kavels te vinden.'?></p></div>
+      <?php else: ?>
+        <div class="directory-grid">
+          <?php foreach ($rows as $lot):
+              $number = (int)$lot['lot_number'];
+              $detail = url('kavel.php', ['nr' => $number]);
+              $photo = catalog_overview_photo_path($lot['cover'] ?: 'assets/placeholder.svg', __DIR__);
+              $lotPrice = catalog_preview_price($lot, $split);
+          ?>
+            <article class="directory-card">
+              <div class="directory-photo">
+                <a href="<?=e($detail)?>"><img loading="lazy" decoding="async" src="<?=e(public_photo_url($photo, ['kavel' => (int)$lot['id']]))?>" alt="<?=e($lot['title'])?>"></a>
+                <?php if ($lot['status'] === 'sold'): ?><span class="directory-badge">Verkocht</span>
+                <?php elseif (isset($popular[(int)$lot['id']])): ?><span class="directory-badge">Populair</span>
+                <?php elseif (public_catalog_recently_published($lot['published_at'])): ?><span class="directory-badge">Nieuw</span><?php endif; ?>
+                <button class="heart-btn directory-heart" type="button" data-favorite="<?=$number?>" aria-label="Bewaar kavel <?=$number?>" aria-pressed="false">♡</button>
+              </div>
+              <div class="directory-card-copy">
+                <p class="directory-lot-number">Kavel #<?=e(str_pad((string)$number, 3, '0', STR_PAD_LEFT))?>
+                  <?php if ($split && $section === 'veiling' && !empty($lot['auction_number'])): ?> · Veilingnr. <?=(int)$lot['auction_number']?><?php endif; ?>
+                </p>
+                <h2><a href="<?=e($detail)?>" title="<?=e($lot['title'])?>"><?=e($lot['title'])?></a></h2>
+                <?php if (trim((string)$lot['subtitle']) !== ''): ?><p><?=e($lot['subtitle'])?></p><?php endif; ?>
+                <?php if (trim((string)$lot['details']) !== ''): ?><p><?=e($lot['details'])?></p><?php endif; ?>
+                <?php if (!empty($lot['artist_name'])): ?><p class="lot-artist"><strong class="lot-artist-label">Kunstenaar:</strong> <span class="lot-artist-name" title="<?=e($lot['artist_name'])?>"><?=lot_artist_markup($lot)?></span></p><?php endif; ?>
+                <?php if ($lotPrice !== null): ?><p class="directory-price"><strong><?=e($lotPrice['label'])?></strong> <?=e($lotPrice['amount'])?></p><?php endif; ?>
+                <a class="directory-button directory-card-link" href="<?=e($detail)?>" aria-label="Bekijk kavel <?=$number?>: <?=e($lot['title'])?>">Bekijk kavel <span aria-hidden="true">→</span></a>
+              </div>
+            </article>
+          <?php endforeach; ?>
+        </div>
+        <?php if ($pages > 1): ?>
+          <nav class="pagination directory-pagination" aria-label="Paginering">
+            <?php if ($page > 1): ?><a class="directory-button" href="<?=e($pageLink($page - 1))?>">← Vorige</a><?php endif; ?>
+            <span>Pagina <?=$page?> van <?=$pages?></span>
+            <?php if ($page < $pages): ?><a class="directory-button" href="<?=e($pageLink($page + 1))?>">Volgende →</a><?php endif; ?>
+          </nav>
+        <?php endif; ?>
       <?php endif; ?>
-    <?php endif; ?>
+    </div>
   </section>
   <?php endif; ?>
 </main>

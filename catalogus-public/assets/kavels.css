@@ -76,12 +76,27 @@
 }
 .lot-directory[data-favorites="1"] .front-header .front-nav .header-favorites:hover { background: #690011; }
 .directory-results { scroll-margin-top: 1rem; }
-.directory-filters { margin: 0 0 22px; }
+.directory-filters {
+  display:grid;
+  grid-template-columns:minmax(0, 2fr) minmax(0, 1fr);
+  align-items:end;
+  gap:12px;
+}
+.directory-filters:has(.directory-price-filter) {
+  grid-template-columns:minmax(0, 2fr) repeat(2, minmax(0, 1fr));
+}
 .directory-filter-summary,
-.directory-filter-row { display: flex; flex-wrap: wrap; align-items: end; gap: 12px; }
-.directory-filter-row { margin-top: 12px; }
-.directory-filters label { flex: 1 1 130px; min-width: 0; }
-.directory-filters .directory-search { flex-basis: 240px; }
+.directory-filter-actions {
+  display:flex;
+  flex-wrap:wrap;
+  align-items:center;
+  gap:8px 12px;
+}
+.directory-filter-summary {
+  justify-content:space-between;
+  margin:12px 0 22px;
+}
+.directory-filters label { min-width:0; }
 .directory-filters label span {
   display: block;
   margin-bottom: .35rem;
@@ -99,7 +114,7 @@
   background: #fffdf9;
   color: var(--directory-text);
 }
-.directory-count { margin: 0 .15rem; align-self: center; padding-top: 1.2rem; color: var(--directory-muted); font-size: .875rem; }
+.directory-count { margin: 0; color: var(--directory-muted); font-size: .875rem; }
 .directory-reset { align-self: center; color: var(--directory-wine); text-decoration: underline; font-size: .875rem; }
 .directory-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; }
 .directory-card {
@@ -155,9 +170,9 @@
   .directory-intro { grid-template-columns: 1fr; }
 }
 @media (max-width: 560px) {
-  .directory-filters .directory-search { flex-basis: 100%; }
-  .directory-count { padding-top: 0; }
-  .directory-filters label { flex-basis: 42%; }
+  .directory-filters,
+  .directory-filters:has(.directory-price-filter) { grid-template-columns:repeat(2, minmax(0, 1fr)); }
+  .directory-price-filter { grid-column:1 / -1; }
 }
 @media (max-width: 410px) {
   .directory-grid { grid-template-columns: minmax(0, 1fr); }
