@@ -41,8 +41,8 @@ $date = !empty($s['event_date']) ? date_nl($s['event_date']) : 'Verwacht in okto
 $title = (string)($s['title'] ?? 'Veilingcatalogus');
 $subtitle = (string)($s['subtitle'] ?? 'Een bijzondere selectie');
 ?><!doctype html>
-<html lang="nl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#850015"><meta name="description" content="<?=e($published ? "Bekijk de kavels, foto's en beschrijvingen van " . $title . ". Bieden gebeurt uitsluitend op locatie." : $title . ". Een veiling voor het goede doel, georganiseerd door 41 Lokeren.")?>"><title><?=e($title)?> | 41 Lokeren</title><?php if (!admin_preview_active()): ?><link rel="canonical" href="https://41lokeren.be/"><?php endif; ?><link rel="icon" type="image/png" sizes="48x48" href="<?=e(url('favicon.png', ['v' => 19]))?>"><link rel="stylesheet" href="<?=e(url('assets/catalogus.css'))?>?v=214">
-<link rel="stylesheet" href="<?=e(url('assets/homepage-bundle.css'))?>?v=12">
+<html lang="nl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#850015"><meta name="description" content="<?=e($published ? "Bekijk de kavels, foto's en beschrijvingen van " . $title . ". Bieden gebeurt uitsluitend op locatie." : $title . ". Een veiling voor het goede doel, georganiseerd door 41 Lokeren.")?>"><title><?=e($title)?> | 41 Lokeren</title><?php if (!admin_preview_active()): ?><link rel="canonical" href="https://41lokeren.be/"><?php endif; ?><link rel="icon" type="image/png" sizes="48x48" href="<?=e(url('favicon.png', ['v' => 19]))?>"><link rel="stylesheet" href="<?=e(url('assets/catalogus.css'))?>?v=215">
+<link rel="stylesheet" href="<?=e(url('assets/homepage-bundle.css'))?>?v=13">
 </head>
 <body data-legacy-catalog-url="<?=e(url('kavels.php'))?>">
   <?php admin_preview_banner(); ?>
@@ -76,7 +76,6 @@ $subtitle = (string)($s['subtitle'] ?? 'Een bijzondere selectie');
                  <?=e(public_photo_url('assets/poster-41-transparent-176.webp'))?> 176w,
                  <?=e(public_photo_url('assets/poster-41-transparent.webp'))?> 390w"
                sizes="(max-width: 600px) 36px, clamp(46px, 7.5vw, 82px)" alt="" width="390" height="575">
-          <p class="front-eyebrow">41 LOKEREN ORGANISEERT</p>
           <h1 id="front-title">2<sup>e</sup> Kunstveiling <span>voor het goede doel</span></h1>
           <p class="front-hero-intro">Kunst, lifestyle, antiek en vintage voor een warm verhaal</p>
           <img class="front-hero-gallery" src="<?=e(public_photo_url('assets/kunstgalerij-warm.webp'))?>"

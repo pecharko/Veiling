@@ -4,7 +4,7 @@ html { scroll-padding-top: 100px; }
 .site-header.front-header { height:96px !important; background:#fffaf5 !important; border-bottom:1px solid #eee1d8 !important; box-shadow:0 4px 22px rgba(90,33,27,.025); }
 .front-header .header-inner { width:min(1500px,calc(100% - 76px)); gap:35px; }
 .front-header .front-brand { gap:14px; flex-shrink:0; }
-.site-header.front-header .front-brand .brand-mark { width:64px !important; height:64px !important; border-radius:50% !important; background:url('../foto.php?pad=assets%2Flogo-41lokeren-128.webp') center/contain no-repeat transparent !important; border:0 !important; font-size:0 !important; }
+.site-header.front-header .front-brand .brand-mark { width:64px !important; height:64px !important; border-radius:50% !important; background:url('../foto.php?pad=assets%2Flogo-41-club-lokeren-192.webp') center/contain no-repeat transparent !important; border:0 !important; font-size:0 !important; }
 .front-header .brand-name { font:750 18px/1.1 Georgia,'Times New Roman',serif; letter-spacing:.03em; color:var(--front-wine) !important; }
 .front-header .brand-name small { color:#5d7368 !important; margin-top:7px; letter-spacing:.2em; font:750 9px/1.4 Inter,Arial,sans-serif; }
 .front-header .front-nav { display:flex; flex:1; justify-content:flex-end; align-items:center; gap:clamp(13px,1.8vw,26px); min-width:0; font-size:12px; }
@@ -28,7 +28,7 @@ html { scroll-padding-top: 100px; }
   align-items:center;
   padding-block:clamp(17px,2.3vw,26px);
 }
-.front-hero-art,.front-hero-gallery { display:block; grid-row:1 / 4; width:100%; height:auto; }
+.front-hero-art,.front-hero-gallery { display:block; grid-row:1 / 3; width:100%; height:auto; }
 .front-hero-art { grid-column:1; aspect-ratio:390/575; }
 .front-hero-gallery {
   grid-column:3;
@@ -41,19 +41,15 @@ html { scroll-padding-top: 100px; }
   border-radius:10px;
 }
 .front-eyebrow { margin:0 0 18px; color:var(--front-sage); font:800 12px/1.4 Inter,Arial,sans-serif; letter-spacing:.29em; }
-.front-hero-heading .front-eyebrow {
-  grid-column:2; grid-row:1; align-self:end; margin:0;
-  color:#546e5e; font-size:11px; letter-spacing:.14em;
-}
 .front-hero-heading h1 {
-  grid-column:2; grid-row:2; margin:0; color:var(--front-wine);
+  grid-column:2; grid-row:1; align-self:end; margin:0; color:var(--front-wine);
   font:700 clamp(27px,4.25vw,55px)/1.07 Georgia,'Times New Roman',serif;
   letter-spacing:-.047em; text-wrap:balance;
 }
 .front-hero-heading h1 sup { font-size:.55em; line-height:0; }
 .front-hero-heading h1 span { display:inline-block; }
 .front-hero-intro {
-  grid-column:2; grid-row:3; align-self:start; margin:3px 0 0; color:#345b41;
+  grid-column:2; grid-row:2; align-self:start; margin:3px 0 0; color:#345b41;
   font:italic 400 clamp(16px,2vw,20px)/1.3 Georgia,'Times New Roman',serif;
 }
 .front-hero-actions {
@@ -145,10 +141,9 @@ html { scroll-padding-top: 100px; }
     gap:8px 10px;
   }
   .front-hero-art,.front-hero-gallery { grid-row:1; }
-  .front-hero-heading .front-eyebrow { align-self:center; text-wrap:balance; }
   .front-hero-heading h1,.front-hero-intro { grid-column:1 / -1; }
-  .front-hero-heading h1 { font-size:clamp(29px,7.6vw,40px); }
-  .front-hero-intro { margin-top:0; }
+  .front-hero-heading h1 { grid-row:2; font-size:clamp(29px,7.6vw,40px); }
+  .front-hero-intro { grid-row:3; margin-top:0; }
 }
 
 @media (max-width:480px) {
