@@ -291,3 +291,95 @@ a.front-feature-card:focus-visible { border-color:#668073; }
 @media (max-width:650px) {
   .front-feature-grid { grid-template-columns:1fr; }
 }
+
+.front-good-causes {
+  padding-block:clamp(20px,3vw,36px);
+  background:#f5f0e5;
+}
+.front-good-causes-heading {
+  position:relative;
+  display:grid;
+  align-content:center;
+  min-height:108px;
+  padding-inline:clamp(108px,19vw,196px);
+  margin-bottom:16px;
+  text-align:center;
+}
+.front-good-causes-heading img {
+  position:absolute;
+  inset-inline-start:0;
+  top:50%;
+  width:clamp(100px,14vw,176px);
+  height:auto;
+  transform:translateY(-50%);
+  mix-blend-mode:multiply;
+}
+.front-good-causes-heading p,
+.front-good-cause h3 {
+  color:#325b46;
+  font-size:clamp(.8rem,1.3vw,.95rem);
+  font-weight:700;
+  letter-spacing:.045em;
+  text-transform:uppercase;
+}
+.front-good-causes-heading p { margin:0 0 4px; }
+.front-good-causes-heading h2 {
+  margin:0;
+  color:var(--front-wine);
+  font-family:Georgia,serif;
+  font-size:clamp(1.45rem,3vw,2.25rem);
+  line-height:1.13;
+}
+.front-good-causes-grid {
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:clamp(12px,1.7vw,22px);
+}
+.front-good-cause {
+  display:grid;
+  grid-template-columns:minmax(0,1fr) minmax(0,2.2fr);
+  align-items:center;
+  gap:clamp(10px,1.5vw,20px);
+  padding:clamp(12px,1.7vw,22px);
+  background:#fffdfa;
+  border:1px solid var(--front-line);
+  border-radius:12px;
+}
+.front-good-cause img {
+  width:100%;
+  height:auto;
+  mix-blend-mode:multiply;
+}
+.front-good-cause-copy {
+  align-self:stretch;
+  display:flex;
+  flex-direction:column;
+  align-items:flex-start;
+}
+.front-good-cause h3 { margin:0 0 6px; }
+.front-good-cause p {
+  margin:0 0 auto;
+  padding-bottom:12px;
+  line-height:1.45;
+}
+.front-good-cause a {
+  display:inline-block;
+  padding:6px 12px;
+  color:#744516;
+  border:1px solid #d5bd98;
+  border-radius:8px;
+  font-size:.9rem;
+  font-weight:700;
+  text-decoration:none;
+}
+.front-good-cause a:hover { background:#f5f0e5; }
+@media (max-width:700px) {
+  .front-good-causes-grid { grid-template-columns:1fr; }
+  .front-good-causes-heading { padding-inline:0; }
+  .front-good-causes-heading img {
+    position:static;
+    justify-self:center;
+    transform:none;
+    margin-bottom:10px;
+  }
+}
