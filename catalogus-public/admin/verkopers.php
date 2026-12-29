@@ -32,11 +32,11 @@ if (is_post()) {
   check_csrf();
   if (!in_array(($_POST['action']??''),['delete','artist-publication','refuse'],true)) { http_response_code(400); exit('Ongeldige actie.'); }
   $sellerId=filter_var($_POST['seller_id']??null,FILTER_VALIDATE_INT,['options'=>['min_range'=>1]]);
-  if ($sellerId===false || $sellerId===null) { http_response_code(400); exit('Ongeldige verkoper.'); }
+  if ($sellerId===false || $sellerId===null) { http_response_code(400); exit('Ongeldige selectie voor '.$screenSingular.'.'); }
   // Never allow an artist operation on the private-seller screen or vice versa.
   $screenCheck=$pdo->prepare('SELECT seller_type FROM lot_sellers WHERE id=?');
   $screenCheck->execute([(int)$sellerId]);
-  if ($screenCheck->fetchColumn()!==$sellerScreen) { http_response_code(404); exit('Verkoper niet gevonden.'); }
+  if ($screenCheck->fetchColumn()!==$sellerScreen) { http_response_code(404); exit(ucfirst($screenSingular).' niet gevonden.'); }
   if (($_POST['action']??'')==='artist-publication' && $sellerScreen!=='kunstenaar') {
     http_response_code(403); exit('Deze actie is enkel beschikbaar bij kunstenaars.');
   }
@@ -83,9 +83,9 @@ if (is_post()) {
       header('Location: '.url($screenUrl,$returnParams).'#seller-row-'.(int)$sellerId,true,303);
       exit;
     }
-    $seller=seller_require_edit($pdo,(int)$sellerId,effective_admin_role(),(int)$_SESSION['admin_id']);
+    $seller=seller_require_edit($pdo,(int)$sellerId,effective_admin_role(),(int)$_SESSION['admin_id'],$sellerScreen);
     if (!seller_can_delete_as_owner(effective_admin_role(),(int)$_SESSION['admin_id'],$seller)) {
-      http_response_code(403); exit('Geen bewerkingsrechten om deze verkoper te verwijderen.');
+      http_response_code(403); exit('Geen bewerkingsrechten om deze '.$screenSingular.' te verwijderen.');
     }
     seller_delete($pdo,(int)$sellerId,effective_admin_role(),(int)$_SESSION['admin_id']);
     if ($sellerScreen==='kunstenaar') {

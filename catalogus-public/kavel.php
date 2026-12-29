@@ -24,7 +24,7 @@ $imagesSt = db()->prepare('SELECT path FROM lot_images WHERE lot_id=? ORDER BY s
 $imagesSt->execute([(int)$lot['id']]);
 $images = $imagesSt->fetchAll(PDO::FETCH_COLUMN);
 $saleLocation = (string)($lot['sale_location'] ?? '');
-$catalogReturn = url('index.php', $splitPreview ? ['deel' => $saleLocation] : []) . '#catalogus';
+$catalogReturn = url('kavels.php', $splitPreview ? ['deel' => $saleLocation] : []) . '#kavelresultaten';
 $neighborFilter = $splitPreview ? ' AND l.sale_location=?' : '';
 $neighborOrder = public_lot_order_sql($splitPreview && $saleLocation === 'veiling');
 $neighbors = db()->prepare("SELECT previous_number,next_number FROM (

@@ -1,9 +1,23 @@
 'use strict';
 (() => {
+  const legacyCatalogUrl = document.body.dataset.legacyCatalogUrl;
+  if (legacyCatalogUrl) {
+    const forwardLegacyCatalog = () => {
+      if (window.location.hash === '#catalogus') window.location.replace(legacyCatalogUrl);
+    };
+    forwardLegacyCatalog();
+    window.addEventListener('hashchange', forwardLegacyCatalog);
+  }
   const KEY = 'veiling_catalogus_favorieten_v4';
   const getSaved = () => { try { const x = JSON.parse(localStorage.getItem(KEY) || '[]'); return Array.isArray(x) ? x.filter(n => Number.isInteger(n) && n > 0).slice(0, 300) : []; } catch { return []; } };
   let saved = getSaved();
-  const base = document.querySelector('#favoriteLink')?.getAttribute('href')?.split('?')[0] || 'index.php';
+  function favoritesUrl(href) {
+    const target = new URL(href);
+    target.searchParams.set('favorieten', '1');
+    target.searchParams.set('nummers', saved.join(','));
+    if (!target.hash) target.hash = 'catalogus';
+    return target;
+  }
   function paint() {
     document.querySelectorAll('[data-favorite]').forEach(btn => {
       const n = Number(btn.dataset.favorite);
@@ -14,11 +28,40 @@
       btn.setAttribute('aria-label', active ? `Verwijder kavel ${n} uit favorieten` : `Bewaar kavel ${n}`);
     });
     const n = document.querySelector('#favoriteCount'); if (n) n.textContent = String(saved.length);
-    const link = `${base}?favorieten=1&nummers=${encodeURIComponent(saved.join(','))}#catalogus`;
     for (const id of ['favoriteLink', 'favoritesOnly']) {
-      const el = document.getElementById(id); if (el) el.href = link;
+      const link = document.getElementById(id);
+      if (!link) continue;
+      link.hidden = saved.length === 0;
+      if (id !== 'favoriteLink' || document.body.dataset.favorites !== '1') {
+        link.href = favoritesUrl(link.href).href;
+      }
     }
   }
+  function updateFavoriteResults() {
+    if (document.body.dataset.favorites !== '1') return;
+    const current = new URL(window.location.href);
+    current.searchParams.delete('pagina');
+    if (saved.length > 0) {
+      refreshCatalogResults(favoritesUrl(current.href), { keepScroll: true });
+    } else {
+      current.searchParams.delete('favorieten');
+      current.searchParams.delete('nummers');
+      refreshCatalogResults(current, { keepScroll: true });
+    }
+  }
+
+  function refreshSavedFavorites() {
+    const hadFavorites = saved.length > 0;
+    saved = getSaved();
+    paint();
+    if (hadFavorites && saved.length === 0) updateFavoriteResults();
+  }
+  window.addEventListener('pageshow', event => {
+    if (event.persisted) refreshSavedFavorites();
+  });
+  window.addEventListener('storage', event => {
+    if (event.key === KEY || event.key === null) refreshSavedFavorites();
+  });
   // Delegated favourites also work after switching catalog sections without a reload.
   document.addEventListener('click', event => {
     const btn = event.target.closest('[data-favorite]');
@@ -27,16 +70,118 @@
     saved = saved.includes(n) ? saved.filter(x => x !== n) : [...saved, n];
     try { localStorage.setItem(KEY, JSON.stringify(saved)); } catch { /* privévenster */ }
     paint();
-    if (document.body.dataset.favorites === '1') location.assign(`${base}?favorieten=1&nummers=${encodeURIComponent(saved.join(','))}#catalogus`);
+    updateFavoriteResults();
   });
 
-  // Change between Veiling / Marktplaats in place. No #catalogus jump or full reload.
-  // The ordinary href remains a fallback when JavaScript is unavailable.
   let switchingCatalog = false;
   let displayedCatalogUrl = window.location.pathname + window.location.search;
+  let filterTimer;
+  let filterRequest;
+
+  function stopFiltering() {
+    clearTimeout(filterTimer);
+    filterRequest?.abort();
+  }
+
+  function syncFavoriteLink(html) {
+    const favoriteLink = document.getElementById('favoriteLink');
+    const nextFavoriteLink = html.getElementById('favoriteLink');
+    if (favoriteLink && nextFavoriteLink) favoriteLink.replaceWith(nextFavoriteLink);
+  }
+
+  function filterCatalog(form) {
+    const next = new URL(form.action);
+    for (const [key, value] of new FormData(form)) {
+      if (value !== '' || key === 'nummers') next.searchParams.set(key, value);
+    }
+    refreshCatalogResults(next);
+  }
+
+  async function refreshCatalogResults(next, { keepScroll = false, pushHistory = false } = {}) {
+    const scrollY = window.scrollY;
+    stopFiltering();
+    const list = document.getElementById('directory-list');
+    const actions = document.getElementById('directory-filter-actions');
+    const count = document.querySelector('.directory-count');
+    const request = filterRequest = new AbortController();
+    list.setAttribute('aria-busy', 'true');
+    try {
+      const response = await fetch(next, {
+        signal: request.signal,
+        headers: { 'X-Catalog-Update': 'filters' },
+      });
+      if (!response.ok) throw new Error('Catalog filters unavailable');
+      const html = new DOMParser().parseFromString(await response.text(), 'text/html');
+      const nextList = html.getElementById('directory-list');
+      const nextActions = html.getElementById('directory-filter-actions');
+      const nextCount = html.querySelector('.directory-count');
+      if (!nextList || !nextActions || !nextCount) throw new Error('Catalog results missing');
+      if (request.signal.aborted) return;
+      const focusedToggle = document.activeElement?.closest('[data-catalog-favorites-toggle]');
+      list.replaceChildren(...nextList.childNodes);
+      actions.replaceWith(nextActions);
+      count.textContent = nextCount.textContent;
+      syncFavoriteLink(html);
+      document.body.dataset.favorites = html.body.dataset.favorites;
+      const favoriteFields = 'input:is([name="favorieten"], [name="nummers"])';
+      const form = document.querySelector('.directory-filters');
+      form.querySelectorAll(favoriteFields).forEach(field => field.remove());
+      form.prepend(...html.querySelector('.directory-filters').querySelectorAll(favoriteFields));
+      const nextTabs = html.querySelectorAll('.catalog-preview-tabs a');
+      document.querySelectorAll('.catalog-preview-tabs a').forEach((tab, index) => {
+        if (nextTabs[index]) tab.href = nextTabs[index].getAttribute('href');
+      });
+      displayedCatalogUrl = next.pathname + next.search;
+      const url = displayedCatalogUrl + window.location.hash;
+      if (pushHistory) window.history.pushState(null, '', url);
+      else window.history.replaceState(window.history.state, '', url);
+      paint();
+      if (focusedToggle) {
+        const selector = focusedToggle.id === 'favoriteLink' ? '#favoriteLink' : '#directory-filter-actions [data-catalog-favorites-toggle]';
+        document.querySelector(selector)?.focus({ preventScroll: true });
+      }
+      if (keepScroll) window.scrollTo({ top: scrollY, behavior: 'instant' });
+    } catch (_) {
+      if (!request.signal.aborted) window.location.assign(next.href);
+    } finally {
+      if (filterRequest === request) {
+        filterRequest = undefined;
+        list.removeAttribute('aria-busy');
+      }
+    }
+  }
+
+  function scheduleCatalogFilter(event) {
+    const search = event.target.closest('.directory-filters input[type="search"]');
+    if (!search || event.isComposing || switchingCatalog) return;
+    stopFiltering();
+    filterTimer = setTimeout(() => filterCatalog(search.form), 220);
+  }
+  document.addEventListener('input', scheduleCatalogFilter);
+  document.addEventListener('compositionend', scheduleCatalogFilter);
+  document.addEventListener('change', event => {
+    const select = event.target.closest('.directory-filters select');
+    if (select && !switchingCatalog) filterCatalog(select.form);
+  });
+  document.addEventListener('submit', event => {
+    const form = event.target.closest('.directory-filters');
+    if (!form) return;
+    event.preventDefault();
+    if (!switchingCatalog) filterCatalog(form);
+  });
+
+  document.addEventListener('click', event => {
+    const toggle = event.target.closest('a[data-catalog-favorites-toggle]');
+    if (!toggle || event.defaultPrevented || event.button !== 0 || event.metaKey ||
+        event.ctrlKey || event.shiftKey || event.altKey || switchingCatalog) return;
+    event.preventDefault();
+    refreshCatalogResults(new URL(toggle.href), { keepScroll: true, pushHistory: true });
+  });
+
+  // Change between Veiling / Marktplaats in place. The ordinary href is a fallback.
   window.addEventListener('popstate', () => {
     const requestedCatalogUrl = window.location.pathname + window.location.search;
-    if (requestedCatalogUrl !== displayedCatalogUrl && document.querySelector('.catalog-preview-tabs')) {
+    if (requestedCatalogUrl !== displayedCatalogUrl && document.querySelector('.directory-filters')) {
       window.location.reload();
     }
   });
@@ -48,6 +193,7 @@
     if (next.origin !== window.location.origin) return;
     event.preventDefault();
     if (next.pathname === window.location.pathname && next.search === window.location.search) return;
+    stopFiltering();
     switchingCatalog = true;
     const oldSection = document.getElementById('catalogus');
     const oldScrollY = window.scrollY;
@@ -60,6 +206,7 @@
         throw new Error('Catalog section missing');
       }
       oldSection.replaceWith(document.importNode(newSection, true));
+      syncFavoriteLink(html);
       window.history.pushState({ catalogSection: true }, '', next.pathname + next.search);
       displayedCatalogUrl = next.pathname + next.search;
       paint();

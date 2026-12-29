@@ -26,7 +26,13 @@
 body{background:#fffaf6;color:var(--ink)}
 .site-header{background:#fff9f4;border-bottom:1px solid #eadbd0}
 .brand-mark{border-radius:11px!important;background:var(--wine)!important;color:white!important;font:900 21px/1 system-ui,sans-serif!important;display:flex!important;align-items:center;justify-content:center;text-shadow:none!important}
-.brand-name,.header-nav a{color:var(--wine)!important}.brand-name small{color:var(--ink)!important}
+/* Clubblauw uit het logo voor de naam en de publieke navigatie. */
+.site-header { --club-blue: #00479a; }
+.site-header .brand .brand-name,
+.site-header .brand .brand-name small,
+.site-header .header-nav a,
+.site-header .public-mobile-menu summary,
+.site-header .public-mobile-menu nav a { color: var(--club-blue) !important; }
 .hero{background:var(--cream)!important;color:var(--wine)!important;overflow:hidden}
 .hero-layout{align-items:center;min-height:560px}
 .hero-copy{padding-bottom:68px;padding-top:70px}
@@ -50,7 +56,7 @@ body{background:#fffaf6;color:var(--ink)}
 /* Alleen het bestaande cijfericoon vervangen, zonder de headerlayout te wijzigen. */
 .site-header .brand .brand-mark {
   background-color: transparent !important;
-  background-image: url("../foto.php?pad=assets%2Flogo-41lokeren.png") !important;
+  background-image: url("../foto.php?pad=assets%2Flogo-41-club-lokeren-192.webp") !important;
   background-position: center !important;
   background-repeat: no-repeat !important;
   background-size: contain !important;
@@ -247,12 +253,47 @@ body{background:#fffaf6;color:var(--ink)}
 .artists-overview .front-btn-outline{border-color:#668073;color:#3c5448;background:rgba(255,255,255,.62)}
 .artists-overview .front-btn-outline:hover{background:#fff;color:#850015}
 @media(prefers-reduced-motion:reduce){.artists-overview .front-btn{transition:none}.artists-overview .front-btn:hover{transform:none}}
-.artists-overview-heading{text-align:center;max-width:720px;margin:0 auto 48px}
-.artists-overview-heading .eyebrow{font-size:11px;letter-spacing:.2em;color:#86776d}
-.artists-overview-heading h1{font:700 clamp(32px,3.4vw,48px)/1.1 Georgia,'Times New Roman',serif;letter-spacing:-.035em;color:var(--wine);margin:10px 0 16px}
-@media(max-width:650px){.artists-overview-heading h1{font-size:36px}}
-.artists-overview-heading>p:last-child{font-size:16px;line-height:1.8;color:#655d56}
-.artists-overview-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:clamp(14px,1.8vw,24px)}
+.artists-overview-heading {
+  display:grid;
+  grid-template-columns:minmax(0,1fr) minmax(240px,32%);
+  align-items:start;
+  gap:clamp(20px,4vw,54px);
+  margin:0 0 42px;
+  padding-bottom:clamp(24px,4vw,48px);
+  border-bottom:1px solid #e8ddd2;
+}
+.artists-overview-heading h1 {
+  max-width:15ch;
+  margin:0 0 16px;
+  color:var(--wine);
+  font:700 clamp(2.4rem,5vw,4.2rem)/1.08 Georgia,serif;
+  letter-spacing:-.035em;
+}
+.artists-overview-heading > div p { max-width:58ch; margin:0; color:#655d56; line-height:1.6; }
+.artists-overview-invite {
+  padding:clamp(16px,2.4vw,24px);
+  border:1px solid #e8ddd2;
+  border-radius:12px;
+  background:#f7efe3;
+  color:#2f2924;
+}
+.artists-overview-invite h2 { margin:0; font:700 clamp(1.2rem,2.3vw,1.5rem)/1.2 Georgia,serif; }
+.artists-overview-invite p { margin:.5rem 0 .9rem; font-size:.9rem; line-height:1.55; }
+.artists-overview-invite a {
+  display:inline-flex;
+  align-items:center;
+  gap:.35rem;
+  min-height:44px;
+  padding:.5rem .85rem;
+  border-radius:7px;
+  background:var(--wine);
+  color:#fff;
+  font-size:.875rem;
+  font-weight:700;
+}
+.artists-overview-invite a:hover { background:#690011; }
+@media(max-width:650px){.artists-overview-heading{grid-template-columns:1fr}}
+.artists-overview-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(14px,1.8vw,24px)}
 .artists-overview-card{position:relative;display:block;min-width:0;background:#faf8f5;color:#302a26;text-decoration:none;border:1px solid #e8ddd2;transition:transform .2s ease,box-shadow .2s ease}
 .artists-overview-card:hover{transform:translateY(-3px);box-shadow:0 16px 34px rgba(45,26,20,.1);text-decoration:none}
 .artists-overview-card:focus-visible{outline:3px solid var(--wine,#8a001b);outline-offset:4px}
@@ -265,7 +306,7 @@ body{background:#fffaf6;color:var(--ink)}
 .artists-overview-slogan{font:italic 14px/1.45 Georgia,serif;color:#786b62}
 .artists-overview-more{margin-top:8px;font-size:11px;font-weight:750;letter-spacing:.04em;color:var(--wine,#8a001b)}
 .artists-overview-empty{text-align:center;background:#faf8f5;padding:45px 20px;border:1px solid #e8ddd2}
-@media(max-width:1100px){.artists-overview-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.artists-overview-pagination{flex-wrap:wrap;gap:12px}
 @media(max-width:900px){.artists-overview-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:580px){.artists-overview{padding-top:20px;padding-bottom:45px}.artists-overview-heading{margin-bottom:30px}.artists-overview-grid{gap:12px}.artists-overview-placeholder{font-size:58px}.artists-overview-card-body{gap:5px;padding:10px}.artists-overview-card-body strong{font-size:17px}.artists-overview-slogan{font-size:13px;overflow-wrap:anywhere}.artists-overview-more{margin-top:4px;overflow-wrap:anywhere}}
 @media(prefers-reduced-motion:reduce){.artists-overview-card,.artists-overview-image img{transition:none}}

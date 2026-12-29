@@ -15,17 +15,31 @@ $artistsOverviewEnabled = (int)($settings['show_artists_overview'] ?? 1) === 1;
 $artistsOverviewEnabled = $artistsOverviewEnabled || admin_preview_active();
 // Only public artist metadata and a single portrait path are selected.
 $artists = [];
+$total = 0;
+$page = $pages = 1;
+$perPage = 6;
+$pageLink = static fn(int $number): string => url('kunstenaars.php', $number > 1 ? ['pagina' => $number] : []);
 if ($artistsOverviewEnabled) {
-$stmt = db()->query("
-  SELECT s.id, s.artist_name, s.artist_slogan, si.path AS portrait_path, a.changed_at AS published_at
-  FROM lot_sellers s
-  LEFT JOIN artist_status_audit a ON a.seller_id=s.id AND a.new_status=1
-  LEFT JOIN seller_images si
-    ON si.seller_id=s.id AND si.image_kind='portrait' AND si.slot=1
-  WHERE s.seller_type='kunstenaar' AND s.artist_name<>'' AND s.artist_published=1
-  ORDER BY " . public_artist_order_sql() . "
-");
-$artists = $stmt->fetchAll(PDO::FETCH_ASSOC);
+  $pdo = db();
+  $publicArtists = "s.seller_type='kunstenaar' AND s.artist_name<>'' AND s.artist_published=1";
+  $total = (int)$pdo->query("SELECT COUNT(*) FROM lot_sellers s WHERE $publicArtists")->fetchColumn();
+  $pages = max(1, (int)ceil($total / $perPage));
+  $requestedPage = filter_input(INPUT_GET, 'pagina', FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+  $page = min($requestedPage ?: 1, $pages);
+  $stmt = $pdo->prepare("
+    SELECT s.id, s.artist_name, s.artist_slogan, si.path AS portrait_path, a.changed_at AS published_at
+    FROM lot_sellers s
+    LEFT JOIN artist_status_audit a ON a.seller_id=s.id AND a.new_status=1
+    LEFT JOIN seller_images si
+      ON si.seller_id=s.id AND si.image_kind='portrait' AND si.slot=1
+    WHERE $publicArtists
+    ORDER BY " . public_artist_order_sql() . "
+    LIMIT ? OFFSET ?
+  ");
+  $stmt->bindValue(1, $perPage, PDO::PARAM_INT);
+  $stmt->bindValue(2, ($page - 1) * $perPage, PDO::PARAM_INT);
+  $stmt->execute();
+  $artists = $stmt->fetchAll(PDO::FETCH_ASSOC);
 }
 ?><!doctype html>
 <html lang="nl">
@@ -34,24 +48,32 @@ $artists = $stmt->fetchAll(PDO::FETCH_ASSOC);
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="description" content="Ontmoet de kunstenaars achter de kunstwerken van 41 Lokeren. Ontdek hun verhaal en hun werk.">
   <title>Onze kunstenaars · 41 Lokeren</title>
-  <?php if (!admin_preview_active()): ?><link rel="canonical" href="https://41lokeren.be/kunstenaars.php"><?php endif; ?>
+  <?php if (!admin_preview_active()): ?><link rel="canonical" href="https://41lokeren.be/kunstenaars.php<?=e($page > 1 ? '?pagina=' . $page : '')?>"><?php endif; ?>
   <link rel="icon" type="image/png" sizes="48x48" href="<?=e(url('favicon.png', ['v' => 19]))?>">
-  <link rel="stylesheet" href="<?=e(url('assets/catalogus.css'))?>?v=212"><link rel="stylesheet" href="<?=e(url('assets/public-buttons.css'))?>?v=5">
+  <link rel="stylesheet" href="<?=e(url('assets/catalogus.css'))?>?v=218"><link rel="stylesheet" href="<?=e(url('assets/public-buttons.css'))?>?v=5">
   <link rel="stylesheet" href="<?=e(url('assets/public-footer.css'))?>?v=1">
 </head>
 <body>
 <?php admin_preview_banner(); ?>
 <header class="site-header"><div class="shell header-inner">
   <a href="<?=e(url('index.php'))?>" class="brand" aria-label="41 Lokeren - naar startpagina"><span class="brand-mark" aria-hidden="true"></span><span class="brand-name">41 LOKEREN <small>KUNSTVEILING</small></span></a>
-  <nav class="header-nav" aria-label="Hoofdnavigatie"><a href="<?=e(url('index.php'))?>">Home</a><?php if ($published): ?><a href="<?=e(url('index.php'))?>#catalogus">Bekijk kavels</a><?php endif; ?><a href="<?=e(url('kunstenaars.php'))?>" aria-current="page">Kunstenaars</a><a href="<?=e(url('goede-doel.php'))?>">Het goede doel</a><a href="<?=e(url('vorige-editie.php'))?>">Vorige editie</a></nav>
+  <nav class="header-nav" aria-label="Hoofdnavigatie"><a href="<?=e(url('index.php'))?>">Home</a><?php if ($published): ?><a href="<?=e(url('kavels.php'))?>">Bekijk kavels</a><?php endif; ?><a href="<?=e(url('goede-doel.php'))?>">De goede doelen</a><a href="<?=e(url('vorige-editie.php'))?>">Vorige editie</a></nav>
   <?php require __DIR__ . '/mobile-menu.php'; ?>
 </div></header>
 <main class="shell artists-overview">
   <a class="back-link" href="<?=e(url('index.php'))?>">← Terug naar startpagina</a>
   <div class="artists-overview-heading">
-    <p class="eyebrow">DE MENSEN ACHTER DE KUNST</p>
-    <h1>Ontmoet onze kunstenaars</h1>
-    <p>Elk werk heeft een maker en een verhaal. Ontdek de kunstenaars die deelnemen aan de veiling van 41 Lokeren.</p>
+    <div>
+      <h1>Ontmoet onze kunstenaars</h1>
+      <p>Elk werk heeft een maker en een verhaal. Ontdek de kunstenaars die hun talent inzetten voor <?= (int)($settings['show_good_causes'] ?? 0) === 1 || admin_preview_active() ? 'Emiliani en Matinu vzw' : 'het goede doel' ?>.</p>
+    </div>
+    <?php if ((int)($settings['show_artist_recruitment'] ?? 1) === 1): ?>
+      <aside class="artists-overview-invite">
+        <h2>Ben jij kunstenaar en wil je ook deelnemen?</h2>
+        <p>Stel jouw werk tentoon en steun het goede doel.<br>We verwelkomen graag creatief talent.</p>
+        <a href="<?=e(url('kunstenaar-interesse.php'))?>">Meld je aan als kunstenaar <span aria-hidden="true">→</span></a>
+      </aside>
+    <?php endif; ?>
   </div>
   <?php if (!$artistsOverviewEnabled): ?>
     <section class="artists-overview-empty" aria-label="Kunstenaars binnenkort beschikbaar">
@@ -88,8 +110,15 @@ $artists = $stmt->fetchAll(PDO::FETCH_ASSOC);
       </a>
       <?php endforeach; ?>
     </div>
+    <?php if ($pages > 1): ?>
+      <nav class="pagination artists-overview-pagination" aria-label="Paginering kunstenaars">
+        <?php if ($page > 1): ?><a class="page-arrow" href="<?=e($pageLink($page - 1))?>">← Vorige</a><?php endif; ?>
+        <span>Pagina <?=$page?> van <?=$pages?></span>
+        <?php if ($page < $pages): ?><a class="page-arrow" href="<?=e($pageLink($page + 1))?>">Volgende →</a><?php endif; ?>
+      </nav>
+    <?php endif; ?>
   <?php endif; ?>
-  <?php if ($artistsOverviewEnabled && count($artists) < 3): ?>
+  <?php if ($artistsOverviewEnabled && $total < 3): ?>
     <p class="artists-overview-empty">Binnenkort worden er nog meer kunstenaars bekend gemaakt.</p>
   <?php endif; ?>
   <div class="artists-overview-bottom-action" style="display:block;margin-top:0;padding-top:clamp(60px,5vw,80px)">

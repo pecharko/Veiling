@@ -2,7 +2,7 @@
 const assert = require('node:assert/strict');
 
 const brandPages = [
-  '/index.php', '/kunstenaar-interesse.php', '/kunstwerk-interesse.php',
+  '/index.php', '/kavels.php', '/kunstenaar-interesse.php', '/kunstwerk-interesse.php',
   '/kunstenaars.php', '/goede-doel.php', '/vorige-editie.php',
 ];
 
@@ -17,25 +17,22 @@ async function checkBrand(page, base) {
     const brand = page.getByRole('link', { name: '41 Lokeren - naar startpagina', exact: true });
     assert.equal(await brand.count(), 1, path);
     assert.equal(await brand.getAttribute('href'), '/index.php', path);
-    assert.equal((await brand.textContent()).replace(/\s+/g, ' ').trim(), '41 LOKEREN KUNSTVEILING', path);
+    const expectedBrand = path === '/index.php' ? '41 LOKEREN' : '41 LOKEREN KUNSTVEILING';
+    assert.equal((await brand.textContent()).replace(/\s+/g, ' ').trim(), expectedBrand, path);
     const logo = brand.locator('.brand-mark');
     assert.equal(await logo.getAttribute('aria-hidden'), 'true');
     assert.equal(await logo.isVisible(), true);
     const logoUrl = await logo.evaluate(el => getComputedStyle(el).backgroundImage);
-    assert.equal(await brand.locator('small').isVisible(), true);
-    assert.equal(await brand.locator('small').evaluate(el => getComputedStyle(el).display), 'block');
+    assert.equal(await brand.locator('small').isVisible(), path !== '/index.php');
     const imageUrl = new URL(logoUrl.match(/url\(["']?(.*?)["']?\)/)[1]);
     assert.equal(imageUrl.origin, base);
-    const usesFrontHeader = await brand.evaluate(el => el.closest('.front-header') !== null);
-    assert.equal(imageUrl.pathname, "/foto.php", path);
-    assert.equal(imageUrl.searchParams.get("pad"), usesFrontHeader
-      ? 'assets/logo-41lokeren-128.webp'
-      : 'assets/logo-41lokeren.png', path);
+    assert.equal(imageUrl.pathname, '/foto.php', path);
+    assert.equal(imageUrl.searchParams.get('pad'), 'assets/logo-41-club-lokeren-192.webp', path);
     assert.equal((await page.request.get(imageUrl.href)).status(), 200);
     await brand.evaluate(el => {
       for (const styleSheet of el.ownerDocument.styleSheets) styleSheet.disabled = true;
     });
-    assert.equal((await brand.innerText()).replace(/\s+/g, ' ').trim(), '41 LOKEREN KUNSTVEILING', path);
+    assert.equal((await brand.innerText()).replace(/\s+/g, ' ').trim(), expectedBrand, path);
   }
   await page.getByRole('link', { name: '41 Lokeren - naar startpagina', exact: true }).click();
   await page.waitForURL(base + '/index.php');
@@ -44,7 +41,7 @@ async function checkBrand(page, base) {
 async function checkFavorites(page, base, lot) {
   const detailPath = '/kavel.php?nr=' + lot;
   const detailFavorite = page.locator('#detailFavorite');
-  const cardFavorite = page.locator('.lot-card [data-favorite="' + lot + '"]');
+  const cardFavorite = page.locator('.directory-card [data-favorite="' + lot + '"]');
   const checkState = async (button, active) => {
     assert.equal(await button.getAttribute('aria-pressed'), String(active));
     assert.equal(await button.evaluate(el => el.classList.contains('active')), active);
@@ -57,19 +54,89 @@ async function checkFavorites(page, base, lot) {
   await page.reload();
   await checkState(detailFavorite, true);
   await page.getByRole('link', { name: '← Terug naar de catalogus' }).click();
-  await page.waitForURL(base + '/index.php#catalogus');
+  await page.waitForURL(base + '/kavels.php#kavelresultaten');
   await checkState(cardFavorite, true);
-  await page.locator('#favoritesOnly').click();
-  await page.waitForURL(url => url.searchParams.get('favorieten') === '1' && url.searchParams.get('nummers') === String(lot));
-  assert.equal(await page.locator('.lot-card').count(), 1);
+  const headerFavorite = page.locator('#favoriteLink');
+  const toggleFavorites = async (control, enabled) => {
+    await control.scrollIntoViewIfNeeded();
+    const scrollY = await page.evaluate(() => {
+      document.body.dataset.favoriteToggleTest = 'same-page';
+      return window.scrollY;
+    });
+    await control.click();
+    await page.waitForURL(url => url.searchParams.has('favorieten') === enabled);
+    assert.equal(await page.locator('body').getAttribute('data-favorite-toggle-test'), 'same-page');
+    assert.equal(await page.evaluate(() => window.scrollY), scrollY);
+  };
+  if (await headerFavorite.isVisible()) {
+    await toggleFavorites(headerFavorite, true);
+    await page.mouse.move(0, 0);
+    const offer = page.locator('.front-nav .directory-button--primary');
+    const background = element => element.evaluate(el => getComputedStyle(el).backgroundColor);
+    assert.equal(await background(headerFavorite), await background(offer));
+    assert.equal(await headerFavorite.getAttribute('aria-label'), 'Toon alle kavels');
+    await toggleFavorites(headerFavorite, false);
+    assert.notEqual(await background(headerFavorite), await background(offer));
+    assert(await page.locator('.directory-card').count() > 1);
+  }
+  const showAll = page.locator('.directory-filter-actions').getByRole('link', {name:'Toon alle kavels', exact:true});
+  await toggleFavorites(page.locator('#favoritesOnly'), true);
+  await toggleFavorites(showAll, false);
+  await toggleFavorites(page.locator('#favoritesOnly'), true);
+  assert.equal(new URL(page.url()).searchParams.get('nummers'), String(lot));
+  assert.equal(await page.locator('.directory-card').count(), 1);
   await checkState(cardFavorite, true);
-  await cardFavorite.click();
-  await page.waitForURL(url => url.searchParams.get('favorieten') === '1' && url.searchParams.get('nummers') === '');
-  assert.equal(await page.locator('.lot-card').count(), 0);
-  await visit(page, base, '/index.php');
+  assert.equal(await page.locator('.directory-filter-actions').getByRole('link', {name:'Toon alle kavels', exact:true}).count(), 1);
+  await page.getByRole('searchbox').fill(String(lot));
+  await page.waitForURL(url => url.searchParams.get('zoek') === String(lot));
+  const scrollY = await page.evaluate(() => {
+    window.scrollBy({top: 120, behavior: 'instant'});
+    document.body.dataset.favoriteScrollTest = 'same-page';
+    return window.scrollY;
+  });
+  await cardFavorite.evaluate(el => el.click());
+  await page.waitForURL(url => !url.searchParams.has('favorieten') && !url.searchParams.has('nummers'));
+  assert.equal(await page.locator('body').getAttribute('data-favorite-scroll-test'), 'same-page');
+  assert.equal(await page.evaluate(() => window.scrollY), scrollY);
+  assert.equal(new URL(page.url()).searchParams.get('zoek'), String(lot));
   await checkState(cardFavorite, false);
+  assert.equal(await headerFavorite.getAttribute('hidden'), '');
+  await visit(page, base, '/kavels.php');
+  await checkState(cardFavorite, false);
+  const favoritesOnly = page.locator('#favoritesOnly');
+  for (const link of [headerFavorite, favoritesOnly]) assert.equal(await link.getAttribute('hidden'), '');
+  await cardFavorite.click();
+  for (const link of [headerFavorite, favoritesOnly]) assert.equal(await link.getAttribute('hidden'), null);
+  await cardFavorite.click();
+  for (const link of [headerFavorite, favoritesOnly]) assert.equal(await link.getAttribute('hidden'), '');
   await visit(page, base, detailPath);
   await checkState(detailFavorite, false);
+}
+
+async function checkCatalogFilters(page, base, lot) {
+  await visit(page, base, '/kavels.php');
+  const category = page.getByLabel('Categorie');
+  const option = await category.locator('option[value]:not([value=""])').first().getAttribute('value');
+  await category.selectOption(option);
+  await page.waitForURL(url => url.searchParams.get('categorie') === option);
+  assert(await page.locator('.directory-card').count() > 0);
+  await category.selectOption('');
+  await page.waitForURL(url => !url.searchParams.has('categorie'));
+  assert.equal(await page.getByLabel('Sorteren op').count(), 0);
+  assert.equal(await page.getByLabel('Status', { exact: true }).count(), 0);
+  assert.equal(await page.getByRole('button', { name: 'Zoeken', exact: true }).count(), 0);
+  const search = page.getByRole('searchbox', { name: 'Zoek een kavel' });
+  await search.fill(String(lot));
+  await page.waitForURL(url => url.searchParams.get('zoek') === String(lot));
+  assert.equal(await search.evaluate(el => document.activeElement === el), true);
+  const matchingLot = page.locator('.directory-card-link[href="/kavel.php?nr=' + lot + '"]');
+  assert.equal(await matchingLot.count(), 1);
+  assert.equal(await matchingLot.isVisible(), true);
+  const favoriteUrl = new URL(await page.locator('#favoritesOnly').getAttribute('href'), base);
+  assert.equal(favoriteUrl.searchParams.get('zoek'), String(lot));
+  await page.getByRole('link', { name: 'Wis filters' }).click();
+  await page.waitForURL(url => !url.searchParams.has('zoek'));
+  assert(await page.locator('.directory-card').count() > 1);
 }
 
 async function checkNavigation(page, base, lots, width) {
@@ -105,9 +172,18 @@ async function checkNavigation(page, base, lots, width) {
 
 async function checkArtistNavigation(page, base, width) {
   await visit(page, base, '/kunstenaars.php');
-  const profiles = await page.locator('a.artists-overview-card').evaluateAll(links =>
-    links.map(link => link.getAttribute('href'))
-  );
+  const profiles = [];
+  while (true) {
+    const pageProfiles = await page.locator('a.artists-overview-card').evaluateAll(links =>
+      links.map(link => link.getAttribute('href'))
+    );
+    assert(pageProfiles.length <= 6, 'The artist directory shows up to six cards per page');
+    profiles.push(...pageProfiles);
+    const next = page.getByRole('navigation', { name: 'Paginering kunstenaars' }).getByRole('link', { name: 'Volgende →' });
+    if (!(await next.count())) break;
+    await next.click();
+  }
+  assert.equal(new Set(profiles).size, profiles.length, 'Artist pages do not repeat cards');
   assert(profiles.length >= 2, 'Artist navigation fixture needs multiple published artists');
   for (const [index, path] of profiles.entries()) {
     await visit(page, base, path);
@@ -208,12 +284,22 @@ async function checkPublicInteractions(browser, base) {
     try {
       const page = await context.newPage();
       await checkBrand(page, base);
-      lots = await page.locator('.lot-card [data-favorite]').evaluateAll(
-        elements => elements.map(el => Number(el.dataset.favorite)).sort((a, b) => a - b)
-      );
+      assert.equal(await page.locator('#catalogus').count(), 0, 'The homepage has no catalogue');
+      await visit(page, base, '/kavels.php');
+      const count = Number.parseInt(await page.locator('.directory-count').innerText(), 10);
+      lots = [];
+      while (true) {
+        lots.push(...await page.locator('.directory-card [data-favorite]').evaluateAll(
+          elements => elements.map(el => Number(el.dataset.favorite))
+        ));
+        const next = page.getByRole('link', { name: 'Volgende →', exact: true });
+        if (!(await next.count())) break;
+        await next.click();
+      }
       assert(lots.length >= 3, 'Navigation fixture needs at least three visible lots');
-      assert.equal(lots.length, Number.parseInt(await page.locator('.result-count').innerText(), 10));
+      assert.equal(lots.length, count);
       await checkFavorites(page, base, lots[1]);
+      await checkCatalogFilters(page, base, lots[1]);
       await checkNavigation(page, base, lots, width);
       await checkArtistNavigation(page, base, width);
     } finally {

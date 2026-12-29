@@ -27,7 +27,8 @@ $checks=[
     && str_contains($read('private/seller_images.php'), 'Trek eerst de publicatie'),
   'editor status restricted to manager'=>str_contains($read('catalogus-public/admin/verkoper.php'), 'seller_can_publish_artist($actorRole)')
     && str_contains($read('catalogus-public/admin/verkoper.php'), "seller_set_artist_publication(\$pdo,\$editId,")
-    && str_contains($read('catalogus-public/admin/verkoper.php'), 'name="artist_status"'),
+    && str_contains($read('catalogus-public/admin/verkoper.php'), 'name="artist_status" form="seller-manager-form"')
+    && !str_contains($read('catalogus-public/admin/verkoper.php'), '>Wijzig status</button>'),
   'listing autosaves status change without confirmation button'=>str_contains($read('catalogus-public/admin/verkopers.php'), 'onchange="this.form.requestSubmit()"')
     && !str_contains($read('catalogus-public/admin/verkopers.php'), '>Wijzig status</button>'),
   'status update uses async request without page reload'=>str_contains($read('catalogus-public/admin/verkopers.php'), "form.addEventListener('submit',async event =>")
@@ -55,7 +56,7 @@ $checks=[
     && str_contains($read('catalogus-public/admin/verkopers.php'), 'seller_set_artist_publication('),
   'overview filters unpublished artists'=>str_contains($read('catalogus-public/kunstenaars.php'), 's.artist_published=1'),
   'direct artist page filters unpublished artists'=>str_contains($read('catalogus-public/kunstenaar.php'), 's.artist_published=1'),
-  'catalogue and detail use published artist id'=>str_contains($read('catalogus-public/index.php'), 'AS published_artist_id')
+  'catalogue and detail use published artist id'=>str_contains($read('catalogus-public/kavels.php'), 'AS published_artist_id')
     && str_contains($read('catalogus-public/kavel.php'), 'AS published_artist_id'),
   'artist name is plain text without publication'=>str_contains($read('private/lot_artist.php'), 'if ($publishedId < 1) return $safeName;'),
   'role matrix contains publication control'=>str_contains($read('catalogus-public/admin/rollen.php'), 'Publicatiestatus van kunstenaars wijzigen'),

@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 
-// The artists overview shows the current navigation item and retains its return links.
+// The artists overview omits its own navigation item and retains its return links.
 $source = file_get_contents(dirname(__DIR__) . '/catalogus-public/kunstenaars.php');
 if (!is_string($source)) {
     throw new RuntimeException('Artists overview source unavailable.');
@@ -10,10 +10,10 @@ if (!preg_match('~<nav class="header-nav" aria-label="Hoofdnavigatie">(.*?)</nav
     throw new RuntimeException('Artists overview navigation missing.');
 }
 $nav = $match[1];
-if (!str_contains($nav, "url('kunstenaars.php')") || !str_contains($nav, 'aria-current="page">Kunstenaars</a>')) {
-    throw new RuntimeException('Artists overview must show Kunstenaars as the current menu item.');
+if (str_contains($nav, "url('kunstenaars.php')") || str_contains($nav, '>Kunstenaars</a>')) {
+    throw new RuntimeException('Artists overview must omit its own menu item.');
 }
-foreach (["url('index.php')", '>Home</a>', '>Bekijk kavels</a>', "url('goede-doel.php')", '>Het goede doel</a>', "url('vorige-editie.php')", '>Vorige editie</a>'] as $expected) {
+foreach (["url('index.php')", '>Home</a>', '>Bekijk kavels</a>', "url('goede-doel.php')", '>De goede doelen</a>', "url('vorige-editie.php')", '>Vorige editie</a>'] as $expected) {
     if (!str_contains($nav, $expected)) {
         throw new RuntimeException('Required navigation item missing: ' . $expected);
     }
@@ -29,7 +29,7 @@ if (str_contains($source, '← Terug naar de catalogus')) {
 if (!str_contains($source, '<h1>Ontmoet onze kunstenaars</h1>')) {
     throw new RuntimeException('Artists overview heading must remain intact.');
 }
-if (!str_contains($source, "catalogus.css'))?>?v=212")) {
+if (!str_contains($source, "catalogus.css'))?>?v=218")) {
     throw new RuntimeException('Artist directory must bust stylesheet cache for updated button style.');
 }
 echo "PASS artist navigation and shared homepage return links.\n";

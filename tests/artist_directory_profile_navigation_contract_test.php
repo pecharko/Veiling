@@ -39,7 +39,7 @@ $checks = [
         => !preg_match('/SELECT\\s+s\\.\\*/i', $profile),
     'lot has a bottom return link with the catalog target'
         => str_contains($lot, '<nav class="detail-bottom-nav" aria-label="Terug naar overzicht"><a href="<?=e($catalogReturn)?>">Terug naar de catalogus</a></nav>')
-            && str_contains($lot, "url('index.php', \$splitPreview ? ['deel' => \$saleLocation] : []) . '#catalogus'"),
+            && str_contains($lot, "url('kavels.php', \$splitPreview ? ['deel' => \$saleLocation] : []) . '#kavelresultaten'"),
 ];
 foreach ($checks as $name => $passed) {
     if (!$passed) throw new RuntimeException('Artist navigation regression: ' . $name);
@@ -58,7 +58,7 @@ $expected = [
     '<?php elseif ($fromDirectory || filter_has_var(INPUT_GET, \'kavel\')): ?>',
     'href="<?=e(url(\'kunstenaars.php\'))?>">← Terug naar alle kunstenaars</a>',
     '<?php else: ?>',
-    'href="<?=e(url(\'index.php\'))?>#catalogus">← Terug naar de catalogus</a>',
+    'href="<?=e(url(\'kavels.php\'))?>">← Terug naar de catalogus</a>',
     '<?php endif; ?>',
 ];
 $offset = 0;

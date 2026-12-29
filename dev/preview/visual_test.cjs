@@ -22,8 +22,10 @@ const output = path.join(__dirname, '.screenshots');
     const home = await page.goto(base + '/index.php', { waitUntil: 'networkidle' });
     assert.equal(home.status(), 200);
     assert.equal(new URL(page.url()).origin, base);
+    assert.equal(await page.locator('#catalogus').count(), 0, 'Homepage has no catalog section');
+    await page.goto(base + '/kavels.php', { waitUntil: 'networkidle' });
     assert.match(await page.textContent('body'), /Abstract landschap/);
-    assert.equal(await page.locator('form.toolbar').count(), 0, 'No public lot filters');
+    assert.equal(await page.locator('.directory-filters').count(), 1, 'Dedicated catalog includes filters');
     assert.equal(await page.locator('.catalog-preview-intro').count(), 0, 'Unsplit catalog has no introductory box');
     for (const width of [1440, 390]) {
       await page.setViewportSize({ width, height: 900 });
@@ -164,7 +166,8 @@ const output = path.join(__dirname, '.screenshots');
         assert.equal(await page.locator(`input[name="${name}"]`).isChecked(), expected);
         assert.equal(await ordinaryPage.locator(heading).count(), Number(expected), `Saved ${name}: ${expected}`);
       }
-      assert.equal(await ordinaryPage.locator('#catalogus').count(), 1, 'Catalogue stays visible');
+      assert.equal(await ordinaryPage.locator('#catalogus').count(), 0, 'Homepage has no embedded catalog');
+      assert.equal(await ordinaryPage.locator('.front-nav a[href="/kavels.php"]').count(), 1, 'Catalog stays accessible from the menu');
     }
     console.log('PASS independent public visibility of both homepage sections');
     // Persist the split via Veilinginfo and inspect it without an admin session.
@@ -177,9 +180,9 @@ const output = path.join(__dirname, '.screenshots');
     await page.locator('button.auction-settings-save').click();
     await page.waitForURL('**/admin/instellingen.php');
     assert.equal(await page.locator('input[name="catalog_split_active"]').isChecked(), true);
-    await ordinaryPage.goto(base + '/index.php');
+    await ordinaryPage.goto(base + '/kavels.php');
     assert.equal(await ordinaryPage.locator('.catalog-preview-tabs').count(), 1, 'Saved split affects ordinary visitor');
-    assert.match(await ordinaryPage.locator('.lot-estimate').first().textContent(), /Startbod/);
+    assert.match(await ordinaryPage.locator('.directory-price').first().textContent(), /Startbod/);
     await ordinary.close();
     await page.locator('label.auction-settings-toggle:has(input[name="catalog_split_active"])').click();
     await page.locator('button.auction-settings-save').click();
@@ -192,8 +195,9 @@ const output = path.join(__dirname, '.screenshots');
     ]);
     await preview.waitForLoadState('domcontentloaded');
     assert.match(await preview.textContent('body'), /ADMINVOORBEELD/);
+    await preview.goto(base + '/kavels.php');
     assert.equal(await preview.locator('.catalog-preview-tabs').count(), 0);
-    assert.equal(await preview.locator('.lot-estimate').count(), 0, 'Unsplit catalog shows no prices');
+    assert.equal(await preview.locator('.directory-price').count(), 0, 'Unsplit catalog shows no prices');
     await preview.locator('button[name="admin_preview_action"][value="split_on"]').click();
     await preview.locator('.catalog-preview-tabs').waitFor();
     assert.equal(await preview.locator('.catalog-preview-tabs').count(), 1);
@@ -209,16 +213,10 @@ const output = path.join(__dirname, '.screenshots');
       assert.equal(await preview.evaluate(() => document.documentElement.scrollWidth <= innerWidth),true,`No split layout overflow ${width}`);
     }
 
-    assert.equal(await preview.locator('form.toolbar').count(), 0, 'Split view has no lot filters');
+    assert.equal(await preview.locator('.directory-filters select[name="prijs"]').count(), 1, 'Split catalog can filter public prices');
     assert.match(await preview.locator('.catalog-preview-tabs').textContent(), /Veiling.*Marktplaats/s);
-    assert.match(await preview.locator('.lot-estimate').first().textContent(), /Startbod/);
-    const auctionBadges = await preview.locator('.lot-card').first().evaluate(card => {
-      const auction = card.querySelector('.lot-preview-number');
-      const lot = card.querySelector('.lot-badge--auction-bottom');
-      return { auction: auction?.getBoundingClientRect().top, lot: lot?.getBoundingClientRect().top };
-    });
-    assert.ok(Number.isFinite(auctionBadges.auction) && Number.isFinite(auctionBadges.lot) &&
-      auctionBadges.auction < auctionBadges.lot, 'Auction number must be above the lot number');
+    assert.match(await preview.locator('.directory-price').first().textContent(), /Startbod/);
+    assert.match(await preview.locator('.directory-lot-number').first().textContent(), /Veilingnr\./);
 
     await preview.locator('.catalog-preview-tabs a[href*="deel=markt"]').scrollIntoViewIfNeeded();
     const beforeSwitchScroll = await preview.evaluate(() => window.scrollY);
@@ -230,10 +228,11 @@ const output = path.join(__dirname, '.screenshots');
     assert.match(await preview.locator('.catalog-preview-help strong').textContent(), /Marktplaats/);
     await preview.screenshot({path:path.join(output,'split-marktplaats-1440.png'),fullPage:true,animations:'disabled'});
 
-    assert.match(await preview.locator('.lot-estimate').first().textContent(), /Marktprijs/);
+    assert.match(await preview.locator('.directory-price').first().textContent(), /Marktprijs/);
     await preview.locator('button[name="admin_preview_action"][value="split_off"]').click();
+    await preview.waitForURL('**/kavels.php');
     assert.equal(await preview.locator('.catalog-preview-tabs').count(), 0);
-    assert.equal(await preview.locator('.lot-estimate').count(), 0);
+    assert.equal(await preview.locator('.directory-price').count(), 0);
     await preview.close();
 
     // The artist interest action and Elise Van Acker brochure need a real

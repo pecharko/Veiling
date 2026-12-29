@@ -1,0 +1,70 @@
+{
+  "schema": 1,
+  "files": [
+    {
+      "path": "catalogus-public/assets/kavels.css",
+      "source_sha256": "e118f20b4fa27410e4351b9c3598fb57314218804a4b613c9022dbed59632103",
+      "remote_sha256": "ABSENT"
+    },
+    {
+      "path": "catalogus-public/assets/logo-41-club-lokeren-192.webp",
+      "source_sha256": "7f88e56fe03dcdd0641b9334ed4f6d284766dffde2c4e027fff843c885d8ab7a",
+      "remote_sha256": "ABSENT"
+    },
+    {
+      "path": "catalogus-public/assets/veilinglogo-176.webp",
+      "source_sha256": "86b2fd274c17259f8d64fb64ba5681dc1dbc8d0d4ab07742d42af96ea3b22297",
+      "remote_sha256": "ABSENT"
+    },
+    {
+      "path": "catalogus-public/assets/veilinglogo-264.webp",
+      "source_sha256": "6e78334337d912b44829298e3a925e71fe17dda82ae4c3d7f52c058293819d18",
+      "remote_sha256": "ABSENT"
+    },
+    {
+      "path": "catalogus-public/assets/veilinglogo-88.webp",
+      "source_sha256": "2cb09c345f3b99883752acc4d811a348d193930e5deb2ad64c8bf72d583097ce",
+      "remote_sha256": "ABSENT"
+    },
+    {
+      "path": "catalogus-public/assets/vorige-editie-zaal-560.webp",
+      "source_sha256": "e0735ced4d8294a0d66d32e494f9ed269d5784096e445492ee239c6dc545aa5f",
+      "remote_sha256": "ABSENT"
+    },
+    {
+      "path": "private/goede-doelen-emiliani-foto-1200.webp",
+      "source_sha256": "78ea7f6e4336a5901660f2228e2e8c8d05478748af3c18a2a4651e095ed11cdc",
+      "remote_sha256": "ABSENT"
+    },
+    {
+      "path": "private/goede-doelen-emiliani-foto-640.webp",
+      "source_sha256": "28fe71ee5030292e96b96cca1b052c76a982fd7120584134bbe45f83228725db",
+      "remote_sha256": "ABSENT"
+    },
+    {
+      "path": "private/goede-doelen-emiliani.webp",
+      "source_sha256": "f8039fd9347c3cbea2203cbd53f8c59bbddc311191d54fca336432904a47f71f",
+      "remote_sha256": "ABSENT"
+    },
+    {
+      "path": "private/goede-doelen-matinu-foto-1200.webp",
+      "source_sha256": "e2fe784ac5fce894fd0b2cf25d5e8a089da53816581d47bd05c86012ba3efc22",
+      "remote_sha256": "ABSENT"
+    },
+    {
+      "path": "private/goede-doelen-matinu-foto-640.webp",
+      "source_sha256": "3c5d9bc5432962420cbb8e0013bf05ca3ade2090a7a5cab0fa055f675a9938ec",
+      "remote_sha256": "ABSENT"
+    },
+    {
+      "path": "private/goede-doelen-matinu.webp",
+      "source_sha256": "ec43994f413ef4c3ecab0cde3ac7ef5b362fd338b1e878cefef2101c03208bd0",
+      "remote_sha256": "ABSENT"
+    },
+    {
+      "path": "private/goede-doelen-slagzin.webp",
+      "source_sha256": "0011ebe1568d5f95e56dd0e035f979557dfc8dabaaf6c2e5c0343894d4250703",
+      "remote_sha256": "ABSENT"
+    }
+  ]
+}

@@ -8,16 +8,23 @@ if (!is_string($home) || !is_string($artists)) {
     throw new RuntimeException('Homepage or artists page missing.');
 }
 
-if (!str_contains($home, 'class="front-feature-card front-feature-artists" aria-label="Deelnemende kunstenaars"')
-    || !str_contains($home, '>Deelnemende kunstenaars</span>')) {
-    throw new RuntimeException('The participating artists link belongs on the artists card.');
+if (str_contains($home, 'front-feature-artists') || !str_contains($home, '>Kunstenaars</a>')) {
+    throw new RuntimeException('Keep the artists link in the navigation without a separate homepage card.');
 }
-if (!str_contains($home, '<a class="front-feature-card front-causes"')
-    || !str_contains($home, 'id="front-causes-label">Meer info over het goede doel</span>')) {
-    throw new RuntimeException('The published charity card must be a single link around the image and label.');
+$causesStart = strpos($home, '<section class="front-good-causes"');
+$causesEnd = strpos($home, '<section class="front-recruit front-recruit-artist"');
+if ($causesStart === false || $causesEnd === false || $causesStart >= $causesEnd
+    || !str_contains($home, '<?php if ($showGoodCauses): ?>' . "\n    <section class=\"front-good-causes\"")) {
+    throw new RuntimeException('The published charity section belongs above artist recruitment.');
 }
-if (!str_contains($home, "assets/homepage-bundle.css'))?>?v=11")) {
-    throw new RuntimeException('Homepage title bar CSS needs the updated cache version.');
+$causes = substr($home, $causesStart, $causesEnd - $causesStart);
+foreach (['#emiliani-title', '#matinu-title'] as $anchor) {
+    if (!str_contains($causes, $anchor)) {
+        throw new RuntimeException('Missing charity project link: ' . $anchor);
+    }
+}
+if (!str_contains($home, "assets/homepage-bundle.css'))?>?v=17")) {
+    throw new RuntimeException('Homepage CSS needs the updated cache version.');
 }
 if (!str_contains($artists, 'if ($artistsOverviewEnabled) {')) {
     throw new RuntimeException('Artists destination must keep coming-soon behavior.');
@@ -38,4 +45,4 @@ if (file_get_contents($assets . 'homepage-bundle.css') !== $expected) {
     );
 }
 
-echo "PASS homepage links for the artists card and the published charity card.\n";
+echo "PASS homepage artists navigation and published charity section.\n";

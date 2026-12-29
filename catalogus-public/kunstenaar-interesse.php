@@ -16,7 +16,7 @@ $published = (int)(settings()['is_published'] ?? 0) === 1 || admin_preview_activ
   <title>Doe mee als kunstenaar · 41 Lokeren</title>
   <?php if (!admin_preview_active()): ?><link rel="canonical" href="https://41lokeren.be/kunstenaar-interesse.php"><?php endif; ?>
   <link rel="icon" type="image/png" sizes="48x48" href="<?=e(url('favicon.png', ['v' => 19]))?>">
-  <link rel="stylesheet" href="<?=e(url('assets/catalogus.css'))?>?v=196"><link rel="stylesheet" href="<?=e(url('assets/public-buttons.css'))?>?v=5">
+  <link rel="stylesheet" href="<?=e(url('assets/catalogus.css'))?>?v=216"><link rel="stylesheet" href="<?=e(url('assets/public-buttons.css'))?>?v=5">
   <link rel="stylesheet" href="<?=e(url('assets/home-v18.css'))?>?v=184">
   <link rel="stylesheet" href="<?=e(url('assets/kunstenaar-interesse.css'))?>?v=6">
   <link rel="stylesheet" href="<?=e(url('assets/public-footer.css'))?>?v=1">
@@ -32,9 +32,9 @@ $published = (int)(settings()['is_published'] ?? 0) === 1 || admin_preview_activ
     </a>
     <nav class="header-nav front-nav" aria-label="Hoofdnavigatie">
       <a href="<?=e(url('index.php'))?>">Home</a>
-      <?php if ($published): ?><a href="<?=e(url('index.php'))?>#catalogus">Bekijk kavels</a><?php endif; ?>
+      <?php if ($published): ?><a href="<?=e(url('kavels.php'))?>">Bekijk kavels</a><?php endif; ?>
       <a href="<?=e(url('kunstenaars.php'))?>">Kunstenaars</a>
-      <a href="<?=e(url('goede-doel.php'))?>">Het goede doel</a>
+      <a href="<?=e(url('goede-doel.php'))?>">De goede doelen</a>
       <a href="<?=e(url('vorige-editie.php'))?>">Vorige editie</a>
     </nav>
     <?php require __DIR__ . '/mobile-menu.php'; ?>
@@ -42,7 +42,7 @@ $published = (int)(settings()['is_published'] ?? 0) === 1 || admin_preview_activ
 </header>
 <main id="inhoud" class="artist-invite">
   <div class="shell">
-    <a class="back-link artist-invite-return" href="<?=e(url('index.php'))?>#catalogus">← Terug naar de catalogus</a>
+    <a class="back-link artist-invite-return" href="<?=e(url('kavels.php'))?>">← Terug naar de catalogus</a>
     <div class="artist-invite-grid">
       <section class="artist-invite-copy" aria-labelledby="artist-invite-title">
         <header class="artist-invite-heading">

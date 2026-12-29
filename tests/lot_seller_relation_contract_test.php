@@ -2,7 +2,7 @@
 declare(strict_types=1);
 $root=dirname(__DIR__);
 $editor=file_get_contents($root.'/catalogus-public/admin/kavel.php');
-$catalog=file_get_contents($root.'/catalogus-public/index.php');
+$catalog=file_get_contents($root.'/catalogus-public/kavels.php');
 $detail=file_get_contents($root.'/catalogus-public/kavel.php');
 $snap=file_get_contents($root.'/private/snapshots.php');
 $migration=file_get_contents($root.'/database/migrations/20261111_lot_seller_dedup.sql');

@@ -1423,6 +1423,13 @@ try {
   claim($ownPortraitId>0 && $ownDownloadStatus===200 && str_starts_with($ownDownloadBytes,'RIFF')
     && str_contains($ownArtistEditor,htmlspecialchars($ownDownload,ENT_QUOTES)),
     'Assistant who may edit can download the stored portrait');
+  [$blockedEditorPublish,$blockedEditorResponse]=request_page('/admin/kunstenaar-bewerken.php?id='.$ownArtistId, [
+    'csrf'=>token($ownArtistEditor),'action'=>'save','seller_type'=>'kunstenaar',
+    'seller_id'=>(string)$ownArtistId,'artist_status'=>'published','artist_status_original'=>'2',
+  ],false,['X-Requested-With: XMLHttpRequest']);
+  claim($blockedEditorPublish===403 && str_contains($blockedEditorResponse,'kunstenaar')
+    && !str_contains($ownArtistEditor,'name="artist_status"'),
+    'Assistant cannot submit artist publication with the main save action');
   [$blockedPublish,$blockedPublishPage]=request_page('/admin/kunstenaars.php', [
     'csrf'=>token($ownArtistEditor),'action'=>'artist-publication',
     'seller_id'=>(string)$ownArtistId,'artist_status'=>'published'
@@ -1434,13 +1441,29 @@ try {
   [$adminArtistListStatus,$adminArtistList]=request_page('/admin/kunstenaars.php');
   claim($adminArtistListStatus===200 && str_contains($adminArtistList,'seller-status-form'),
     'Administrator sees artist status controls');
-  [$adminPublishStatus]=request_page('/admin/kunstenaars.php', [
-    'csrf'=>token($adminArtistList),'action'=>'artist-publication',
-    'seller_id'=>(string)$ownArtistId,'artist_status'=>'published'
-  ]);
-  claim($adminPublishStatus===303
+  $artistSaveUrl='/admin/kunstenaar-bewerken.php?id='.$ownArtistId;
+  [$adminArtistEditorStatus,$adminArtistEditor]=request_page($artistSaveUrl);
+  claim($adminArtistEditorStatus===200
+    && str_contains($adminArtistEditor,'name="artist_status" form="seller-manager-form"')
+    && !str_contains($adminArtistEditor,'>Wijzig status</button>'),
+    'Artist editor submits publication status with the main save button');
+  $artistEditValues=db()->query('SELECT name,email,artist_name,artist_url,buddy_admin_id FROM lot_sellers WHERE id='.$ownArtistId)->fetch(PDO::FETCH_ASSOC);
+  $artistSave=[
+    'csrf'=>token($adminArtistEditor),'action'=>'save','seller_id'=>(string)$ownArtistId,'seller_type'=>'kunstenaar',
+    'artist_status'=>'published','artist_status_original'=>'2',
+  ];
+  [$adminPublishStatus,$adminPublishResponse]=request_page(
+    $artistSaveUrl,
+    $artistSave+['name'=>'Eigen Atelier bijgewerkt']+$artistEditValues,
+    false, ['X-Requested-With: XMLHttpRequest', 'Accept: application/json']
+  );
+  $artistResponse=json_decode($adminPublishResponse,true);
+  [, $artistSaveNotice]=request_page('/admin/kunstenaars.php');
+  claim($adminPublishStatus===200 && ($artistResponse['redirect']??'')==='/admin/kunstenaars.php'
+    && str_contains($artistSaveNotice,'Wijzigingen aan de kunstenaar opgeslagen.')
+    && db()->query('SELECT name FROM lot_sellers WHERE id='.$ownArtistId)->fetchColumn()==='Eigen Atelier bijgewerkt'
     && (int)db()->query('SELECT artist_published FROM lot_sellers WHERE id='.$ownArtistId)->fetchColumn()===1,
-    'Administrator publishes artist');
+    'Administrator saves artist profile and publication together and sees the artist confirmation');
   $auditQuery=db()->prepare('SELECT previous_status,new_status,changed_by_name,changed_at FROM artist_status_audit WHERE seller_id=?');
   $auditQuery->execute([$ownArtistId]);
   $publicationAudit=$auditQuery->fetch(PDO::FETCH_ASSOC);
@@ -1477,6 +1500,14 @@ try {
         && (int)db()->query('SELECT artist_published FROM lot_sellers WHERE id='.$ownArtistId)->fetchColumn()===1,
         'Direct New status request preserves the status of an artist with a lot on '.$route);
     }
+    [$saveStatus,$saveError]=request_page($editorUrl,[
+      'csrf'=>token($editorPage),'action'=>'save','seller_id'=>(string)$ownArtistId,'seller_type'=>'kunstenaar',
+      'artist_status'=>'new','artist_status_original'=>'1','name'=>'CI ongeldige wijziging',
+    ]+$artistEditValues,false,['X-Requested-With: XMLHttpRequest']);
+    claim($saveStatus===422 && str_contains($saveError,'Ontkoppel eerst alle kavels')
+      && db()->query('SELECT name FROM lot_sellers WHERE id='.$ownArtistId)->fetchColumn()==='Eigen Atelier bijgewerkt'
+      && (int)db()->query('SELECT artist_published FROM lot_sellers WHERE id='.$ownArtistId)->fetchColumn()===1,
+      'Rejected artist status leaves both profile and publication unchanged');
   } finally {
     $linkArtistLot->execute([$sellerLinkId,$existingLotId]);
   }
@@ -1987,7 +2018,7 @@ try {
         'position'=>2,'order_version'=>$orderVersion($editor)]);
       claim($status===303, 'Second public order move saves');
     }
-    [$catalogStatus,$catalogPage] = request_page('/index.php', anonymous: true);
+    [$catalogStatus,$catalogPage] = request_page('/kavels.php', anonymous: true);
     [$lotDetailStatus,$lotDetail] = request_page('/kavel.php?nr=950002', anonymous: true);
     [$directoryStatus,$directory] = request_page('/kunstenaars.php', anonymous: true);
     [$artistDetailStatus,$artistDetail] = request_page('/kunstenaar.php?id='.$orderArtists[1].'&van=kunstenaars', anonymous: true);
@@ -2001,9 +2032,13 @@ try {
       'Artist list and next-artist link use public positions');
     db()->exec('UPDATE settings SET catalog_split_active=1 WHERE id=1');
     [$splitStatus,$splitDetail] = request_page('/kavel.php?nr=950002', anonymous: true);
-    claim($splitStatus===200 && str_contains($splitDetail,'/index.php?deel=markt#catalogus')
+    claim($splitStatus===200 && str_contains($splitDetail,'/kavels.php?deel=markt#kavelresultaten')
       && str_contains($splitDetail,'detail-side-nav-next" href="/kavel.php?nr=950001"'),
       'Split catalog navigation keeps the matching section and sort order');
+    [$splitListStatus, $splitList] = request_page('/kavels.php?deel=markt&zoek=95000', anonymous: true);
+    claim($splitListStatus===200 && $before($splitList,'CI volgordekavel 950002','CI volgordekavel 950001')
+      && str_contains($splitList, 'name="prijs"'),
+      'Dedicated market catalog filters results and keeps the configured order');
     claim(array_intersect_key(db()->query('SELECT id,auction_number FROM lots ORDER BY id')->fetchAll(PDO::FETCH_KEY_PAIR),$auctionNumbers)===$auctionNumbers,
       'Public reorder preserves existing auction numbers');
     $firstOrderId = static function (string $html): int {
@@ -2087,11 +2122,11 @@ try {
     db()->prepare('UPDATE lots SET published_at=UTC_TIMESTAMP() WHERE id=?')->execute([$orderLots[1]]);
     db()->exec('UPDATE settings SET catalog_split_active=0 WHERE id=1');
     $badges = static function (string $html): array {
-      preg_match_all('~<span class="(?:lot-sold-badge|lot-popular-tag|public-new-tag)(?: detail-[^"]+)?">(Verkocht|Populair|Nieuw)</span>~', $html, $matches);
+      preg_match_all('~<span class="(?:directory-badge|lot-sold-badge|lot-popular-tag|public-new-tag)(?: detail-[^"]+)?">(Verkocht|Populair|Nieuw)</span>~', $html, $matches);
       return $matches[1];
     };
     $cardBadges = static function (string $html, string $title, string $tag) use ($badges): array {
-      preg_match_all('~<' . $tag . ' class="(?:lot-card|artists-overview-card)"[^>]*>.*?</' . $tag . '>~s', $html, $cards);
+      preg_match_all('~<' . $tag . ' class="(?:directory-card|artists-overview-card)"[^>]*>.*?</' . $tag . '>~s', $html, $cards);
       foreach ($cards[0] as $card) {
         if (str_contains($card,$title)) return $badges($card);
       }
@@ -2102,7 +2137,7 @@ try {
     $recordPopularity->execute([$orderLots[1]]);
     $recordPopularity->execute([$directLotId]);
     catalog_popularity_refresh(db());
-    [, $catalog] = request_page('/index.php', anonymous: true);
+    [, $catalog] = request_page('/kavels.php', anonymous: true);
     [, $directory] = request_page('/kunstenaars.php', anonymous: true);
     claim($cardBadges($catalog,'CI volgordekavel 950002','article')===['Verkocht']
       && $cardBadges($catalog,'CI Rechtstreeks gepubliceerd kavel','article')===['Populair']
@@ -2118,11 +2153,31 @@ try {
 
     db()->prepare('UPDATE lots SET published_at=UTC_TIMESTAMP()-INTERVAL 7 DAY WHERE id=?')->execute([$hiddenLotId]);
     db()->prepare('UPDATE artist_status_audit SET changed_at=UTC_TIMESTAMP()-INTERVAL 7 DAY WHERE seller_id=?')->execute([$hiddenArtistId]);
-    [, $catalog] = request_page('/index.php', anonymous: true);
+    [, $catalog] = request_page('/kavels.php', anonymous: true);
     [, $directory] = request_page('/kunstenaars.php', anonymous: true);
     claim(!in_array('Nieuw',$cardBadges($catalog,'CI Verborgen conceptkavel','article'),true)
       && $cardBadges($directory,'CI Verborgen kunstenaar','a')===[],
       'New badges expire at seven days for lots and artists');
+
+    for ($index = 1; $index <= 7; $index++) {
+      $artistName = 'CI paginakunstenaar ' . $index;
+      $insertOrderArtist->execute([$artistName, $artistName]);
+      $orderArtists[] = (int)db()->lastInsertId();
+    }
+    [$firstStatus, $firstPage] = request_page('/kunstenaars.php', anonymous: true);
+    [$secondStatus, $secondPage] = request_page('/kunstenaars.php?pagina=2', anonymous: true);
+    $artistLinks = static function (string $html): array {
+      preg_match_all('~<a class="artists-overview-card" href="([^"]+)"~', $html, $matches);
+      return $matches[1];
+    };
+    $firstLinks = $artistLinks($firstPage);
+    $secondLinks = $artistLinks($secondPage);
+    claim($firstStatus === 200 && $secondStatus === 200
+      && count($firstLinks) === 6 && count($secondLinks) > 0 && count($secondLinks) <= 6
+      && array_intersect($firstLinks, $secondLinks) === []
+      && str_contains($firstPage, 'href="/kunstenaars.php?pagina=2">Volgende')
+      && str_contains($secondPage, 'href="/kunstenaars.php">← Vorige'),
+      'Artist directory paginates without repeating cards or exceeding six per page');
   } finally {
     db()->prepare("UPDATE admins SET role='administrator' WHERE id=?")->execute([$actor]);
     db()->prepare('UPDATE settings SET is_published=?, catalog_split_active=? WHERE id=1')

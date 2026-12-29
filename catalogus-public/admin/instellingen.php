@@ -463,7 +463,7 @@ if ($error) {
                 <span class="auction-settings-toggle-ui" aria-hidden="true"></span>
                 <span class="auction-settings-toggle-copy">
                   <strong>Probleem melden op publieke website</strong>
-                  <span>Toon een link naar het GitHub-keuzescherm direct na ‘Het goede doel’ in het publieke menu. Standaard uitgeschakeld. De adminlink blijft altijd zichtbaar.</span>
+                  <span>Toon een link naar het GitHub-keuzescherm direct na ‘De goede doelen’ in het publieke menu. Standaard uitgeschakeld. De adminlink blijft altijd zichtbaar.</span>
                 </span>
               </span>
             </label>
