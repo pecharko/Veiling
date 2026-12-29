@@ -143,7 +143,7 @@ $clearFilters = ($split ? ['deel' => $section] : []) + $favoriteFilters;
   <title>Bekijk kavels · 41 Lokeren</title>
   <?php if (!admin_preview_active()): ?><link rel="canonical" href="https://41lokeren.be/kavels.php<?=e($page > 1 ? '?pagina=' . $page : '')?>"><?php endif; ?>
   <link rel="icon" type="image/png" sizes="48x48" href="<?=e(url('favicon.png', ['v' => 19]))?>">
-  <link rel="stylesheet" href="<?=e(url('assets/catalogus.css'))?>?v=223">
+  <link rel="stylesheet" href="<?=e(url('assets/catalogus.css'))?>?v=224">
   <link rel="stylesheet" href="<?=e(url('assets/homepage-bundle.css'))?>?v=19">
   <link rel="stylesheet" href="<?=e(url('assets/kavels.css'))?>?v=6">
 </head>
@@ -164,14 +164,12 @@ $clearFilters = ($split ? ['deel' => $section] : []) + $favoriteFilters;
         <p class="directory-intro-note">Bewaar je favorieten met het hartje <span class="directory-intro-heart" aria-hidden="true">♥</span> om je persoonlijke verlanglijst samen te stellen.</p>
       <?php endif; ?>
     </div>
-    <?php if ($page > 1): ?>
-      <aside class="directory-offer">
-        <h2>Zelf een kunstwerk aanbieden?</h2>
-        <p>Heb je een werk of object dat je wil schenken of verkopen ten voordele van <?= $showGoodCauses ? 'Emiliani &amp; Matinu vzw' : 'het goede doel' ?>?
-          <?php if ($invitationDeadline): ?>Je kunt je werk aanmelden tot <?=e(date_nl($invitationDeadline))?>.<?php endif; ?></p>
-        <a class="directory-button directory-button--primary" href="<?=e(url('kunstwerk-interesse.php'))?>">Werk aanbieden <span aria-hidden="true">→</span></a>
-      </aside>
-    <?php endif; ?>
+    <aside class="directory-offer<?= $page === 1 ? ' invitation-mobile-only' : '' ?>">
+      <h2>Zelf een kunstwerk aanbieden?</h2>
+      <p>Heb je een werk of object dat je wil schenken of verkopen ten voordele van <?= $showGoodCauses ? 'Emiliani &amp; Matinu vzw' : 'het goede doel' ?>?
+        <?php if ($invitationDeadline): ?>Je kunt je werk aanmelden tot <?=e(date_nl($invitationDeadline))?>.<?php endif; ?></p>
+      <a class="directory-button directory-button--primary" href="<?=e(url('kunstwerk-interesse.php'))?>">Werk aanbieden <span aria-hidden="true">→</span></a>
+    </aside>
   </div>
 
   <?php if (!$published): ?>
@@ -248,9 +246,10 @@ $clearFilters = ($split ? ['deel' => $section] : []) + $favoriteFilters;
     </div>
 
     <div id="directory-list">
-      <?php if (!$rows && !($lotTileEnabled && $page === 1)): ?>
-        <div class="empty-state"><h2>Geen kavels gevonden</h2><p><?=$onlyFavorites && !$favoriteNumbers ? 'Tik op het hartje bij een kavel om het hier te bewaren.' : 'Pas je filters aan om meer kavels te vinden.'?></p></div>
-      <?php else: ?>
+      <?php if (!$rows): ?>
+        <div class="empty-state<?= $lotTileEnabled && $page === 1 ? ' invitation-mobile-only' : '' ?>"><h2>Geen kavels gevonden</h2><p><?=$onlyFavorites && !$favoriteNumbers ? 'Tik op het hartje bij een kavel om het hier te bewaren.' : 'Pas je filters aan om meer kavels te vinden.'?></p></div>
+      <?php endif; ?>
+      <?php if ($rows || ($lotTileEnabled && $page === 1)): ?>
         <div class="directory-grid">
           <?php if ($lotTileEnabled && $page === 1):
             $invitationForArtist = false;

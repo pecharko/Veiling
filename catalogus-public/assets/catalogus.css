@@ -509,6 +509,9 @@ html { scrollbar-gutter: stable; }
 .invitation-tile > a:hover { background: #690011; }
 .invitation-tile .invitation-tile-note { font-size: .8rem; color: #625448; }
 
-@media screen and (max-width: 480px) {
-  .invitation-tile { grid-column: 1 / -1; }
+.invitation-mobile-only { display: none; }
+
+@media screen and (max-width: 900px) {
+  .invitation-tile { display: none; }
+  .invitation-mobile-only { display: block; }
 }

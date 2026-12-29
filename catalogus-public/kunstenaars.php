@@ -52,7 +52,7 @@ if ($artistsOverviewEnabled) {
   <title>Onze kunstenaars · 41 Lokeren</title>
   <?php if (!admin_preview_active()): ?><link rel="canonical" href="https://41lokeren.be/kunstenaars.php<?=e($page > 1 ? '?pagina=' . $page : '')?>"><?php endif; ?>
   <link rel="icon" type="image/png" sizes="48x48" href="<?=e(url('favicon.png', ['v' => 19]))?>">
-  <link rel="stylesheet" href="<?=e(url('assets/catalogus.css'))?>?v=223"><link rel="stylesheet" href="<?=e(url('assets/public-buttons.css'))?>?v=8">
+  <link rel="stylesheet" href="<?=e(url('assets/catalogus.css'))?>?v=224"><link rel="stylesheet" href="<?=e(url('assets/public-buttons.css'))?>?v=8">
   <link rel="stylesheet" href="<?=e(url('assets/public-footer.css'))?>?v=1">
 </head>
 <body>
@@ -65,8 +65,8 @@ if ($artistsOverviewEnabled) {
       <h1>Ontmoet onze kunstenaars</h1>
       <p>Elk werk heeft een maker en een verhaal. Ontdek de kunstenaars die hun talent inzetten voor <?= (int)($settings['show_good_causes'] ?? 0) === 1 || admin_preview_active() ? 'Emiliani en Matinu vzw' : 'het goede doel' ?>.</p>
     </div>
-    <?php if ($page > 1 && (int)($settings['show_artist_recruitment'] ?? 1) === 1): ?>
-      <aside class="artists-overview-invite">
+    <?php if ((int)($settings['show_artist_recruitment'] ?? 1) === 1): ?>
+      <aside class="artists-overview-invite<?= $page === 1 ? ' invitation-mobile-only' : '' ?>">
         <h2>Ben jij kunstenaar en wil je ook deelnemen?</h2>
         <p>Stel jouw werk tentoon en steun het goede doel.<br>We verwelkomen graag creatief talent.</p>
         <a href="<?=e(url('kunstenaar-interesse.php', ['van' => 'kunstenaars', 'pagina' => $page]))?>">Meld je aan als kunstenaar <span aria-hidden="true">→</span></a>
