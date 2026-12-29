@@ -12,12 +12,13 @@ require_public_site_online();
 <meta name="robots" content="noindex,nofollow">
 <title>Privacy · 41 Lokeren</title>
 <link rel="icon" type="image/png" sizes="48x48" href="<?=e(url('favicon.png', ['v' => 19]))?>">
-<link rel="stylesheet" href="<?=e(url('assets/catalogus.css'))?>">
-  <link rel="stylesheet" href="<?=e(url('assets/public-buttons.css'))?>?v=5">
+<link rel="stylesheet" href="<?=e(url('assets/catalogus.css'))?>?v=220">
+  <link rel="stylesheet" href="<?=e(url('assets/public-buttons.css'))?>?v=8">
   <link rel="stylesheet" href="<?=e(url('assets/public-footer.css'))?>?v=1">
 </head>
 <body>
 <?php admin_preview_banner(); ?>
+<?php require __DIR__ . '/public-header.php'; ?>
 <main class="shell public-privacy">
   <a class="back-link" href="<?=e(url('kavels.php'))?>">← Terug naar de catalogus</a>
   <h1>Privacy en bezoekersstatistieken</h1>
@@ -29,6 +30,6 @@ require_public_site_online();
 <p>Cloudflare Turnstile controleert of de inzending van een persoon komt. Voor die controle verwerkt Cloudflare technische browser- en verbindingsgegevens. Onze server stuurt alleen het verificatietoken en de verificatiesleutel naar Cloudflare. Bij weigering verwijderen we de aanvraag en bewaren we een beveiligde afdruk van het e-mailadres om herhaalde inzendingen te blokkeren.</p>
   <p>Voor vragen over privacy en je rechten kun je contact opnemen met 41 Lokeren via <a href="mailto:veiling@41lokeren.be">veiling@41lokeren.be</a>.</p>
 </main>
-<footer class="footer"><div class="shell footer-inner public-footer-inner"><span class="footer-brand"><strong>41 LOKEREN · VEILING 2027</strong></span><p class="footer-secondary-note">Geen online biedingen. Geen registratie vereist.</p><a href="<?=e(url('privacy.php'))?>">Privacy</a><a href="https://pecharko-website.pages.dev/">Designed by Pecharko</a><?php public_social_footer(); ?></div></footer>
+<footer class="footer"><div class="shell footer-inner public-footer-inner"><span class="footer-brand"><strong>41 LOKEREN · VEILING 2027</strong></span><p class="footer-secondary-note">Bieden gebeurt live in de zaal – vrije toegang, geen online biedingen of registratie vereist.</p><a href="<?=e(url('privacy.php'))?>">Privacy</a><a href="https://pecharko-website.pages.dev/">Designed by Pecharko</a><?php public_social_footer(); ?></div></footer>
 </body>
 </html>

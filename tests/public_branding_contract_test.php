@@ -6,6 +6,7 @@ $root = dirname(__DIR__);
 $public = [
     'index.php',
     'kavel.php',
+    'kavels.php',
     'kunstenaars.php',
     'kunstenaar.php',
     'kunstenaar-interesse.php',
@@ -18,8 +19,7 @@ foreach ($public as $file) {
     if (!is_string($source)) {
         throw new RuntimeException('Public page unavailable: ' . $file);
     }
-    $brandCount = in_array($file, ['index.php', 'kavel.php', 'kunstenaar.php'], true) ? 0 : 1;
-    if (substr_count($source, '<small>KUNSTVEILING</small>') !== $brandCount ||
+    if (str_contains($source, '<small>KUNSTVEILING</small>') ||
         str_contains($source, '<small>KUNST · LIFESTYLE · VINTAGE</small>')) {
         throw new RuntimeException('Incorrect public header subtitle: ' . $file);
     }
@@ -39,4 +39,4 @@ if (!is_string($previous) || !is_string($css) ||
     !str_contains($css, '.impression-top-actions{padding-top:32px}')) {
     throw new RuntimeException('Previous edition home button must stand clearly below the header.');
 }
-echo "PASS public KUNSTVEILING header, homepage auction title and previous-edition button spacing.\n";
+echo "PASS public header branding, homepage auction title and previous-edition button spacing.\n";

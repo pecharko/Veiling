@@ -5,11 +5,12 @@ $home = file_get_contents($root . '/catalogus-public/index.php');
 $admin = file_get_contents($root . '/catalogus-public/admin/instellingen.php');
 $detail = file_get_contents($root . '/catalogus-public/kavel.php');
 if ($home === false || $admin === false || $detail === false) { throw new RuntimeException('Missing PHP source'); }
-foreach ([
-   "if (\$published): ?><a href=\"<?=e(url('kavels.php'))?>\">Bekijk kavels",
-  'if ($published): ?><a id="favoriteLink"',
-] as $guard) {
-  if (!str_contains($home, $guard)) throw new RuntimeException('Missing public lot visibility guard: ' . $guard);
+$header = file_get_contents($root . '/catalogus-public/public-header.php');
+if (!is_string($header) ||
+    !str_contains($header, "if (!\$headerPublished) unset(\$headerLinks['kavels.php']);") ||
+    !str_contains($header, 'if ($headerPublished): ?>') ||
+    !str_contains($header, 'data-header-favorites')) {
+  throw new RuntimeException('Missing public lot visibility guards in the shared header');
 }
 if (!str_contains($admin, 'Kavels tonen op website') || !str_contains($admin, "is_published")) {
   throw new RuntimeException('Global admin visibility toggle changed');

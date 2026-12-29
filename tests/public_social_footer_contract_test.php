@@ -20,7 +20,7 @@ foreach ([$home, $detail] as $page) {
         throw new RuntimeException('Pecharko attribution link must point to the requested external site');
     }
 }
-$catalogEnd=strpos($home, '<?php if ($published): ?>');
+$catalogEnd=strpos($home, 'public-header.php');
 $footerAt=strpos($home, 'public_social_footer();');
 if ($catalogEnd===false || $footerAt===false || $footerAt<$catalogEnd) {
     throw new RuntimeException('Social footer must be outside lot visibility guard');

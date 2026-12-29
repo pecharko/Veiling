@@ -50,6 +50,9 @@ $total = 0;
 $splitCounts = ['veiling' => 0, 'markt' => 0];
 $page = $pages = 1;
 $perPage = 6;
+$lotTileEnabled = (int)($s['show_lot_invitation_tile'] ?? 1) === 1 && !$onlyFavorites
+    && $search === '' && $category === '' && $status === '' && $price === '';
+$invitationDeadline = ($s + ['submission_deadline' => '2027-06-15'])['submission_deadline'];
 if ($published) {
     require_once dirname(__DIR__) . '/private/visitor_stats.php';
     if (($_SERVER['HTTP_X_CATALOG_UPDATE'] ?? '') !== 'filters') {
@@ -112,16 +115,18 @@ if ($published) {
     $count = $pdo->prepare('SELECT COUNT(*)' . $from);
     $count->execute($params);
     $total = (int)$count->fetchColumn();
-    $pages = max(1, (int)ceil($total / $perPage));
+    $pages = max(1, (int)ceil(($total + (int)$lotTileEnabled) / $perPage));
     $page = max(1, min($pages, (int)$get('pagina')));
-    $offset = ($page - 1) * $perPage;
+    $tileSlots = (int)$lotTileEnabled;
+    $limit = $perPage - ($page === 1 ? $tileSlots : 0);
+    $offset = max(0, ($page - 1) * $perPage - $tileSlots);
     $list = $pdo->prepare("SELECT l.id, l.lot_number, l.auction_number, l.title, l.subtitle, l.category, l.details,
         l.status, l.published_at, l.popular_until, l.sale_location, l.starting_bid, l.market_price,
         CASE WHEN seller.seller_type='kunstenaar' THEN seller.artist_name ELSE '' END AS artist_name,
         CASE WHEN seller.seller_type='kunstenaar' AND seller.artist_published=1 THEN seller.artist_url ELSE '' END AS artist_url,
         CASE WHEN seller.seller_type='kunstenaar' AND seller.artist_published=1 THEN seller.id END AS published_artist_id,
         (SELECT li.path FROM lot_images li WHERE li.lot_id=l.id ORDER BY li.sort_order, li.id LIMIT 1) AS cover"
-        . $from . " ORDER BY $order LIMIT $perPage OFFSET $offset");
+        . $from . " ORDER BY $order LIMIT $limit OFFSET $offset");
     $list->execute($params);
     $rows = $list->fetchAll();
     $popular = catalog_popular_ids($pdo, $rows, $split, (bool)($s['catalog_split_active'] ?? false));
@@ -138,35 +143,13 @@ $clearFilters = ($split ? ['deel' => $section] : []) + $favoriteFilters;
   <title>Bekijk kavels · 41 Lokeren</title>
   <?php if (!admin_preview_active()): ?><link rel="canonical" href="https://41lokeren.be/kavels.php<?=e($page > 1 ? '?pagina=' . $page : '')?>"><?php endif; ?>
   <link rel="icon" type="image/png" sizes="48x48" href="<?=e(url('favicon.png', ['v' => 19]))?>">
-  <link rel="stylesheet" href="<?=e(url('assets/catalogus.css'))?>?v=216">
-  <link rel="stylesheet" href="<?=e(url('assets/homepage-bundle.css'))?>?v=17">
-  <link rel="stylesheet" href="<?=e(url('assets/kavels.css'))?>?v=5">
-  <script src="<?=e(url('assets/catalogus.js'))?>?v=10" defer></script>
+  <link rel="stylesheet" href="<?=e(url('assets/catalogus.css'))?>?v=223">
+  <link rel="stylesheet" href="<?=e(url('assets/homepage-bundle.css'))?>?v=19">
+  <link rel="stylesheet" href="<?=e(url('assets/kavels.css'))?>?v=6">
 </head>
 <body class="lot-directory" data-favorites="<?=$onlyFavorites ? '1' : '0'?>">
 <?php admin_preview_banner(); ?>
-<header class="site-header front-header">
-  <div class="shell header-inner front-header-inner">
-    <a class="brand front-brand" href="<?=e(url('index.php'))?>" aria-label="41 Lokeren - naar startpagina">
-      <span class="brand-mark" aria-hidden="true"></span>
-      <span class="brand-name">41 LOKEREN <small>KUNSTVEILING</small></span>
-    </a>
-    <nav class="header-nav front-nav" aria-label="Hoofdnavigatie">
-      <a href="<?=e(url('index.php'))?>">Home</a>
-      <a href="<?=e(url('kunstenaars.php'))?>">Kunstenaars</a>
-      <?php if ($showGoodCauses): ?>
-        <a href="<?=e(url('goede-doel.php'))?>">De goede doelen</a>
-      <?php endif; ?>
-      <a href="<?=e(url('vorige-editie.php'))?>">Vorige editie</a>
-      <?php if (!empty($s['contact_email'])): ?><a class="front-contact-link" href="mailto:<?=e($s['contact_email'])?>">Contact</a><?php endif; ?>
-      <?php if ($published): ?>
-        <a id="favoriteLink" class="header-favorites" data-catalog-favorites-toggle hidden href="<?=e($resultsLink($onlyFavorites ? $filters : $filters + ['favorieten' => 1]))?>" aria-label="<?= $onlyFavorites ? 'Toon alle kavels' : 'Mijn favorieten' ?>"><span aria-hidden="true"><?= $onlyFavorites ? '♥' : '♡' ?></span> <span id="favoriteCount">0</span></a>
-      <?php endif; ?>
-      <a class="directory-button directory-button--primary" href="<?=e(url('kunstwerk-interesse.php'))?>">Werk aanbieden <span aria-hidden="true">→</span></a>
-    </nav>
-    <?php require __DIR__ . '/mobile-menu.php'; ?>
-  </div>
-</header>
+<?php require __DIR__ . '/public-header.php'; ?>
 <main class="shell directory-main" id="catalogus">
   <a class="back-link directory-back" href="<?=e(url('index.php'))?>">← Terug naar startpagina</a>
   <div class="directory-intro">
@@ -181,12 +164,14 @@ $clearFilters = ($split ? ['deel' => $section] : []) + $favoriteFilters;
         <p class="directory-intro-note">Bewaar je favorieten met het hartje <span class="directory-intro-heart" aria-hidden="true">♥</span> om je persoonlijke verlanglijst samen te stellen.</p>
       <?php endif; ?>
     </div>
-    <aside class="directory-offer">
-      <h2>Zelf een kunstwerk aanbieden?</h2>
-      <p>Heb je een werk of object dat je wil schenken of verkopen ten voordele van <?= $showGoodCauses ? 'Emiliani &amp; Matinu vzw' : 'het goede doel' ?>?
-        Je kunt je werk aanmelden tot 15 juni 2027.</p>
-      <a class="directory-button directory-button--primary" href="<?=e(url('kunstwerk-interesse.php'))?>">Werk aanbieden <span aria-hidden="true">→</span></a>
-    </aside>
+    <?php if ($page > 1): ?>
+      <aside class="directory-offer">
+        <h2>Zelf een kunstwerk aanbieden?</h2>
+        <p>Heb je een werk of object dat je wil schenken of verkopen ten voordele van <?= $showGoodCauses ? 'Emiliani &amp; Matinu vzw' : 'het goede doel' ?>?
+          <?php if ($invitationDeadline): ?>Je kunt je werk aanmelden tot <?=e(date_nl($invitationDeadline))?>.<?php endif; ?></p>
+        <a class="directory-button directory-button--primary" href="<?=e(url('kunstwerk-interesse.php'))?>">Werk aanbieden <span aria-hidden="true">→</span></a>
+      </aside>
+    <?php endif; ?>
   </div>
 
   <?php if (!$published): ?>
@@ -263,10 +248,14 @@ $clearFilters = ($split ? ['deel' => $section] : []) + $favoriteFilters;
     </div>
 
     <div id="directory-list">
-      <?php if (!$rows): ?>
+      <?php if (!$rows && !($lotTileEnabled && $page === 1)): ?>
         <div class="empty-state"><h2>Geen kavels gevonden</h2><p><?=$onlyFavorites && !$favoriteNumbers ? 'Tik op het hartje bij een kavel om het hier te bewaren.' : 'Pas je filters aan om meer kavels te vinden.'?></p></div>
       <?php else: ?>
         <div class="directory-grid">
+          <?php if ($lotTileEnabled && $page === 1):
+            $invitationForArtist = false;
+            require __DIR__ . '/invitation-tile.php';
+          endif; ?>
           <?php foreach ($rows as $lot):
               $number = (int)$lot['lot_number'];
               $detail = url('kavel.php', ['nr' => $number]);

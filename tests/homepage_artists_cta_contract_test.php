@@ -8,7 +8,7 @@ if (!is_string($home) || !is_string($artists)) {
     throw new RuntimeException('Homepage or artists page missing.');
 }
 
-if (str_contains($home, 'front-feature-artists') || !str_contains($home, '>Kunstenaars</a>')) {
+if (str_contains($home, 'front-feature-artists') || !str_contains($home, "public-header.php")) {
     throw new RuntimeException('Keep the artists link in the navigation without a separate homepage card.');
 }
 $causesStart = strpos($home, '<section class="front-good-causes"');
@@ -23,7 +23,7 @@ foreach (['#emiliani-title', '#matinu-title'] as $anchor) {
         throw new RuntimeException('Missing charity project link: ' . $anchor);
     }
 }
-if (!str_contains($home, "assets/homepage-bundle.css'))?>?v=17")) {
+if (!str_contains($home, "assets/homepage-bundle.css'))?>?v=19")) {
     throw new RuntimeException('Homepage CSS needs the updated cache version.');
 }
 if (!str_contains($artists, 'if ($artistsOverviewEnabled) {')) {
