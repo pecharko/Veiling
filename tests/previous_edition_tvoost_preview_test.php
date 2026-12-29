@@ -12,7 +12,9 @@ assert_reportage(str_contains($page, $link), 'TV Oost canonical link is present 
 assert_reportage(str_contains($page, 'Alderande vzw:') && str_contains($page, 'een nieuwe soepkar.'), 'Reportage headline');
 assert_reportage(str_contains($page, 'aria-labelledby="impression-video-title"'), 'Accessible video section');
 assert_reportage(str_contains($page, 'aria-label="Bekijk de TV Oost-reportage'), 'Accessible external media card');
-assert_reportage(!str_contains($page, 'target="_blank"') && str_contains($page, 'opent in hetzelfde tabblad'), 'TV Oost opens in same browser tab');
+assert_reportage(str_contains($page, 'href="' . $link . '" target="_blank" rel="noopener noreferrer"') &&
+    str_contains($page, 'opent in een nieuw tabblad') && str_contains($page, 'Opent bij TV Oost in een nieuw tabblad'),
+    'TV Oost opens in a new tab and visitors are informed');
 assert_reportage(!str_contains($page, '<iframe') && !str_contains($page, '<video'), 'No unverified embedded third-party player');
 assert_reportage(str_contains($page, 'assets/vorige-editie.css\'))?>?v=10'), 'Cache busting');
 assert_reportage(str_contains($css, '.impression-video{display:grid;') && str_contains($css, 'aspect-ratio:16/9'), 'Responsive feature');

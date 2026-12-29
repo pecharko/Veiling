@@ -1,0 +1,105 @@
+{
+  "schema": 1,
+  "files": [
+    {
+      "path": "catalogus-public/invitation-tile.php",
+      "source_sha256": "9f559a8d2e422f2595b3ac456a0a0e584bfd97060fd75d0ac8298c3ab26f8e80",
+      "remote_sha256": "ABSENT"
+    },
+    {
+      "path": "catalogus-public/public-header.php",
+      "source_sha256": "a31e7128d441178bd73bb14644c41827c59ae82058c4147f615a6c563f043215",
+      "remote_sha256": "ABSENT"
+    },
+    {
+      "path": "catalogus-public/assets/catalogus.css",
+      "source_sha256": "f5eb175120a356a07faba3da94e26c978f4b5f269ebc3cddcfb2719965644c41",
+      "remote_sha256": "dcca9798ab5128fcffa60744449b5b890f6aa80bb7f088db3a7b8ee266a82572"
+    },
+    {
+      "path": "catalogus-public/assets/catalogus.js",
+      "source_sha256": "776b0952738d33d444b1e5ac6872c062422b7f4941341756890ba3ae086c642d",
+      "remote_sha256": "c7370f16b28819782d488a705c48c84b64264caad44d1d574d5596a14ef9928c"
+    },
+    {
+      "path": "catalogus-public/assets/home-recruitment-preview.css",
+      "source_sha256": "50cf454b2c0e17bc18258163bddae1f5a42b04b62d35152ff60bda6d1e6f7b34",
+      "remote_sha256": "a1c02a50fb469e62ba8437416bd466e26b4ceb1a997b31f33f1f670b3eb10949"
+    },
+    {
+      "path": "catalogus-public/assets/homepage-bundle.css",
+      "source_sha256": "d8b9cde143ff02dc6c9347cb38b0aa3afd01daf21b81b86a13e918c97abb28cf",
+      "remote_sha256": "3a27da267bce6a7ba34649e121d8ff1d174193d754e90c046b159ea3f09898f0"
+    },
+    {
+      "path": "catalogus-public/assets/kavels.css",
+      "source_sha256": "7b08e41abce5b4378c0aa2959b9e958093a012fdf7e914ad825fae23fd71dee8",
+      "remote_sha256": "e118f20b4fa27410e4351b9c3598fb57314218804a4b613c9022dbed59632103"
+    },
+    {
+      "path": "catalogus-public/assets/public-buttons.css",
+      "source_sha256": "cff2ce72d3385d23a92b565066ca159c45ab730b3db03befeb3025aa1ffdbe27",
+      "remote_sha256": "e850d290c981a811bd70e9218bf639e64d1cce0dd1f8812d38819a88ba9afe5a"
+    },
+    {
+      "path": "catalogus-public/admin/instellingen.php",
+      "source_sha256": "315d0ba3016f65383d8e5471e351b3ccc2e99ce10df1061d3259ccdfde965dee",
+      "remote_sha256": "5af19e9e21ea4586d7e647bb9a0ad415be96f5bafb703360c0fc2352521a081f"
+    },
+    {
+      "path": "catalogus-public/goede-doel.php",
+      "source_sha256": "9eefaa7ae6d8c7f4ed3266c244531422273e4c0f4655169cc5c0a0b21535788b",
+      "remote_sha256": "bf373e0cfe63359911f3c9baf8880276217f65235366bfed277de14098dea4c0"
+    },
+    {
+      "path": "catalogus-public/index.php",
+      "source_sha256": "710402ef17ff23f2e5f6ed544dae2abdc3ecd7864cf443211db8ea1c52fa0c1a",
+      "remote_sha256": "45c543f2d598fda0672193752de833f954397f2fd0935ac7696c3fed2f304a92"
+    },
+    {
+      "path": "catalogus-public/kavel.php",
+      "source_sha256": "4db3ffb1dba4313f6bf87759e269d8f613eafbd81451210402a999aaa11ac8fd",
+      "remote_sha256": "c65398bc0e15a1d6add6655e22eee7bd7b0cce04e89cc81e089359c9227c81d7"
+    },
+    {
+      "path": "catalogus-public/kavels.php",
+      "source_sha256": "a0c40578d444332d094b087cd0fca3a503f612fae8eb7eeecb133515f10dfad2",
+      "remote_sha256": "db8a5f8b253b969f4f487b4074a2c8de03d8b4a72f58ff1ff0c7b695a3383fbb"
+    },
+    {
+      "path": "catalogus-public/kunstenaar-interesse.php",
+      "source_sha256": "766391fc357a4e2a410fb98627e5f6245c0db0c887b25e127f2964fb4d069f07",
+      "remote_sha256": "90659574174958554fb8ef4b25d69c1e6e44746e11654b70da04ca16ee1af915"
+    },
+    {
+      "path": "catalogus-public/kunstenaar.php",
+      "source_sha256": "17e8dba465f93f702bcd4199981d787932af2635d296c32c799564a6b23ea166",
+      "remote_sha256": "7f029bb9aeed2380573be20f5144f219844fc10d7e57d600724782c0d3958179"
+    },
+    {
+      "path": "catalogus-public/kunstenaars.php",
+      "source_sha256": "a78c3371cad08dcd047424332e7eed4bd693a2c3092cda6d7a3f57f0429b26f5",
+      "remote_sha256": "df5efd914a66d4e9307f3acd047b967a1f567b6630bdeb46a5abbe25f00f672b"
+    },
+    {
+      "path": "catalogus-public/kunstenaarsformulier.php",
+      "source_sha256": "b50602fe3891ae4c647bddecdae7ea5aca9f64cec39fba74d6911ba7263ba069",
+      "remote_sha256": "0aa86453bcd0b8bc4def99f1354396cb09189186c3028e13127c352661029448"
+    },
+    {
+      "path": "catalogus-public/kunstwerk-interesse.php",
+      "source_sha256": "81c85cd9a0eb4bb08e6067909ba5669ceb9d987c8144dc8468b27966b0b41594",
+      "remote_sha256": "4cb6ad3e4737a786837c256fef2e219c76435ef00518c4f7b50be81419f9b9aa"
+    },
+    {
+      "path": "catalogus-public/privacy.php",
+      "source_sha256": "f4f583f861208ff9e1039514a72e9eace1757b1fd51de3f5e257c65f597da898",
+      "remote_sha256": "962b98a1b28645ef4e8e9983af8ea8c08677030357e1c5e47208c3ffd65304a2"
+    },
+    {
+      "path": "catalogus-public/vorige-editie.php",
+      "source_sha256": "cc97a01e448061425d7878b1b137dfe981a2c02ec65997e7cbfc364ccac209b0",
+      "remote_sha256": "472927711ba84f2a145a911812277abffa33fb5eb4e6c4f5f881f6c71998efda"
+    }
+  ]
+}

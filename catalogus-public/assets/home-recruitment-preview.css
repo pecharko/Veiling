@@ -54,3 +54,18 @@ section.front-recruit .front-recruit-button:hover {
     aspect-ratio:1;
   }
 }
+
+@media screen and (max-width: 767px) {
+  section.front-recruit .front-recruit-illustration {
+    display: none;
+  }
+
+  section.front-recruit .front-recruit-artist-grid {
+    width: calc(100% - 32px);
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  section.front-recruit .front-recruit-benefits {
+    grid-column: auto;
+  }
+}

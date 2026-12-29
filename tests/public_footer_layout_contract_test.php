@@ -10,7 +10,7 @@ $pages = [
 ];
 $expected = '<footer class="footer"><div class="shell footer-inner public-footer-inner">'
     . '<span class="footer-brand"><strong>41 LOKEREN · VEILING 2027</strong></span>'
-    . '<p class="footer-secondary-note">Geen online biedingen. Geen registratie vereist.</p>'
+    . '<p class="footer-secondary-note">Bieden gebeurt live in de zaal – vrije toegang, geen online biedingen of registratie vereist.</p>'
     . '<a href="<?=e(url(\'privacy.php\'))?>">Privacy</a>'
     . '<a href="https://pecharko-website.pages.dev/">Designed by Pecharko</a>'
     . '<?php public_social_footer(); ?></div></footer>';
@@ -23,7 +23,7 @@ foreach ($pages as $file) {
         throw new RuntimeException('Public page must reuse the complete shared footer: ' . $file);
     }
     $styles = $file === 'index.php'
-        ? "assets/homepage-bundle.css'))?>?v=17"
+        ? "assets/homepage-bundle.css'))?>?v=19"
         : "assets/public-footer.css'))?>?v=1";
     if (substr_count($source, $styles) !== 1) {
         throw new RuntimeException('Public page must load footer stylesheet once: ' . $file);

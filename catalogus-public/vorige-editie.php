@@ -4,7 +4,6 @@ require dirname(__DIR__) . '/private/bootstrap.php';
 require_once dirname(__DIR__) . '/private/public_photo_cache.php';
 require_once dirname(__DIR__) . '/private/public_social_footer.php';
 require_public_site_online();
-$published = (int)(settings()['is_published'] ?? 0) === 1 || admin_preview_active();
 require_once dirname(__DIR__) . '/private/visitor_stats.php';
 track_catalog_view();
 $photos = [
@@ -40,7 +39,7 @@ function impression_photo(array $photo, int $index, string $class = ''): void {
   <title>De vorige editie in beeld · 41 Lokeren</title>
   <?php if (!admin_preview_active()): ?><link rel="canonical" href="https://41lokeren.be/vorige-editie.php"><?php endif; ?>
   <link rel="icon" type="image/png" sizes="48x48" href="<?=e(url('favicon.png', ['v' => 19]))?>">
-  <link rel="stylesheet" href="<?=e(url('assets/catalogus.css'))?>?v=216"><link rel="stylesheet" href="<?=e(url('assets/public-buttons.css'))?>?v=5">
+  <link rel="stylesheet" href="<?=e(url('assets/catalogus.css'))?>?v=220"><link rel="stylesheet" href="<?=e(url('assets/public-buttons.css'))?>?v=8">
   <link rel="stylesheet" href="<?=e(url('assets/home-v18.css'))?>?v=184">
   <link rel="stylesheet" href="<?=e(url('assets/vorige-editie.css'))?>?v=10">
   <link rel="stylesheet" href="<?=e(url('assets/public-footer.css'))?>?v=1">
@@ -48,21 +47,7 @@ function impression_photo(array $photo, int $index, string $class = ''): void {
 <body class="impression-page">
 <?php admin_preview_banner(); ?>
 <a class="impression-skip" href="#impressie">Naar de inhoud</a>
-<header class="site-header front-header" id="top">
-  <div class="shell header-inner front-header-inner">
-    <a class="brand front-brand" href="<?=e(url('index.php'))?>" aria-label="41 Lokeren - naar startpagina">
-      <span class="brand-mark" aria-hidden="true"></span>
-      <span class="brand-name">41 LOKEREN <small>KUNSTVEILING</small></span>
-    </a>
-    <nav class="header-nav front-nav" aria-label="Hoofdnavigatie">
-      <a href="<?=e(url('index.php'))?>">Home</a>
-      <?php if ($published): ?><a href="<?=e(url('kavels.php'))?>">Bekijk kavels</a><?php endif; ?>
-      <a href="<?=e(url('kunstenaars.php'))?>">Kunstenaars</a>
-      <a href="<?=e(url('goede-doel.php'))?>">De goede doelen</a>
-    </nav>
-    <?php require __DIR__ . '/mobile-menu.php'; ?>
-  </div>
-</header>
+<?php require __DIR__ . '/public-header.php'; ?>
 <main id="impressie">
   <div class="impression-top-actions shell">
     <a class="back-link" href="<?=e(url('index.php'))?>">← Terug naar startpagina</a>
@@ -103,12 +88,12 @@ function impression_photo(array $photo, int $index, string $class = ''): void {
       <h2 id="impression-video-title">Alderande vzw:<br><em>een nieuwe soepkar.</em></h2>
       <p>TV Oost bracht een reportage over tien jaar soepkar in Lokeren en de gloednieuwe soepkar van Alderande vzw. Bekijk het verhaal bij de oorspronkelijke uitgever.</p>
     </div>
-    <a class="impression-video-card" href="https://www.tvoost.be/nieuws/alderande-vzw-in-lokeren-viert-tien-jaar-soepkar-met-een-gloednieuwe-soepkar-209982" aria-label="Bekijk de TV Oost-reportage over de soepkar van Alderande vzw (opent in hetzelfde tabblad)">
+    <a class="impression-video-card" href="https://www.tvoost.be/nieuws/alderande-vzw-in-lokeren-viert-tien-jaar-soepkar-met-een-gloednieuwe-soepkar-209982" target="_blank" rel="noopener noreferrer" aria-label="Bekijk de TV Oost-reportage over de soepkar van Alderande vzw (opent in een nieuw tabblad)">
       <span class="impression-video-play" aria-hidden="true">▶</span>
       <span class="impression-video-card-copy">
         <span class="impression-video-kicker">REPORTAGE · TV OOST</span>
         <strong>Bekijk de reportage</strong>
-        <span>Opent bij TV Oost in hetzelfde tabblad</span>
+        <span>Opent bij TV Oost in een nieuw tabblad</span>
       </span>
     </a>
   </section>
@@ -119,7 +104,7 @@ function impression_photo(array $photo, int $index, string $class = ''): void {
     <div class="impression-next-actions"><a class="back-link" href="<?=e(url('index.php'))?>">← Terug naar startpagina</a></div>
   </section>
 </main>
-<footer class="footer"><div class="shell footer-inner public-footer-inner"><span class="footer-brand"><strong>41 LOKEREN · VEILING 2027</strong></span><p class="footer-secondary-note">Geen online biedingen. Geen registratie vereist.</p><a href="<?=e(url('privacy.php'))?>">Privacy</a><a href="https://pecharko-website.pages.dev/">Designed by Pecharko</a><?php public_social_footer(); ?></div></footer>
+<footer class="footer"><div class="shell footer-inner public-footer-inner"><span class="footer-brand"><strong>41 LOKEREN · VEILING 2027</strong></span><p class="footer-secondary-note">Bieden gebeurt live in de zaal – vrije toegang, geen online biedingen of registratie vereist.</p><a href="<?=e(url('privacy.php'))?>">Privacy</a><a href="https://pecharko-website.pages.dev/">Designed by Pecharko</a><?php public_social_footer(); ?></div></footer>
 
 </body>
 </html>

@@ -111,14 +111,17 @@
 .directory-count { margin: 0; color: var(--directory-muted); font-size: .875rem; }
 .directory-reset { align-self: center; color: var(--directory-wine); text-decoration: underline; font-size: .875rem; }
 .directory-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; }
+.directory-card,
+.directory-grid > .invitation-tile {
+  border: 1px solid var(--directory-border);
+  background: #fffdf9;
+}
+
 .directory-card {
   min-width: 0;
   display: flex;
   flex-direction: column;
   overflow: hidden;
-  border-radius: 12px;
-  border: 1px solid var(--directory-border);
-  background: #fffdf9;
 }
 .directory-photo { position: relative; aspect-ratio: 1.5; overflow: hidden; background: #eee5da; }
 .directory-photo a { position: absolute; inset: 0; }

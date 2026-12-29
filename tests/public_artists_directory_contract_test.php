@@ -37,7 +37,7 @@ if (preg_match('/SELECT\\s+s\\.\\*/i',$page)) throw new RuntimeException('Artist
 if (preg_match('/\\$artist\\[(?:\\x27|\\x22)(?:email|bank_account_iban|mobile_number|street|created_by_name)/i',$page)) {
     throw new RuntimeException('Artist directory must not expose seller private fields');
 }
-if (!str_contains($home,"url('kunstenaars.php')")) throw new RuntimeException('Artist directory missing from home navigation');
+if (!str_contains($home,"public-header.php")) throw new RuntimeException('Artist directory missing from home navigation');
 if (!str_contains($profile,'Kunstenaar niet gevonden.')) throw new RuntimeException('Artist profile gate missing');
 if (!str_contains($css,'.artists-overview-card') || !str_contains($css,'@media(max-width:580px)')) {
     throw new RuntimeException('Artist directory layout missing mobile breakpoints');

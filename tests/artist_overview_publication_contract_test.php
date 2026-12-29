@@ -26,7 +26,7 @@ foreach ([
     'if (!$artistsOverviewEnabled):',
     'Binnenkort vind je hier een overzicht van de deelnemende kunstenaars.',
     "s.artist_published=1",
-    'elseif (!$artists):',
+    'elseif ($artists || ($artistTileEnabled && $page === 1)):',
 ] as $expected) {
     if (!str_contains($page, $expected)) {
         throw new RuntimeException('Public artists switch missing: ' . $expected);
