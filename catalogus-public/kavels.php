@@ -138,8 +138,8 @@ $clearFilters = ($split ? ['deel' => $section] : []) + $favoriteFilters;
   <link rel="icon" type="image/png" sizes="48x48" href="<?=e(url('favicon.png', ['v' => 19]))?>">
   <link rel="stylesheet" href="<?=e(url('assets/catalogus.css'))?>?v=216">
   <link rel="stylesheet" href="<?=e(url('assets/homepage-bundle.css'))?>?v=17">
-  <link rel="stylesheet" href="<?=e(url('assets/kavels.css'))?>?v=2">
-  <script src="<?=e(url('assets/catalogus.js'))?>?v=4" defer></script>
+  <link rel="stylesheet" href="<?=e(url('assets/kavels.css'))?>?v=3">
+  <script src="<?=e(url('assets/catalogus.js'))?>?v=5" defer></script>
 </head>
 <body class="lot-directory" data-favorites="<?=$onlyFavorites ? '1' : '0'?>">
 <?php admin_preview_banner(); ?>
@@ -158,7 +158,7 @@ $clearFilters = ($split ? ['deel' => $section] : []) + $favoriteFilters;
       <a href="<?=e(url('vorige-editie.php'))?>">Vorige editie</a>
       <?php if (!empty($s['contact_email'])): ?><a class="front-contact-link" href="mailto:<?=e($s['contact_email'])?>">Contact</a><?php endif; ?>
       <?php if ($published): ?>
-        <a id="favoriteLink" class="header-favorites" href="<?=e($resultsLink($filters + ['favorieten' => 1]))?>" aria-label="Mijn favorieten"><span aria-hidden="true">♡</span> <span id="favoriteCount">0</span></a>
+        <a id="favoriteLink" class="header-favorites" href="<?=e($resultsLink($onlyFavorites ? $filters : $filters + ['favorieten' => 1]))?>" aria-label="<?= $onlyFavorites ? 'Toon alle kavels' : 'Mijn favorieten' ?>"><span aria-hidden="true"><?= $onlyFavorites ? '♥' : '♡' ?></span> <span id="favoriteCount">0</span></a>
       <?php endif; ?>
       <a class="directory-button directory-button--primary" href="<?=e(url('kunstwerk-interesse.php'))?>">Werk aanbieden <span aria-hidden="true">→</span></a>
     </nav>
@@ -224,7 +224,7 @@ $clearFilters = ($split ? ['deel' => $section] : []) + $favoriteFilters;
     </div>
     <?php endif; ?>
     <form class="directory-filters" method="get" action="<?=e($catalogLink())?>#kavelresultaten">
-      <?php foreach (($split ? ['deel' => $section] : []) + $favoriteFilters as $key => $value): ?>
+      <?php foreach (($split ? ['deel' => $section] : []) + ($sort !== '' ? ['sorteren' => $sort] : []) + $favoriteFilters as $key => $value): ?>
         <input type="hidden" name="<?=e($key)?>" value="<?=e($value)?>">
       <?php endforeach; ?>
       <div class="directory-filter-summary">
@@ -244,7 +244,6 @@ $clearFilters = ($split ? ['deel' => $section] : []) + $favoriteFilters;
             ['categorie', 'Categorie', $category, ['' => 'Alle categorieën'] + array_combine(array_map('strval', $categories), $categories)],
             ...($split ? [['prijs', $section === 'markt' ? 'Marktprijs' : 'Startbod', $price, $priceOptions]] : []),
             ['status', 'Status', $status, $statusOptions],
-            ['sorteren', 'Sorteren op', $sort, $sortOptions],
         ] as [$key, $label, $selected, $options]): ?>
           <label>
             <span><?=e($label)?></span>

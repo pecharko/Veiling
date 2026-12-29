@@ -30,7 +30,9 @@
     const n = document.querySelector('#favoriteCount'); if (n) n.textContent = String(saved.length);
     for (const id of ['favoriteLink', 'favoritesOnly']) {
       const link = document.getElementById(id);
-      if (link) link.href = favoritesUrl(link.href).href;
+      if (link && (id !== 'favoriteLink' || document.body.dataset.favorites !== '1')) {
+        link.href = favoritesUrl(link.href).href;
+      }
     }
   }
   // Delegated favourites also work after switching catalog sections without a reload.
@@ -78,6 +80,9 @@
         throw new Error('Catalog section missing');
       }
       oldSection.replaceWith(document.importNode(newSection, true));
+      const favoriteLink = document.getElementById('favoriteLink');
+      const nextFavoriteLink = html.getElementById('favoriteLink');
+      if (favoriteLink && nextFavoriteLink) favoriteLink.setAttribute('href', nextFavoriteLink.getAttribute('href'));
       window.history.pushState({ catalogSection: true }, '', next.pathname + next.search);
       displayedCatalogUrl = next.pathname + next.search;
       paint();

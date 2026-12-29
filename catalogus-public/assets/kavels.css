@@ -69,6 +69,12 @@
 .lot-directory .front-header .front-nav .directory-button--primary { color: white !important; }
 .directory-button--primary:hover,
 .lot-directory .front-header .directory-button--primary:hover { background: #690011; color: white; }
+.lot-directory[data-favorites="1"] .front-header .front-nav .header-favorites {
+  background: var(--directory-wine);
+  border-color: var(--directory-wine);
+  color: white !important;
+}
+.lot-directory[data-favorites="1"] .front-header .front-nav .header-favorites:hover { background: #690011; }
 .directory-results { scroll-margin-top: 1rem; }
 .directory-filters { margin: 0 0 22px; }
 .directory-filter-summary,

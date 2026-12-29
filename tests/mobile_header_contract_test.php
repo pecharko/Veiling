@@ -37,6 +37,7 @@ foreach ($pages as $pageName) {
     $expectedVersion = match ($pageName) {
         'kavel.php' => 214,
         'kunstenaar.php' => 209,
+        'kunstenaars.php' => 217,
         default => 216,
     };
     $hasSiteHeader = !in_array($pageName, ['kavel.php', 'kunstenaar.php'], true);

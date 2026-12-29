@@ -36,7 +36,7 @@ $artists = $stmt->fetchAll(PDO::FETCH_ASSOC);
   <title>Onze kunstenaars · 41 Lokeren</title>
   <?php if (!admin_preview_active()): ?><link rel="canonical" href="https://41lokeren.be/kunstenaars.php"><?php endif; ?>
   <link rel="icon" type="image/png" sizes="48x48" href="<?=e(url('favicon.png', ['v' => 19]))?>">
-  <link rel="stylesheet" href="<?=e(url('assets/catalogus.css'))?>?v=216"><link rel="stylesheet" href="<?=e(url('assets/public-buttons.css'))?>?v=5">
+  <link rel="stylesheet" href="<?=e(url('assets/catalogus.css'))?>?v=217"><link rel="stylesheet" href="<?=e(url('assets/public-buttons.css'))?>?v=5">
   <link rel="stylesheet" href="<?=e(url('assets/public-footer.css'))?>?v=1">
 </head>
 <body>
@@ -49,9 +49,17 @@ $artists = $stmt->fetchAll(PDO::FETCH_ASSOC);
 <main class="shell artists-overview">
   <a class="back-link" href="<?=e(url('index.php'))?>">← Terug naar startpagina</a>
   <div class="artists-overview-heading">
-    <p class="eyebrow">DE MENSEN ACHTER DE KUNST</p>
-    <h1>Ontmoet onze kunstenaars</h1>
-    <p>Elk werk heeft een maker en een verhaal. Ontdek de kunstenaars die deelnemen aan de veiling van 41 Lokeren.</p>
+    <div>
+      <h1>Ontmoet onze kunstenaars</h1>
+      <p>Elk werk heeft een maker en een verhaal. Ontdek de kunstenaars die hun talent inzetten voor <?= (int)($settings['show_good_causes'] ?? 0) === 1 || admin_preview_active() ? 'Emiliani en Matinu vzw' : 'het goede doel' ?>.</p>
+    </div>
+    <?php if ((int)($settings['show_artist_recruitment'] ?? 1) === 1): ?>
+      <aside class="artists-overview-invite">
+        <h2>Ben jij kunstenaar en wil je ook deelnemen?</h2>
+        <p>Stel jouw werk tentoon en steun het goede doel.<br>We verwelkomen graag creatief talent.</p>
+        <a href="<?=e(url('kunstenaar-interesse.php'))?>">Meld je aan als kunstenaar <span aria-hidden="true">→</span></a>
+      </aside>
+    <?php endif; ?>
   </div>
   <?php if (!$artistsOverviewEnabled): ?>
     <section class="artists-overview-empty" aria-label="Kunstenaars binnenkort beschikbaar">

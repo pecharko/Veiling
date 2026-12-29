@@ -56,6 +56,20 @@ async function checkFavorites(page, base, lot) {
   await page.getByRole('link', { name: '← Terug naar de catalogus' }).click();
   await page.waitForURL(base + '/kavels.php#kavelresultaten');
   await checkState(cardFavorite, true);
+  const headerFavorite = page.locator('#favoriteLink');
+  if (await headerFavorite.isVisible()) {
+    await headerFavorite.click();
+    await page.waitForURL(url => url.searchParams.get('favorieten') === '1');
+    await page.mouse.move(0, 0);
+    const offer = page.locator('.front-nav .directory-button--primary');
+    const background = element => element.evaluate(el => getComputedStyle(el).backgroundColor);
+    assert.equal(await background(headerFavorite), await background(offer));
+    assert.equal(await headerFavorite.getAttribute('aria-label'), 'Toon alle kavels');
+    await headerFavorite.click();
+    await page.waitForURL(url => !url.searchParams.has('favorieten'));
+    assert.notEqual(await background(headerFavorite), await background(offer));
+    assert(await page.locator('.directory-card').count() > 1);
+  }
   await page.locator('#favoritesOnly').click();
   await page.waitForURL(url => url.searchParams.get('favorieten') === '1' && url.searchParams.get('nummers') === String(lot));
   assert.equal(await page.locator('.directory-card').count(), 1);
@@ -72,7 +86,7 @@ async function checkFavorites(page, base, lot) {
 async function checkCatalogFilters(page, base, lot) {
   await visit(page, base, '/kavels.php');
   await page.getByRole('searchbox', { name: 'Zoek een kavel' }).fill(String(lot));
-  await page.getByLabel('Sorteren op').selectOption('nummer');
+  assert.equal(await page.getByLabel('Sorteren op').count(), 0);
   await page.getByRole('button', { name: 'Zoeken', exact: true }).click();
   await page.waitForURL(url => url.searchParams.get('zoek') === String(lot));
   const matchingLot = page.locator('.directory-card-link[href="/kavel.php?nr=' + lot + '"]');

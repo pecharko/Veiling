@@ -253,11 +253,46 @@ body{background:#fffaf6;color:var(--ink)}
 .artists-overview .front-btn-outline{border-color:#668073;color:#3c5448;background:rgba(255,255,255,.62)}
 .artists-overview .front-btn-outline:hover{background:#fff;color:#850015}
 @media(prefers-reduced-motion:reduce){.artists-overview .front-btn{transition:none}.artists-overview .front-btn:hover{transform:none}}
-.artists-overview-heading{text-align:center;max-width:720px;margin:0 auto 48px}
-.artists-overview-heading .eyebrow{font-size:11px;letter-spacing:.2em;color:#86776d}
-.artists-overview-heading h1{font:700 clamp(32px,3.4vw,48px)/1.1 Georgia,'Times New Roman',serif;letter-spacing:-.035em;color:var(--wine);margin:10px 0 16px}
-@media(max-width:650px){.artists-overview-heading h1{font-size:36px}}
-.artists-overview-heading>p:last-child{font-size:16px;line-height:1.8;color:#655d56}
+.artists-overview-heading {
+  display:grid;
+  grid-template-columns:minmax(0,1fr) minmax(240px,32%);
+  align-items:start;
+  gap:clamp(20px,4vw,54px);
+  margin:0 0 42px;
+  padding-bottom:clamp(24px,4vw,48px);
+  border-bottom:1px solid #e8ddd2;
+}
+.artists-overview-heading h1 {
+  max-width:15ch;
+  margin:0 0 16px;
+  color:var(--wine);
+  font:700 clamp(2.4rem,5vw,4.2rem)/1.08 Georgia,serif;
+  letter-spacing:-.035em;
+}
+.artists-overview-heading > div p { max-width:58ch; margin:0; color:#655d56; line-height:1.6; }
+.artists-overview-invite {
+  padding:clamp(16px,2.4vw,24px);
+  border:1px solid #e8ddd2;
+  border-radius:12px;
+  background:#f7efe3;
+  color:#2f2924;
+}
+.artists-overview-invite h2 { margin:0; font:700 clamp(1.2rem,2.3vw,1.5rem)/1.2 Georgia,serif; }
+.artists-overview-invite p { margin:.5rem 0 .9rem; font-size:.9rem; line-height:1.55; }
+.artists-overview-invite a {
+  display:inline-flex;
+  align-items:center;
+  gap:.35rem;
+  min-height:44px;
+  padding:.5rem .85rem;
+  border-radius:7px;
+  background:var(--wine);
+  color:#fff;
+  font-size:.875rem;
+  font-weight:700;
+}
+.artists-overview-invite a:hover { background:#690011; }
+@media(max-width:650px){.artists-overview-heading{grid-template-columns:1fr}}
 .artists-overview-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:clamp(14px,1.8vw,24px)}
 .artists-overview-card{position:relative;display:block;min-width:0;background:#faf8f5;color:#302a26;text-decoration:none;border:1px solid #e8ddd2;transition:transform .2s ease,box-shadow .2s ease}
 .artists-overview-card:hover{transform:translateY(-3px);box-shadow:0 16px 34px rgba(45,26,20,.1);text-decoration:none}
