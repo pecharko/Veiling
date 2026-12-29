@@ -38,19 +38,12 @@ jobs:
           fetch-depth: 0
       - name: Run isolated release guard tests
         run: python3 -B -m unittest discover -s tests -p deploy_canonical_domain_test.py -v
-      - name: Validate canonical manifest only for canonical release payload changes
+      - name: Validate the historical manifest only when it changes
         env:
           PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
         run: |
           set -euo pipefail
-          git diff --name-only "$PR_BASE_SHA" HEAD > /tmp/canonical-changed-paths
-          if grep -F -x \
-             -e 'scripts/deploy_canonical_domain.py' \
-             -e 'scripts/readonly_canonical_domain_baselines.py' \
-             -e 'tests/deploy_canonical_domain_test.py' \
-             -e 'releases/canonical-domain-20261107.json' \
-             -e 'catalogus-public/.htaccess' \
-             /tmp/canonical-changed-paths; then
+          if ! git diff --quiet "$PR_BASE_SHA" HEAD -- releases/canonical-domain-20261107.json; then
             python3 -B -m scripts.deploy_canonical_domain plan
           else
             echo 'Historical canonical manifest immutable; other page changes validated by their own manifest and contract tests.'

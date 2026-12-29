@@ -1,0 +1,10 @@
+{
+  "schema": 1,
+  "files": [
+    {
+      "path": "catalogus-public/.htaccess",
+      "source_sha256": "aa9b02f36e79dbc0175d3ea70b91fe3765c569bda4d2041e38bfc856ec3a87a4",
+      "remote_sha256": "68cca0138e263c5b63ec86c17f7210493b57aea9cf716c9d5c97cf698a0c5722"
+    }
+  ]
+}

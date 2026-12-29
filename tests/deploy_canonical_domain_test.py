@@ -22,7 +22,7 @@ class CanonicalDomainReleaseTests(unittest.TestCase):
             "catalogus-public/pecharko.php",
             "catalogus-public/vorige-editie.php",
         ))
-        self.assertNotIn("private/snapshots.php", adapter.ALLOWED)
+        self.assertNotIn("private/snapshots.php", adapter.TARGETS)
 
     def test_no_manifest_fail_closed(self):
         with TemporaryDirectory() as tmp:
@@ -127,7 +127,7 @@ class CanonicalDomainReleaseTests(unittest.TestCase):
         self.assertIs(adapter.canonical_evidence_validate(event, ovh_deploy_evidence_contract.validate), event)
         altered = json.loads(json.dumps(event))
         altered["files"][0]["path"] = "private/.env"
-        with self.assertRaisesRegex(ValueError, "exact five-file"):
+        with self.assertRaisesRegex(ValueError, "exact release scope"):
             adapter.canonical_evidence_validate(altered, ovh_deploy_evidence_contract.validate)
         invalid = json.loads(json.dumps(event))
         invalid["files"][0]["readback_sha256"] = "c"*64
@@ -136,17 +136,60 @@ class CanonicalDomainReleaseTests(unittest.TestCase):
 
     def test_valid_confirmation_without_offsite_backup_still_denied(self):
         sha = "a" * 40
-        owner_approval = adapter.AUTH_PREFIX + adapter.RELEASE_ID + "-" + sha
+        for release_id in (adapter.RELEASE_ID, adapter.HOMEPAGE_RELEASE_ID):
+            owner_approval = adapter.AUTH_PREFIX + release_id + "-" + sha
+            with self.subTest(release_id=release_id), patch.dict(os.environ, {
+                "GITHUB_SHA": sha, "DEPLOY_CONFIRMATION": owner_approval,
+                "PROTECTED_HTACCESS_BACKUP_SHA": ""
+            }), patch.object(adapter, "guarded_load", return_value=(
+                {"schema": 1, "files": []}, {}, {adapter.HTACCESS: "b"*64}
+            )), patch.object(adapter.engine, "run", side_effect=AssertionError("Must not run")):
+                with patch.object(sys, "argv", ["adapter", "deploy"]), self.assertRaisesRegex(
+                    ValueError, "offsite .htaccess backup attestation"
+                ):
+                    adapter.main(release_id)
+
+    def test_homepage_release_adds_only_homepage_prefix_to_existing_bytes(self):
+        prefix = (b"RewriteEngine On\n\nRewriteCond %{REQUEST_METHOD} ^(?:GET|HEAD)$\n"
+                  b"RewriteRule ^index\\.php$ https://41lokeren.be/ [R=301,L]")
+        template = prefix + b"\n\nRewriteCond %{HTTP_HOST} ^www\\.41lokeren\\.be$\n"
+        original = b"Options -Indexes\r\n# Existing production rules\r\n"
+        baseline = adapter.engine.digest(original)
+        with TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            source = root / adapter.HTACCESS
+            source.parent.mkdir()
+            source.write_bytes(template)
+            entry = {"path": adapter.HTACCESS, "source_sha256": adapter.engine.digest(template),
+                     "remote_sha256": baseline}
+            manifest = root / adapter.HOMEPAGE_MANIFEST
+            manifest.parent.mkdir()
+            manifest.write_text(json.dumps({"schema": 1, "files": [entry]}))
+            with patch.object(adapter, "read_pinned_htaccess", return_value=original) as read:
+                _, source_payload, _ = adapter.guarded_load(adapter.HOMEPAGE_RELEASE_ID, source_root=root)
+                read.assert_not_called()
+                _, payload, expected = adapter.guarded_load(
+                    adapter.HOMEPAGE_RELEASE_ID, source_root=root, preserve_remote_htaccess=True)
+            self.assertEqual(source_payload, {adapter.HTACCESS: template})
+            self.assertEqual(payload, {adapter.HTACCESS: prefix + b"\n\n" + original})
+            self.assertEqual(expected, {adapter.HTACCESS: baseline})
+
+            for entries in ([{**entry, "remote_sha256": "ABSENT"}],
+                            [entry, {**entry, "path": "catalogus-public/index.php"}]):
+                manifest.write_text(json.dumps({"schema": 1, "files": entries}))
+                with self.assertRaises(ValueError):
+                    adapter.guarded_load(adapter.HOMEPAGE_RELEASE_ID, source_root=root)
+
+    def test_historical_confirmation_cannot_authorize_homepage_release(self):
+        sha = "a" * 40
         with patch.dict(os.environ, {
-            "GITHUB_SHA": sha, "DEPLOY_CONFIRMATION": owner_approval,
-            "PROTECTED_HTACCESS_BACKUP_SHA": ""
-        }), patch.object(adapter, "guarded_load", return_value=(
-            {"schema": 1, "files": []}, {}, {adapter.HTACCESS: "b"*64}
-        )), patch.object(adapter.engine, "run", side_effect=AssertionError("Must not run")):
+            "GITHUB_SHA": sha,
+            "DEPLOY_CONFIRMATION": adapter.AUTH_PREFIX + adapter.RELEASE_ID + "-" + sha,
+        }), patch.object(adapter.engine, "run", side_effect=AssertionError("Must not run")):
             with patch.object(sys, "argv", ["adapter", "deploy"]), self.assertRaisesRegex(
-                ValueError, "offsite .htaccess backup attestation"
+                ValueError, "Owner-bound canonical production authorization missing"
             ):
-                adapter.main()
+                adapter.main(adapter.HOMEPAGE_RELEASE_ID)
 
 
 if __name__ == "__main__":
