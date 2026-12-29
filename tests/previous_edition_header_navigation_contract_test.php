@@ -17,7 +17,7 @@ foreach ([
     "url('kunstenaars.php')",
     '>Kunstenaars</a>',
     "url('goede-doel.php')",
-    '>Het goede doel</a>',
+    '>De goede doelen</a>',
 ] as $expected) {
     if (!str_contains($nav, $expected)) throw new RuntimeException('Missing previous edition menu item: '.$expected);
 }

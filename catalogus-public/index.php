@@ -42,7 +42,7 @@ $title = (string)($s['title'] ?? 'Veilingcatalogus');
 $subtitle = (string)($s['subtitle'] ?? 'Een bijzondere selectie');
 ?><!doctype html>
 <html lang="nl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#850015"><meta name="description" content="<?=e($published ? "Bekijk de kavels, foto's en beschrijvingen van " . $title . ". Bieden gebeurt uitsluitend op locatie." : $title . ". Een veiling voor het goede doel, georganiseerd door 41 Lokeren.")?>"><title><?=e($title)?> | 41 Lokeren</title><?php if (!admin_preview_active()): ?><link rel="canonical" href="https://41lokeren.be/"><?php endif; ?><link rel="icon" type="image/png" sizes="48x48" href="<?=e(url('favicon.png', ['v' => 19]))?>"><link rel="stylesheet" href="<?=e(url('assets/catalogus.css'))?>?v=216">
-<link rel="stylesheet" href="<?=e(url('assets/homepage-bundle.css'))?>?v=15">
+<link rel="stylesheet" href="<?=e(url('assets/homepage-bundle.css'))?>?v=16">
 </head>
 <body data-legacy-catalog-url="<?=e(url('kavels.php'))?>">
   <?php admin_preview_banner(); ?>
@@ -55,7 +55,7 @@ $subtitle = (string)($s['subtitle'] ?? 'Een bijzondere selectie');
       <nav class="header-nav front-nav" aria-label="Hoofdnavigatie">
         <?php if ($published): ?><a href="<?=e(url('kavels.php'))?>">Bekijk kavels</a><?php endif; ?>
         <a href="<?=e(url('kunstenaars.php'))?>">Kunstenaars</a>
-        <a href="<?=e(url('goede-doel.php'))?>">Het goede doel</a>
+        <a href="<?=e(url('goede-doel.php'))?>">De goede doelen</a>
         <a href="<?=e(url('vorige-editie.php'))?>">Vorige editie</a>
         <?php if ((int)($s['show_report_issue_link'] ?? 0) === 1): ?><a href="https://github.com/pecharko/Veiling/issues/new/choose" rel="noreferrer">Probleem melden</a><?php endif; ?>
         <?php if(!empty($s['contact_email'])): ?><a class="front-contact-link" href="mailto:<?=e($s['contact_email'])?>">Contact</a><?php endif; ?>
@@ -72,11 +72,11 @@ $subtitle = (string)($s['subtitle'] ?? 'Een bijzondere selectie');
       <div class="shell front-hero-inner">
         <div class="front-hero-copy">
           <div class="front-hero-heading">
-            <img class="front-hero-art" src="<?=e(public_photo_url('assets/poster-41-transparent.webp'))?>"
-                 srcset="<?=e(public_photo_url('assets/poster-41-transparent-88.webp'))?> 88w,
-                   <?=e(public_photo_url('assets/poster-41-transparent-176.webp'))?> 176w,
-                   <?=e(public_photo_url('assets/poster-41-transparent.webp'))?> 390w"
-                 sizes="(max-width: 650px) 46px, (max-width: 1000px) 7vw, 78px" alt="" width="390" height="575">
+            <img class="front-hero-art" src="<?=e(public_photo_url('assets/veilinglogo-264.webp'))?>"
+                 srcset="<?=e(public_photo_url('assets/veilinglogo-88.webp'))?> 88w,
+                   <?=e(public_photo_url('assets/veilinglogo-176.webp'))?> 176w,
+                   <?=e(public_photo_url('assets/veilinglogo-264.webp'))?> 264w"
+                 sizes="(max-width: 650px) 46px, (max-width: 1000px) 7vw, 78px" alt="" width="264" height="316">
             <h1 id="front-title">2<sup>e</sup> Kunstveiling <span>voor het goede doel</span></h1>
             <p class="front-hero-intro">Kunst, lifestyle, antiek en vintage voor een warm verhaal</p>
           </div>
@@ -104,17 +104,6 @@ $subtitle = (string)($s['subtitle'] ?? 'Een bijzondere selectie');
         </div>
       </div>
     </section>
-
-    <div class="shell front-feature-grid">
-      <a class="front-feature-card front-feature-artists" aria-label="Deelnemende kunstenaars" href="<?=e(url('kunstenaars.php'))?>">
-        <span class="front-feature-artists-banner">
-          <img src="<?=e(public_photo_url('assets/deelnemende-kunstenaars-v4.webp'))?>"
-               alt="" width="1366" height="750" loading="lazy" decoding="async">
-          <span class="front-feature-artists-title" aria-hidden="true">Ontdek onze deelnemende kunstenaars</span>
-        </span>
-        <span class="front-btn front-btn-primary" aria-hidden="true">Deelnemende kunstenaars</span>
-      </a>
-    </div>
 
     <?php if ($showGoodCauses): ?>
     <section class="front-good-causes" aria-labelledby="front-good-causes-title">

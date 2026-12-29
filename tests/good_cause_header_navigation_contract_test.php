@@ -20,7 +20,7 @@ foreach ([
 ] as $required) {
     if (!str_contains($nav, $required)) throw new RuntimeException('Good cause header missing: '.$required);
 }
-foreach ([">Het goede doel</a>", "url('goede-doel.php')", 'Naar de veiling', 'front-header-cta'] as $forbidden) {
+foreach ([">De goede doelen</a>", "url('goede-doel.php')", 'Naar de veiling', 'front-header-cta'] as $forbidden) {
     if (str_contains($nav, $forbidden)) throw new RuntimeException('Redundant good cause nav item: '.$forbidden);
 }
 $homePos = strpos($nav, '>Home</a>');

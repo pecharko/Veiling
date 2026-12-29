@@ -35,7 +35,7 @@ $published = (int)(settings()['is_published'] ?? 0) === 1 || admin_preview_activ
       <a href="<?=e(url('index.php'))?>">Home</a>
       <?php if ($published): ?><a href="<?=e(url('kavels.php'))?>">Bekijk kavels</a><?php endif; ?>
       <a href="<?=e(url('kunstenaars.php'))?>">Kunstenaars</a>
-      <a href="<?=e(url('goede-doel.php'))?>">Het goede doel</a>
+      <a href="<?=e(url('goede-doel.php'))?>">De goede doelen</a>
       <a href="<?=e(url('vorige-editie.php'))?>">Vorige editie</a>
     </nav>
     <?php require __DIR__ . '/mobile-menu.php'; ?>

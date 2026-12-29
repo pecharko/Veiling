@@ -39,7 +39,7 @@ if (array_key_exists('afbeelding', $_GET)) {
   <meta name="description" content="<?=e($showGoodCauses
     ? 'De kunstveiling van 41 Lokeren steunt Emiliani en Matinu vzw. Ontdek wat die steun mogelijk maakt.'
     : 'Lees waarom 41 Lokeren een veiling voor het goede doel organiseert en hoe je kunt bijdragen.')?>">
-  <title>Het goede doel · 41 Lokeren</title>
+  <title>De goede doelen · 41 Lokeren</title>
   <?php if (!admin_preview_active()): ?><link rel="canonical" href="https://41lokeren.be/goede-doel.php"><?php endif; ?>
   <link rel="icon" type="image/png" sizes="48x48" href="<?=e(url('favicon.png', ['v' => 19]))?>">
   <link rel="stylesheet" href="<?=e(url('assets/catalogus.css'))?>?v=216"><link rel="stylesheet" href="<?=e(url('assets/public-buttons.css'))?>?v=5">

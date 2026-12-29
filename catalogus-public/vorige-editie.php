@@ -58,7 +58,7 @@ function impression_photo(array $photo, int $index, string $class = ''): void {
       <a href="<?=e(url('index.php'))?>">Home</a>
       <?php if ($published): ?><a href="<?=e(url('kavels.php'))?>">Bekijk kavels</a><?php endif; ?>
       <a href="<?=e(url('kunstenaars.php'))?>">Kunstenaars</a>
-      <a href="<?=e(url('goede-doel.php'))?>">Het goede doel</a>
+      <a href="<?=e(url('goede-doel.php'))?>">De goede doelen</a>
     </nav>
     <?php require __DIR__ . '/mobile-menu.php'; ?>
   </div>

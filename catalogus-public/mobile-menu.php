@@ -17,7 +17,7 @@ $mobilePage = basename($_SERVER['SCRIPT_NAME'] ?? '');
     <?php endif; ?>
     <a href="<?=e(url('kunstenaars.php'))?>"<?= $mobilePage === 'kunstenaars.php' ? ' aria-current="page"' : '' ?>>Kunstenaars</a>
     <?php if ($mobilePage !== 'goede-doel.php'): ?>
-      <a href="<?=e(url('goede-doel.php'))?>">Het goede doel</a>
+      <a href="<?=e(url('goede-doel.php'))?>">De goede doelen</a>
     <?php endif; ?>
     <?php if ($mobilePage !== 'vorige-editie.php'): ?>
       <a href="<?=e(url('vorige-editie.php'))?>">Vorige editie</a>
