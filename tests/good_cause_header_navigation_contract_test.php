@@ -39,7 +39,7 @@ if (!preg_match('~' . preg_quote($topSection, '~') . '\s*' . preg_quote($homeRet
     || !str_contains($actions, "url('kavels.php')")
     || substr_count($source, $homeReturn) !== 1
     || substr_count($source, '>Vorige editie</a>') !== 1
-    || !str_contains($source, "assets/goede-doel.css'))?>?v=6")) {
+    || !str_contains($source, "assets/goede-doel.css'))?>?v=7")) {
     throw new RuntimeException('Expected a homepage link at the top and a catalog link at the bottom, and previous edition only in the header.');
 }
 echo "PASS good cause header and return link destinations.\n";

@@ -57,7 +57,7 @@ if ($artistsOverviewEnabled) {
 <?php admin_preview_banner(); ?>
 <header class="site-header"><div class="shell header-inner">
   <a href="<?=e(url('index.php'))?>" class="brand" aria-label="41 Lokeren - naar startpagina"><span class="brand-mark" aria-hidden="true"></span><span class="brand-name">41 LOKEREN <small>KUNSTVEILING</small></span></a>
-  <nav class="header-nav" aria-label="Hoofdnavigatie"><a href="<?=e(url('index.php'))?>">Home</a><?php if ($published): ?><a href="<?=e(url('kavels.php'))?>">Bekijk kavels</a><?php endif; ?><a href="<?=e(url('kunstenaars.php'))?>" aria-current="page">Kunstenaars</a><a href="<?=e(url('goede-doel.php'))?>">De goede doelen</a><a href="<?=e(url('vorige-editie.php'))?>">Vorige editie</a></nav>
+  <nav class="header-nav" aria-label="Hoofdnavigatie"><a href="<?=e(url('index.php'))?>">Home</a><?php if ($published): ?><a href="<?=e(url('kavels.php'))?>">Bekijk kavels</a><?php endif; ?><a href="<?=e(url('goede-doel.php'))?>">De goede doelen</a><a href="<?=e(url('vorige-editie.php'))?>">Vorige editie</a></nav>
   <?php require __DIR__ . '/mobile-menu.php'; ?>
 </div></header>
 <main class="shell artists-overview">

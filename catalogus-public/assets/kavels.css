@@ -7,12 +7,6 @@
   color: var(--directory-text);
 }
 .lot-directory .shell { width: min(1120px, calc(100% - 48px)); }
-.lot-directory .front-nav [aria-current="page"] {
-  color: var(--directory-wine);
-  text-decoration: underline;
-  text-decoration-thickness: 2px;
-  text-underline-offset: .62rem;
-}
 .lot-directory .front-header .front-nav { gap: clamp(12px, 2vw, 24px); }
 .directory-main { padding: clamp(24px, 4vw, 48px) 0 clamp(56px, 8vw, 96px); }
 .directory-main .directory-back { margin: 0 0 clamp(16px, 2.4vw, 26px); }

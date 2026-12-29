@@ -48,7 +48,7 @@ if (array_key_exists('afbeelding', $_GET)) {
   <link rel="icon" type="image/png" sizes="48x48" href="<?=e(url('favicon.png', ['v' => 19]))?>">
   <link rel="stylesheet" href="<?=e(url('assets/catalogus.css'))?>?v=216"><link rel="stylesheet" href="<?=e(url('assets/public-buttons.css'))?>?v=5">
   <link rel="stylesheet" href="<?=e(url('assets/home-v18.css'))?>?v=184">
-  <link rel="stylesheet" href="<?=e(url('assets/goede-doel.css'))?>?v=6">
+  <link rel="stylesheet" href="<?=e(url('assets/goede-doel.css'))?>?v=7">
   <link rel="stylesheet" href="<?=e(url('assets/public-footer.css'))?>?v=1">
 </head>
 <body>
@@ -73,11 +73,6 @@ if (array_key_exists('afbeelding', $_GET)) {
   <section class="cause-announcement" aria-labelledby="cause-announcement-title">
     <div class="shell cause-announcement-inner">
       <a class="back-link" href="<?=e(url('index.php'))?>">← Terug naar de startpagina</a>
-      <nav class="cause-breadcrumb" aria-label="Broodkruimelpad">
-        <a href="<?=e(url('index.php'))?>">Home</a>
-        <span aria-hidden="true">/</span>
-        <span aria-current="page">De goede doelen</span>
-      </nav>
       <?php if ($showGoodCauses): ?>
         <h1 id="cause-announcement-title">Twee goede doelen voor de kunstveiling</h1>
         <p class="cause-intro">De netto-opbrengst van de veiling wordt 50/50 verdeeld tussen twee bijzondere Lokerse projecten die kwetsbare mensen ondersteunen.</p>

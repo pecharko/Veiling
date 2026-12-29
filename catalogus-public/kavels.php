@@ -140,7 +140,7 @@ $clearFilters = ($split ? ['deel' => $section] : []) + $favoriteFilters;
   <link rel="icon" type="image/png" sizes="48x48" href="<?=e(url('favicon.png', ['v' => 19]))?>">
   <link rel="stylesheet" href="<?=e(url('assets/catalogus.css'))?>?v=216">
   <link rel="stylesheet" href="<?=e(url('assets/homepage-bundle.css'))?>?v=17">
-  <link rel="stylesheet" href="<?=e(url('assets/kavels.css'))?>?v=4">
+  <link rel="stylesheet" href="<?=e(url('assets/kavels.css'))?>?v=5">
   <script src="<?=e(url('assets/catalogus.js'))?>?v=6" defer></script>
 </head>
 <body class="lot-directory" data-favorites="<?=$onlyFavorites ? '1' : '0'?>">
@@ -152,7 +152,7 @@ $clearFilters = ($split ? ['deel' => $section] : []) + $favoriteFilters;
       <span class="brand-name">41 LOKEREN <small>KUNSTVEILING</small></span>
     </a>
     <nav class="header-nav front-nav" aria-label="Hoofdnavigatie">
-      <a href="<?=e($catalogLink())?>" aria-current="page">Bekijk kavels</a>
+      <a href="<?=e(url('index.php'))?>">Home</a>
       <a href="<?=e(url('kunstenaars.php'))?>">Kunstenaars</a>
       <?php if ($showGoodCauses): ?>
         <a href="<?=e(url('goede-doel.php'))?>">De goede doelen</a>
