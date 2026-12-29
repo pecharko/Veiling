@@ -42,13 +42,12 @@
     const current = new URL(window.location.href);
     current.searchParams.delete('pagina');
     if (saved.length > 0) {
-      window.location.assign(favoritesUrl(current.href));
-      return;
+      refreshCatalogResults(favoritesUrl(current.href), true);
+    } else {
+      current.searchParams.delete('favorieten');
+      current.searchParams.delete('nummers');
+      refreshCatalogResults(current, true);
     }
-    current.searchParams.delete('favorieten');
-    current.searchParams.delete('nummers');
-    if (!current.hash) current.hash = 'kavelresultaten';
-    window.location.replace(current.href);
   }
 
   function refreshSavedFavorites() {
@@ -87,15 +86,20 @@
   function syncFavoriteLink(html) {
     const favoriteLink = document.getElementById('favoriteLink');
     const nextFavoriteLink = html.getElementById('favoriteLink');
-    if (favoriteLink && nextFavoriteLink) favoriteLink.setAttribute('href', nextFavoriteLink.getAttribute('href'));
+    if (favoriteLink && nextFavoriteLink) favoriteLink.replaceWith(nextFavoriteLink);
   }
 
-  async function filterCatalog(form) {
-    stopFiltering();
+  function filterCatalog(form) {
     const next = new URL(form.action);
     for (const [key, value] of new FormData(form)) {
       if (value !== '' || key === 'nummers') next.searchParams.set(key, value);
     }
+    refreshCatalogResults(next);
+  }
+
+  async function refreshCatalogResults(next, keepScroll = false) {
+    const scrollY = window.scrollY;
+    stopFiltering();
     const list = document.getElementById('directory-list');
     const actions = document.getElementById('directory-filter-actions');
     const count = document.querySelector('.directory-count');
@@ -117,9 +121,19 @@
       actions.replaceWith(nextActions);
       count.textContent = nextCount.textContent;
       syncFavoriteLink(html);
+      document.body.dataset.favorites = html.body.dataset.favorites;
+      const favoriteFields = 'input:is([name="favorieten"], [name="nummers"])';
+      const form = document.querySelector('.directory-filters');
+      form.querySelectorAll(favoriteFields).forEach(field => field.remove());
+      form.prepend(...html.querySelector('.directory-filters').querySelectorAll(favoriteFields));
+      const nextTabs = html.querySelectorAll('.catalog-preview-tabs a');
+      document.querySelectorAll('.catalog-preview-tabs a').forEach((tab, index) => {
+        if (nextTabs[index]) tab.href = nextTabs[index].getAttribute('href');
+      });
       displayedCatalogUrl = next.pathname + next.search;
       window.history.replaceState(window.history.state, '', displayedCatalogUrl + window.location.hash);
       paint();
+      if (keepScroll) window.scrollTo({ top: scrollY, behavior: 'instant' });
     } catch (_) {
       if (!request.signal.aborted) window.location.assign(next.href);
     } finally {

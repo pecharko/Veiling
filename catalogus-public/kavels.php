@@ -141,7 +141,7 @@ $clearFilters = ($split ? ['deel' => $section] : []) + $favoriteFilters;
   <link rel="stylesheet" href="<?=e(url('assets/catalogus.css'))?>?v=216">
   <link rel="stylesheet" href="<?=e(url('assets/homepage-bundle.css'))?>?v=17">
   <link rel="stylesheet" href="<?=e(url('assets/kavels.css'))?>?v=5">
-  <script src="<?=e(url('assets/catalogus.js'))?>?v=8" defer></script>
+  <script src="<?=e(url('assets/catalogus.js'))?>?v=9" defer></script>
 </head>
 <body class="lot-directory" data-favorites="<?=$onlyFavorites ? '1' : '0'?>">
 <?php admin_preview_banner(); ?>

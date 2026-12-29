@@ -77,8 +77,15 @@ async function checkFavorites(page, base, lot) {
   assert.equal(await page.locator('.directory-filter-actions').getByRole('link', {name:'Toon alle kavels', exact:true}).count(), 1);
   await page.getByRole('searchbox').fill(String(lot));
   await page.waitForURL(url => url.searchParams.get('zoek') === String(lot));
-  await cardFavorite.click();
+  const scrollY = await page.evaluate(() => {
+    window.scrollBy({top: 120, behavior: 'instant'});
+    document.body.dataset.favoriteScrollTest = 'same-page';
+    return window.scrollY;
+  });
+  await cardFavorite.evaluate(el => el.click());
   await page.waitForURL(url => !url.searchParams.has('favorieten') && !url.searchParams.has('nummers'));
+  assert.equal(await page.locator('body').getAttribute('data-favorite-scroll-test'), 'same-page');
+  assert.equal(await page.evaluate(() => window.scrollY), scrollY);
   assert.equal(new URL(page.url()).searchParams.get('zoek'), String(lot));
   await checkState(cardFavorite, false);
   assert.equal(await headerFavorite.getAttribute('hidden'), '');
