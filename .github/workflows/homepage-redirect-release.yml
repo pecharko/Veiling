@@ -1,0 +1,82 @@
+name: Protected homepage redirect one-file release
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/homepage-redirect-release.yml'
+      - 'scripts/deploy_canonical_domain.py'
+      - 'tests/deploy_canonical_domain_test.py'
+      - 'releases/homepage-redirect-pr812.json'
+      - 'catalogus-public/.htaccess'
+  workflow_dispatch:
+    inputs:
+      confirmation:
+        description: 'CANONICAL-DOMAIN-DEPLOY-homepage-redirect-pr812-<exact current main SHA>'
+        required: true
+        type: string
+      protected_htaccess_backup_sha:
+        description: 'SHA-256 of the independently saved offsite copy of production .htaccess'
+        required: true
+        type: string
+permissions:
+  contents: read
+concurrency:
+  group: ${{ github.event_name == 'workflow_dispatch' && 'ovh-production-deploy' || format('homepage-redirect-review-{0}', github.event.pull_request.number) }}
+  cancel-in-progress: false
+jobs:
+  validate:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Validate the exact one-file release offline
+        run: |
+          python3 -B -m unittest discover -s tests -p deploy_canonical_domain_test.py -v
+          python3 -B -c 'from scripts.deploy_canonical_domain import main, HOMEPAGE_RELEASE_ID; main(HOMEPAGE_RELEASE_ID)' plan
+      - name: Lint dedicated workflow
+        run: go run github.com/rhysd/actionlint/cmd/actionlint@v1.7.7 .github/workflows/homepage-redirect-release.yml
+  deploy:
+    if: >-
+      github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' &&
+      github.repository == 'pecharko/Veiling' && github.actor == github.repository_owner &&
+      github.triggering_actor == github.repository_owner && github.run_attempt == '1'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    environment: production
+    env:
+      DEPLOY_CONFIRMATION: ${{ inputs.confirmation }}
+      PROTECTED_HTACCESS_BACKUP_SHA: ${{ inputs.protected_htaccess_backup_sha }}
+      OVH_SFTP_HOST: ${{ secrets.OVH_SFTP_HOST }}
+      OVH_SFTP_USER: ${{ secrets.OVH_SFTP_USER }}
+      OVH_SFTP_PASSWORD: ${{ secrets.OVH_SFTP_PASSWORD }}
+      OVH_SFTP_KNOWN_HOSTS: ${{ secrets.OVH_SFTP_KNOWN_HOSTS }}
+      OVH_SFTP_BASE: ${{ vars.OVH_SFTP_BASE }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Verify immutable current main and precise confirmation
+        shell: bash
+        run: |
+          set -euo pipefail
+          git fetch --no-tags origin main
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git rev-parse FETCH_HEAD)" = "$GITHUB_SHA"
+          test "$DEPLOY_CONFIRMATION" = "CANONICAL-DOMAIN-DEPLOY-homepage-redirect-pr812-$GITHUB_SHA"
+      - name: Run offline release tests and verify manifest
+        run: |
+          python3 -B -m unittest discover -s tests -p deploy_canonical_domain_test.py -v
+          python3 -B -c 'from scripts.deploy_canonical_domain import main, HOMEPAGE_RELEASE_ID; main(HOMEPAGE_RELEASE_ID)' plan
+      - name: Install pinned SFTP client
+        run: python3 -m pip install --disable-pip-version-check 'paramiko==3.5.1'
+      - name: Verify offsite backup attestation, check drift, upload and verify only public htaccess
+        run: python3 -B -c 'from scripts.deploy_canonical_domain import main, HOMEPAGE_RELEASE_ID; main(HOMEPAGE_RELEASE_ID)' deploy
+      - name: Retain hash-only evidence (no production configuration bytes)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: homepage-redirect-evidence-${{ github.run_id }}
+          path: deployment-evidence.json
+          retention-days: 7
+          if-no-files-found: warn

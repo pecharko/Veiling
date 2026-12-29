@@ -16,6 +16,15 @@ class CanonicalDomainContract(unittest.TestCase):
         self.assertIn("[R=301,L]", rules)
         self.assertNotIn("https://%{HTTP_HOST}", rules)
 
+    def test_explicit_homepage_alias_precedes_host_redirect(self):
+        rules = (PUBLIC / ".htaccess").read_text(encoding="utf-8")
+        homepage = r'RewriteRule ^index\.php$ https://41lokeren.be/ [R=301,L]'
+        prefix = rules[:rules.index(homepage)]
+        self.assertIn('RewriteCond %{REQUEST_METHOD} ^(?:GET|HEAD)$', prefix)
+        self.assertIn(r'RewriteCond %{THE_REQUEST} "\s/index\.php[?\s]"', prefix)
+        self.assertLess(rules.index(homepage), rules.index('RewriteCond %{HTTP_HOST}'))
+        self.assertNotIn('QSD', rules)
+
     def test_unique_catalogue_canonicals(self):
         paths = {
             "index.php": 'href="https://41lokeren.be/"',
