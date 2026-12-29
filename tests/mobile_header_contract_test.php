@@ -31,7 +31,7 @@ $onlyFavorites = false;
 $resultsLink = static fn(array $params): string => url('kavels.php', $params) . '#kavelresultaten';
 foreach ($pages as $pageName => $omitted) {
     $source = file_get_contents($root . '/catalogus-public/' . $pageName);
-    $expectedVersion = in_array($pageName, ['kunstenaars.php', 'kavels.php'], true) ? 223 : 220;
+    $expectedVersion = in_array($pageName, ['kunstenaars.php', 'kavels.php'], true) ? 224 : 220;
     if (!str_contains($source, "require __DIR__ . '/public-header.php'") ||
         !str_contains($source, "assets/catalogus.css'))?>?v=" . $expectedVersion)) {
         throw new RuntimeException('Shared header or current stylesheet missing: ' . $pageName);
