@@ -12,7 +12,7 @@ if (!preg_match("~<thead><tr>.*?<\?php else:\s*\?>(.*?)<\?php endif;\s*\?>\s*</t
   throw new RuntimeException('Private seller overview headers missing.');
 }
 preg_match_all('~<th scope="col">([^<]+)</th>~', $head[1], $columns);
-if ($columns[1] !== ['Naam','Kavels','Bank','Acties']) {
+if ($columns[1] !== ['Naam','Buddy','Kavels','Bank','Acties']) {
   throw new RuntimeException('Unexpected private seller overview columns.');
 }
 $sellerColumnCount = count($columns[1]);
@@ -23,7 +23,7 @@ if (!preg_match('~if \(!\$groupRows\): \?><tr><td colspan="<\?=\$groupType===\'k
 foreach (['id="seller-manager-form"','id="seller-save-button"','id="seller-save-progress"','id="seller-upload-progress"','id="seller-save-error"','xhr.upload.addEventListener(\'progress\'','xhr.upload.addEventListener(\'load\'','xhr.setRequestHeader(\'X-Requested-With\'','xhr.responseType=\'json\'','xhr.status===422','saving=true','document.querySelectorAll(\'.seller-save-trigger\')','submits.forEach(button=>{button.disabled=true','submits.forEach(button=>{button.disabled=false','window.location.assign(target.href)','role="status"'] as $required) {
   if (!str_contains($editor,$required)) throw new RuntimeException('Seller upload indicator missing '.$required);
 }
-foreach (['$ajaxSave=is_post()','$ajaxReply(200','$ajaxReply(422','check_csrf()','seller_save($pdo,$editId,$_POST,$actorId,$actorRole)'] as $required) {
+foreach (['$ajaxSave=is_post()','$ajaxReply(200','$ajaxReply(422','check_csrf()','seller_save($pdo,$editId,$_POST,$actorId,$actorRole,$artistStatus)'] as $required) {
   if (!str_contains($editor,$required)) throw new RuntimeException('Seller save behavior missing '.$required);
 }
 // A hidden <input name="action"> shadows HTMLFormElement.action in the DOM.

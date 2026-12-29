@@ -11,6 +11,7 @@ $screenUrl=$sellerScreen==='kunstenaar'?'admin/kunstenaars.php':'admin/verkopers
 $editorUrl=$sellerScreen==='kunstenaar'?'admin/kunstenaar-bewerken.php':'admin/verkoper.php';
 $screenLabel=$sellerScreen==='kunstenaar'?'kunstenaar':'verkoper';
 $newSaveLabel=ucfirst($screenLabel).' opslaan';
+$notFound=ucfirst($screenLabel).' niet gevonden.';
 $pdo=db();
 $error='';
 $actorId=(int)$_SESSION['admin_id'];
@@ -23,15 +24,17 @@ $defaults=['seller_type'=>'particulier','name'=>'','email'=>'','mobile_number'=>
 $editId=null;
 if (isset($_GET['id'])) {
   $editId=filter_var($_GET['id'],FILTER_VALIDATE_INT,['options'=>['min_range'=>1]]);
-  if ($editId===false) { http_response_code(404); exit('Verkoper niet gevonden.'); }
+  if ($editId===false) { http_response_code(404); exit($notFound); }
 }
+$saveMessage=$sellerScreen==='kunstenaar'
+  ? ($editId===null?'Kunstenaar opgeslagen.':'Wijzigingen aan de kunstenaar opgeslagen.')
+  : 'Verkoper opgeslagen.';
 $existing=null;
 $values=$defaults;
 $values['seller_type']=$sellerScreen;
 // Check ownership on every edit view and before any write, including photo actions.
 if ($editId!==null) {
-  $existing=seller_require_edit($pdo,$editId,$actorRole,$actorId);
-  if ($existing['seller_type']!==$sellerScreen) { http_response_code(404); exit('Verkoper niet gevonden.'); }
+  $existing=seller_require_edit($pdo,$editId,$actorRole,$actorId,$sellerScreen);
 }
 if (isset($_GET['download_photo'])) {
   if (($_SERVER['REQUEST_METHOD']??'')!=='GET') {
@@ -62,9 +65,9 @@ if (is_post()) {
   if (!in_array($action,['save','upload-photo','delete-photo','artist-publication','refuse'],true)) { http_response_code(400); exit('Ongeldige actie.'); }
   $rawId=$_POST['seller_id']??'';
   $postId=$rawId==='' ? null : filter_var($rawId,FILTER_VALIDATE_INT,['options'=>['min_range'=>1]]);
-  if ($postId===false || $postId!==$editId) { http_response_code(400); exit('Ongeldige verkoperselectie.'); }
+  if ($postId===false || $postId!==$editId) { http_response_code(400); exit('Ongeldige selectie voor '.$screenLabel.'.'); }
   if ($action==='save' && ($_POST['seller_type']??'')!==$sellerScreen) {
-    http_response_code(400); exit('Het type verkoper is vast en kan niet gewijzigd worden.');
+    http_response_code(400); exit('Het type '.$screenLabel.' is vast en kan niet gewijzigd worden.');
   }
   $values=array_merge($defaults,array_intersect_key($_POST,$defaults));
   $notifyArtist=($_POST['notify_artist_update']??'')==='1';
@@ -78,7 +81,9 @@ if (is_post()) {
       redirect($editorUrl,['id'=>$editId]);
     }
     if ($action==='artist-publication') {
-      if ($editId===null) throw new InvalidArgumentException('Bewaar eerst de kunstenaar.');
+      if ($sellerScreen!=='kunstenaar' || $editId===null || !seller_can_publish_artist($actorRole)) {
+        http_response_code(403); exit('Geen rechten om de publicatiestatus van deze kunstenaar te wijzigen.');
+      }
       $status=(string)($_POST['artist_status']??'');
       $reactivate=$status==='reactivate';
       if ($reactivate) $status='new';
@@ -88,8 +93,8 @@ if (is_post()) {
       redirect($editorUrl,['id'=>$editId]+($fromLot?['from_lot'=>1,'lot_id'=>$returnLotId]:[]));
     }
     if ($action==='upload-photo' || $action==='delete-photo') {
-      if ($editId===null) throw new InvalidArgumentException('Bewaar eerst de verkoper.');
-      $photoSeller=seller_require_edit($pdo,$editId,$actorRole,$actorId);
+      if ($editId===null) throw new InvalidArgumentException('Bewaar eerst de '.$screenLabel.'.');
+      $photoSeller=seller_require_edit($pdo,$editId,$actorRole,$actorId,$sellerScreen);
       if (!seller_can_edit_artist_fields($actorRole,$photoSeller)) {
         $message='De kunstenaarsfoto’s van een gepubliceerd profiel zijn alleen-lezen voor de buddy.';
         if ($ajaxPhoto) $ajaxReply(403,['error'=>$message]);
@@ -112,10 +117,30 @@ if (is_post()) {
       flash($action==='upload-photo'?'Foto bewaard.':'Foto verwijderd.');
       redirect($editorUrl,['id'=>$editId]+($fromLot?['from_lot'=>1,'lot_id'=>$returnLotId]:[]));
     }
-    $lockedSeller=$editId===null ? null : seller_require_edit($pdo,$editId,$actorRole,$actorId);
+    $lockedSeller=$editId===null ? null : seller_require_edit($pdo,$editId,$actorRole,$actorId,$sellerScreen);
     $editArtistFields=$lockedSeller===null || seller_can_edit_artist_fields($actorRole,$lockedSeller);
     $notifyArtist=$notifyArtist && $editArtistFields;
-    $savedId=seller_save($pdo,$editId,$_POST,$actorId,$actorRole);
+    $artistStatus=null;
+    if (array_key_exists('artist_status',$_POST)) {
+      if ($sellerScreen!=='kunstenaar' || $lockedSeller===null || !seller_can_publish_artist($actorRole)) {
+        $message='Geen rechten om de publicatiestatus van deze kunstenaar te wijzigen.';
+        if ($ajaxSave) $ajaxReply(403,['ok'=>false,'error'=>$message]);
+        http_response_code(403); exit($message);
+      }
+      $statusCodes=['unpublished'=>0,'published'=>1,'new'=>2];
+      $status=$_POST['artist_status'];
+      if (!is_string($status) || !array_key_exists($status,$statusCodes)) {
+        throw new InvalidArgumentException('Ongeldige publicatiestatus voor de kunstenaar.');
+      }
+      $currentStatus=(int)$lockedSeller['artist_published'];
+      $requestedStatus=$statusCodes[$status];
+      $originalStatus=$_POST['artist_status_original']??(string)$currentStatus;
+      if ((string)$requestedStatus!==$originalStatus && (string)$currentStatus!==$originalStatus && $requestedStatus!==$currentStatus) {
+        throw new InvalidArgumentException('De publicatiestatus van deze kunstenaar is intussen gewijzigd. Vernieuw de pagina.');
+      }
+      if ((string)$requestedStatus!==$originalStatus) $artistStatus=$requestedStatus;
+    }
+    $savedId=seller_save($pdo,$editId,$_POST,$actorId,$actorRole,$artistStatus);
     if ($values['seller_type']!=='kunstenaar') seller_image_clear($pdo,$savedId);
     // New artists submit portrait/work images in one save request; each image
     // is committed separately. Do not imply that an already saved image failed.
@@ -141,7 +166,9 @@ if (is_post()) {
         }
       }
     }
-    if ($notifyArtist && $values['seller_type']==='kunstenaar') seller_send_pending_artist_publication_mail($pdo,onlySellerId:$savedId);
+    if ($values['seller_type']==='kunstenaar' && ($notifyArtist || $artistStatus===1)) {
+      seller_send_pending_artist_publication_mail($pdo,onlySellerId:$savedId);
+    }
     if ($failedPhotos) {
       $notice='Kunstenaar bewaard. Foto’s opgeslagen ('.count($savedPhotos).'/'
         .(count($savedPhotos)+count($failedPhotos)).'): '
@@ -156,7 +183,7 @@ if (is_post()) {
       if ($ajaxSave) $ajaxReply(200,['redirect'=>url($editorUrl,['from_lot'=>1,'lot_id'=>$returnLotId,'completed'=>1,'seller_id'=>$savedId])]);
       redirect($editorUrl, ['from_lot'=>1,'lot_id'=>$returnLotId,'completed'=>1,'seller_id'=>$savedId]);
     }
-    flash('Verkoper opgeslagen.');
+    flash($saveMessage);
     if ($ajaxSave) $ajaxReply(200,['redirect'=>url($screenUrl)]);
     redirect($screenUrl);
   } catch (InvalidArgumentException | PhotoValidationException $ex) {
@@ -173,22 +200,22 @@ if (is_post()) {
     $st=$pdo->prepare('SELECT * FROM lot_sellers WHERE id=?');
     $st->execute([$editId]);
     $saved=$st->fetch(PDO::FETCH_ASSOC);
-    if (!$saved) { http_response_code(404); exit('Verkoper niet gevonden.'); }
+    if (!$saved) { http_response_code(404); exit($notFound); }
     $values=array_merge($defaults,$saved);
   } catch (PDOException $ex) {
     error_log('[Verkoper ophalen] Databasefout.');
     http_response_code(503);
-    exit('Verkopersbeheer is momenteel niet beschikbaar.');
+    exit(ucfirst($screenLabel).' bewerken is momenteel niet beschikbaar.');
   }
 }
 if ($fromLot && ($_GET['completed']??'')==='1' && filter_var($_GET['seller_id']??null,FILTER_VALIDATE_INT,['options'=>['min_range'=>1]])!==false) {
   $completedSellerId=(int)$_GET['seller_id'];
-  admin_top('Verkoper opgeslagen');
+  admin_top(ucfirst($screenLabel).' opgeslagen');
   ?>
   <div class="seller-manager seller-editor-page">
     <div class="lot-editor-card seller-editor-card">
-      <h2>Verkoper opgeslagen</h2>
-      <p>Keer terug naar het kavelformulier om verder te werken. De nieuw aangemaakte verkoper wordt automatisch geselecteerd.</p>
+      <h2><?=e(ucfirst($screenLabel).' opgeslagen')?></h2>
+      <p>Keer terug naar het kavelformulier om verder te werken. De nieuw aangemaakte <?=e($screenLabel)?> wordt automatisch geselecteerd.</p>
       <a class="primary" href="<?=e($returnLotUrl)?>">Terug naar kavel</a>
     </div>
   </div>
@@ -242,7 +269,7 @@ admin_top($editId===null?'Nieuwe '.$screenLabel:ucfirst($screenLabel).' bewerken
   <?php if ($error): ?><div class="alert error" role="alert"><?=e($error)?></div><?php endif; ?>
   <?php if ($bankDetailsMissing): ?>
     <div class="alert warning" role="alert">
-      Bankgegevens ontbreken voor een gekoppeld kavel met een verkoperspercentage van 30% of 60%.
+      Bankgegevens van de <?=e($screenLabel)?> ontbreken voor een gekoppeld kavel met een uitbetalingspercentage van 30% of 60%.
       <a href="#verkoper-bankgegevens">Bankgegevens aanvullen</a>
     </div>
   <?php endif; ?>
@@ -250,7 +277,7 @@ admin_top($editId===null?'Nieuwe '.$screenLabel:ucfirst($screenLabel).' bewerken
     <div class="lot-editor-card-header"><span class="lot-editor-step" aria-hidden="true">01</span><div><h2 id="seller-editor-heading"><?=$editId!==null?ucfirst($screenLabel).' bewerken':'Nieuwe '.$screenLabel?></h2><?php if ($sellerScreen!=='kunstenaar'): ?><p>Algemene gegevens zijn verplicht. Bankgegevens blijven optioneel. Het type kan na aanmaak niet worden gewijzigd.</p><?php endif; ?></div></div>
     <?php if ($editId!==null && $values['seller_type']==='kunstenaar'): ?>
       <?php $canPublishNow=isset($photoByKey['portrait_1']) && seller_artist_has_portrait_path((string)$photoByKey['portrait_1']['path']);
-      $artistStatus=(int)($values['artist_published']??0);
+      $artistStatus=(int)($existing['artist_published']??0);
       $artistHasLots=seller_has_lots($pdo,$editId); ?>
       <div class="seller-fields-section">
         <h3>Publicatiestatus kunstenaar</h3>
@@ -273,23 +300,20 @@ admin_top($editId===null?'Nieuwe '.$screenLabel:ucfirst($screenLabel).' bewerken
             </form>
           <?php endif; ?>
         <?php elseif (seller_can_publish_artist($actorRole)): ?>
-          <form method="post" class="seller-status-form" <?php if ($artistStatus===1): ?>data-confirm-unpublish="<?=e(ARTIST_UNPUBLISH_CONFIRMATION)?>"<?php endif; ?>>
-            <?=csrf_field()?>
-            <input type="hidden" name="action" value="artist-publication">
-            <input type="hidden" name="seller_id" value="<?=(int)$editId?>">
+          <div class="seller-status-form">
+            <input type="hidden" name="artist_status_original" form="seller-manager-form" value="<?=$artistStatus?>">
             <label for="seller-edit-artist-status">Publicatiestatus
-              <select id="seller-edit-artist-status" name="artist_status">
+              <select id="seller-edit-artist-status" name="artist_status" form="seller-manager-form" <?php if ($artistStatus===1): ?>data-confirm-unpublish="<?=e(ARTIST_UNPUBLISH_CONFIRMATION)?>"<?php endif; ?>>
                 <?php if (!$artistHasLots): ?>
                   <option value="new" <?=$artistStatus===2?'selected':''?>>Nieuw</option>
                 <?php elseif ($artistStatus===2): ?>
                   <option value="" selected disabled>Nieuw</option>
                 <?php endif; ?>
-                <?php if ($canPublishNow): ?><option value="published" <?=(int)($values['artist_published']??0)===1?'selected':''?>>Gepubliceerd</option><?php elseif ((int)($values['artist_published']??0)===1): ?><option value="" selected disabled>Gepubliceerd (portret ontbreekt)</option><?php endif; ?>
-                <option value="unpublished" <?=(int)($values['artist_published']??0)===0?'selected':''?>>Niet gepubliceerd</option>
+                <?php if ($canPublishNow): ?><option value="published" <?=$artistStatus===1?'selected':''?>>Gepubliceerd</option><?php elseif ($artistStatus===1): ?><option value="" selected disabled>Gepubliceerd (portret ontbreekt)</option><?php endif; ?>
+                <option value="unpublished" <?=$artistStatus===0?'selected':''?>>Niet gepubliceerd</option>
               </select>
             </label>
-            <button type="submit" class="secondary">Wijzig status</button>
-          </form>
+          </div>
           <p class="lot-editor-help">Publiceren kan alleen als de kunstenaar een opgeslagen portretfoto en een actieve buddy heeft.<?php if (!empty($values['submission_hash']) && $artistStatus===1): ?> Trek eerst de publicatie in om deze kunstenaar te weigeren.<?php endif; ?></p>
           <?php if (!empty($values['submission_hash']) && $artistStatus!==1 && $artistHasLots): ?>
             <p class="lot-editor-help">Ontkoppel eerst alle kavels om deze kunstenaar te weigeren.</p>
@@ -464,16 +488,6 @@ admin_top($editId===null?'Nieuwe '.$screenLabel:ucfirst($screenLabel).' bewerken
 </div>
 <script>
 (function () {
-  const publicationForm=document.querySelector('form[data-confirm-unpublish]');
-  if (publicationForm) {
-    const statusSelect=publicationForm.elements.artist_status;
-    const initialIndex=statusSelect.selectedIndex;
-    publicationForm.addEventListener('submit', event => {
-      if (statusSelect.selectedIndex===initialIndex || window.confirm(publicationForm.dataset.confirmUnpublish)) return;
-      event.preventDefault();
-      statusSelect.selectedIndex=initialIndex;
-    });
-  }
   document.querySelectorAll('[data-return-to-lot]').forEach(link => {
     link.addEventListener('click', event => {
       if (window.opener && !window.opener.closed && window.opener.location.origin===window.location.origin) {
@@ -484,6 +498,17 @@ admin_top($editId===null?'Nieuwe '.$screenLabel:ucfirst($screenLabel).' bewerken
     });
   });
   const form=document.getElementById('seller-manager-form');
+  const statusSelect=form?.elements.artist_status;
+  if (statusSelect?.dataset.confirmUnpublish) {
+    const initialIndex=statusSelect.selectedIndex;
+    form.addEventListener('submit', event => {
+      if (statusSelect.selectedIndex===initialIndex || window.confirm(statusSelect.dataset.confirmUnpublish)) return;
+      event.preventDefault();
+      statusSelect.selectedIndex=initialIndex;
+    });
+  }
+  const screenLabel=<?=json_encode($screenLabel)?>;
+  const saveMessage=<?=json_encode($saveMessage)?>;
   const submits=[...document.querySelectorAll('.seller-save-trigger')];
   const submit=form?.querySelector('#seller-save-button');
   const panel=document.getElementById('seller-save-progress');
@@ -494,6 +519,7 @@ admin_top($editId===null?'Nieuwe '.$screenLabel:ucfirst($screenLabel).' bewerken
   let saving=false;
   if (form && submit && panel && bar && pct && status && error && window.XMLHttpRequest && window.FormData) {
     form.addEventListener('submit', event => {
+      if (event.defaultPrevented) return;
       event.preventDefault();
       if (saving || !form.reportValidity()) return;
       saving=true;
@@ -546,19 +572,19 @@ admin_top($editId===null?'Nieuwe '.$screenLabel:ucfirst($screenLabel).' bewerken
           const target=new URL(body.redirect,window.location.href);
           if (target.origin===window.location.origin) {
             saving=false;
-            status.textContent='Verkoper opgeslagen. Pagina openen…';
+            status.textContent=saveMessage+' Pagina openen…';
             window.location.assign(target.href);
             return;
           }
         }
-        if (xhr.status===422 && body && typeof body.error==='string') {
+        if ((xhr.status===422 || xhr.status===403) && body && typeof body.error==='string') {
           fail(body.error);
           return;
         }
-        fail('Opslaan kon niet worden bevestigd. Controleer eerst of de verkoper al bewaard is voordat je opnieuw probeert.');
+        fail(`Opslaan kon niet worden bevestigd. Controleer eerst of de ${screenLabel} al bewaard is voordat je opnieuw probeert.`);
       });
-      xhr.addEventListener('error', () => fail('Verbinding verbroken. Controleer eerst of de verkoper al bewaard is voordat je opnieuw probeert.'));
-      xhr.addEventListener('abort', () => fail('Upload afgebroken. Controleer eerst of de verkoper al bewaard is voordat je opnieuw probeert.'));
+      xhr.addEventListener('error', () => fail(`Verbinding verbroken. Controleer eerst of de ${screenLabel} al bewaard is voordat je opnieuw probeert.`));
+      xhr.addEventListener('abort', () => fail(`Upload afgebroken. Controleer eerst of de ${screenLabel} al bewaard is voordat je opnieuw probeert.`));
       try { xhr.send(new FormData(form)); }
       catch (_) { fail('Upload niet gestart. Controleer je verbinding.'); }
     });

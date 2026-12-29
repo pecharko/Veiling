@@ -27,7 +27,8 @@ $checks=[
     && str_contains($read('private/seller_images.php'), 'Trek eerst de publicatie'),
   'editor status restricted to manager'=>str_contains($read('catalogus-public/admin/verkoper.php'), 'seller_can_publish_artist($actorRole)')
     && str_contains($read('catalogus-public/admin/verkoper.php'), "seller_set_artist_publication(\$pdo,\$editId,")
-    && str_contains($read('catalogus-public/admin/verkoper.php'), 'name="artist_status"'),
+    && str_contains($read('catalogus-public/admin/verkoper.php'), 'name="artist_status" form="seller-manager-form"')
+    && !str_contains($read('catalogus-public/admin/verkoper.php'), '>Wijzig status</button>'),
   'listing autosaves status change without confirmation button'=>str_contains($read('catalogus-public/admin/verkopers.php'), 'onchange="this.form.requestSubmit()"')
     && !str_contains($read('catalogus-public/admin/verkopers.php'), '>Wijzig status</button>'),
   'status update uses async request without page reload'=>str_contains($read('catalogus-public/admin/verkopers.php'), "form.addEventListener('submit',async event =>")

@@ -50,37 +50,7 @@ function seller_set_artist_publication(PDO $pdo,int $sellerId,int $status,string
     $st->execute([$sellerId]);
     $seller=$st->fetch(PDO::FETCH_ASSOC);
     if (!$seller || $seller['seller_type']!=='kunstenaar') throw new InvalidArgumentException('Kunstenaar niet gevonden.');
-    $isRefused=(int)$seller['artist_published']===ARTIST_REFUSED;
-    if ($reactivate && !$isRefused) throw new InvalidArgumentException('Deze kunstenaar is niet geweigerd.');
-    if (!$reactivate && $isRefused) throw new InvalidArgumentException('Deze kunstenaar is al geweigerd.');
-    if ($status===2 && (int)$seller['artist_published']!==2 && seller_has_lots($pdo,$sellerId)) {
-      throw new InvalidArgumentException('Ontkoppel eerst alle kavels om deze kunstenaar op Nieuw te zetten.');
-    }
-    if ($reactivate && !empty($seller['submission_hash'])) {
-      $pdo->prepare('DELETE FROM artist_submission_refusals WHERE submission_hash=?')->execute([$seller['submission_hash']]);
-    }
-    if ($status===1) {
-      $portraitQuery=$pdo->prepare("SELECT path FROM seller_images WHERE seller_id=? AND image_kind='portrait' AND slot=1");
-      $portraitQuery->execute([$sellerId]);
-      $portrait=$portraitQuery->fetchColumn();
-      if (!is_string($portrait) || !seller_artist_has_portrait_path($portrait)) {
-        throw new InvalidArgumentException('Publiceren kan alleen met een opgeslagen portretfoto van de kunstenaar.');
-      }
-      buddy_require_active($pdo,$seller['buddy_admin_id']);
-    }
-    $publicationChanged=(int)$seller['artist_published']!==$status;
-    if ($publicationChanged) {
-      $name=seller_actor_name($pdo,$actorId);
-      $update=$pdo->prepare('UPDATE lot_sellers SET artist_published=?,updated_by_admin_id=?,updated_by_name=?,updated_at=UTC_TIMESTAMP() WHERE id=?');
-      $update->execute([$status,$actorId,$name,$sellerId]);
-      seller_record_artist_status_change($pdo,$sellerId,(int)$seller['artist_published'],$status,$name);
-      if ($status===1) {
-        public_catalog_prepend($pdo, true, $sellerId);
-        $pdo->prepare('INSERT INTO artist_publication_mail_queue (seller_id) VALUES (?)')->execute([$sellerId]);
-      } else {
-        $pdo->prepare('DELETE FROM artist_publication_mail_queue WHERE seller_id=?')->execute([$sellerId]);
-      }
-    }
+    $publicationChanged=seller_apply_artist_publication($pdo,$sellerId,$seller,$status,$actorId,$reactivate);
     $pdo->commit();
   } catch(Throwable $ex) {
     if ($pdo->inTransaction()) $pdo->rollBack();
@@ -89,6 +59,40 @@ function seller_set_artist_publication(PDO $pdo,int $sellerId,int $status,string
   if ($publicationChanged && $status===1) {
     seller_send_pending_artist_publication_mail($pdo);
   }
+}
+
+/** Apply publication changes inside the caller's transaction, using the locked artist row. */
+function seller_apply_artist_publication(PDO $pdo,int $sellerId,array $seller,int $status,int $actorId,bool $reactivate=false): bool {
+  $isRefused=(int)$seller['artist_published']===ARTIST_REFUSED;
+  if ($reactivate && !$isRefused) throw new InvalidArgumentException('Deze kunstenaar is niet geweigerd.');
+  if (!$reactivate && $isRefused) throw new InvalidArgumentException('Deze kunstenaar is al geweigerd.');
+  if ($status===2 && (int)$seller['artist_published']!==2 && seller_has_lots($pdo,$sellerId)) {
+    throw new InvalidArgumentException('Ontkoppel eerst alle kavels om deze kunstenaar op Nieuw te zetten.');
+  }
+  if ($reactivate && !empty($seller['submission_hash'])) {
+    $pdo->prepare('DELETE FROM artist_submission_refusals WHERE submission_hash=?')->execute([$seller['submission_hash']]);
+  }
+  if ($status===1) {
+    $portraitQuery=$pdo->prepare("SELECT path FROM seller_images WHERE seller_id=? AND image_kind='portrait' AND slot=1");
+    $portraitQuery->execute([$sellerId]);
+    $portrait=$portraitQuery->fetchColumn();
+    if (!is_string($portrait) || !seller_artist_has_portrait_path($portrait)) {
+      throw new InvalidArgumentException('Publiceren kan alleen met een opgeslagen portretfoto van de kunstenaar.');
+    }
+    buddy_require_active($pdo,$seller['buddy_admin_id']);
+  }
+  if ((int)$seller['artist_published']===$status) return false;
+  $name=seller_actor_name($pdo,$actorId);
+  $update=$pdo->prepare('UPDATE lot_sellers SET artist_published=?,updated_by_admin_id=?,updated_by_name=?,updated_at=UTC_TIMESTAMP() WHERE id=?');
+  $update->execute([$status,$actorId,$name,$sellerId]);
+  seller_record_artist_status_change($pdo,$sellerId,(int)$seller['artist_published'],$status,$name);
+  if ($status===1) {
+    public_catalog_prepend($pdo, true, $sellerId);
+    $pdo->prepare('INSERT INTO artist_publication_mail_queue (seller_id) VALUES (?)')->execute([$sellerId]);
+  } else {
+    $pdo->prepare('DELETE FROM artist_publication_mail_queue WHERE seller_id=?')->execute([$sellerId]);
+  }
+  return true;
 }
 
 function seller_artist_publication_mail_enabled(PDO $pdo): bool {
@@ -295,15 +299,16 @@ function seller_can_edit_artist_fields(string $role,array $seller): bool {
   return buddy_can_assign($role) || (int)($seller['artist_published']??0)!==1;
 }
 
-function seller_require_edit(PDO $pdo,int $sellerId,string $role,int $actorId): array {
-  if ($sellerId<1) throw new InvalidArgumentException('Verkoper niet gevonden.');
+function seller_require_edit(PDO $pdo,int $sellerId,string $role,int $actorId,?string $type=null): array {
+  $label=$type==='kunstenaar'?'kunstenaar':'verkoper';
+  if ($sellerId<1) throw new InvalidArgumentException(ucfirst($label).' niet gevonden.');
   $st=$pdo->prepare('SELECT * FROM lot_sellers WHERE id=?');
   $st->execute([$sellerId]);
   $seller=$st->fetch(PDO::FETCH_ASSOC);
-  if (!$seller) { http_response_code(404); exit('Verkoper niet gevonden.'); }
+  if (!$seller || ($type!==null && $seller['seller_type']!==$type)) { http_response_code(404); exit(ucfirst($label).' niet gevonden.'); }
   if (!seller_can_edit($role,$actorId,$seller)) {
     http_response_code(403);
-    exit('Geen bewerkingsrechten voor deze verkoper.');
+    exit('Geen bewerkingsrechten voor deze '.$label.'.');
   }
   return $seller;
 }
@@ -405,8 +410,12 @@ function seller_has_payout_lots(PDO $pdo, int $sellerId): bool {
 }
 
 /** Caller must have checked admin role, CSRF and catalog mutex. */
-function seller_save(PDO $pdo, ?int $id, array $input, int $actorId, string $role): int {
+function seller_save(PDO $pdo, ?int $id, array $input, int $actorId, string $role, ?int $artistStatus=null): int {
   if ($actorId<1 || !seller_can_manage($role)) throw new InvalidArgumentException('Ongeldige bewerkingsrechten.');
+  if ($artistStatus!==null && ($id===null || !in_array($artistStatus,[0,1,2],true) || !seller_can_publish_artist($role))) {
+    throw new InvalidArgumentException('Geen rechten om de publicatiestatus van deze kunstenaar te wijzigen.');
+  }
+  $label=($input['seller_type']??'')==='kunstenaar'?'kunstenaar':'verkoper';
   $actorName=seller_actor_name($pdo,$actorId);
   $pdo->beginTransaction();
   try {
@@ -414,10 +423,10 @@ function seller_save(PDO $pdo, ?int $id, array $input, int $actorId, string $rol
       $check=$pdo->prepare('SELECT * FROM lot_sellers WHERE id=? FOR UPDATE');
       $check->execute([$id]);
       $current=$check->fetch(PDO::FETCH_ASSOC);
-      if (!$current) throw new InvalidArgumentException('Verkoper niet gevonden.');
-      if (!seller_can_edit($role,$actorId,$current)) throw new InvalidArgumentException('Geen bewerkingsrechten voor deze verkoper.');
+      if (!$current) throw new InvalidArgumentException(ucfirst($label).' niet gevonden.');
+      if (!seller_can_edit($role,$actorId,$current)) throw new InvalidArgumentException('Geen bewerkingsrechten voor deze '.$label.'.');
       if ($current['seller_type']!==($input['seller_type']??null)) {
-        throw new InvalidArgumentException('Het type verkoper kan na aanmaak niet worden gewijzigd.');
+        throw new InvalidArgumentException($label==='kunstenaar'?'Het type kunstenaar kan na aanmaak niet worden gewijzigd.':'Het type verkoper kan na aanmaak niet worden gewijzigd.');
       }
       $editArtistFields=seller_can_edit_artist_fields($role,$current);
       if ($editArtistFields) {
@@ -438,21 +447,18 @@ function seller_save(PDO $pdo, ?int $id, array $input, int $actorId, string $rol
           ? 'Kies een actieve gebruiker als buddy.'
           : 'Laat een veilingmeester of administrator eerst een buddy toewijzen.');
       }
-      $keys=array_keys($data);
-      // Compare canonical validated values against the locked DB row. A plain
-      // save of an unchanged form must not advance the last-editor audit fields.
-      $changed=false;
-      foreach($data as $key=>$value) {
-        if ((string)($current[$key]??'')!==(string)$value) { $changed=true; break; }
+      if ($artistStatus!==null) {
+        if ($current['seller_type']!=='kunstenaar') throw new InvalidArgumentException('Kunstenaar niet gevonden.');
+        if ((int)$current['artist_published']!==$artistStatus) {
+          seller_apply_artist_publication($pdo,$id,array_replace($current,$data),$artistStatus,$actorId);
+        }
       }
-      if (!$changed) {
-        $pdo->commit();
-        return $id;
+      if ($changed) {
+        $sets=implode(',',array_map(static fn($key)=>$key.'=?',array_keys($data)));
+        $stmt=$pdo->prepare('UPDATE lot_sellers SET '.$sets.',updated_by_admin_id=?,updated_by_name=?,updated_at=UTC_TIMESTAMP() WHERE id=?');
+        $stmt->execute([...array_values($data),$actorId,$actorName,$id]);
       }
-      $sets=implode(',',array_map(static fn($key)=>$key.'=?',$keys));
-      $stmt=$pdo->prepare('UPDATE lot_sellers SET '.$sets.',updated_by_admin_id=?,updated_by_name=?,updated_at=UTC_TIMESTAMP() WHERE id=?');
-      $stmt->execute([...array_values($data),$actorId,$actorName,$id]);
-      if ($editArtistFields && ($input['notify_artist_update']??'')==='1' && $current['seller_type']==='kunstenaar' && (int)$current['artist_published']===1) {
+      if ($changed && $editArtistFields && ($input['notify_artist_update']??'')==='1' && $current['seller_type']==='kunstenaar' && (int)$current['artist_published']===1 && ($artistStatus===null || $artistStatus===1)) {
         foreach (['artist_name','artist_slogan','artist_intro','artist_url','artist_instagram_url'] as $key) {
           if ((string)($current[$key]??'')!==$data[$key]) {
             seller_queue_artist_profile_update($pdo,$id);
@@ -505,7 +511,10 @@ function seller_delete(PDO $pdo, int $id, string $role, int $actorId): void {
     }
     $used=$pdo->prepare('SELECT COUNT(*) FROM lots WHERE seller_id=?');
     $used->execute([$id]);
-    if ((int)$used->fetchColumn()>0) throw new InvalidArgumentException('Deze verkoper is gekoppeld aan kavels. Verwijder eerst de koppeling.');
+    if ((int)$used->fetchColumn()>0) {
+      $label=$record['seller_type']==='kunstenaar'?'kunstenaar':'verkoper';
+      throw new InvalidArgumentException('Deze '.$label.' is gekoppeld aan kavels. Verwijder eerst de koppeling.');
+    }
     $paths=$pdo->prepare('SELECT path FROM seller_images WHERE seller_id=?');
     $paths->execute([$id]);
     $photos=$paths->fetchAll(PDO::FETCH_ASSOC);

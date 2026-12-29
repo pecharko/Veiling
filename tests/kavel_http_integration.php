@@ -1423,6 +1423,13 @@ try {
   claim($ownPortraitId>0 && $ownDownloadStatus===200 && str_starts_with($ownDownloadBytes,'RIFF')
     && str_contains($ownArtistEditor,htmlspecialchars($ownDownload,ENT_QUOTES)),
     'Assistant who may edit can download the stored portrait');
+  [$blockedEditorPublish,$blockedEditorResponse]=request_page('/admin/kunstenaar-bewerken.php?id='.$ownArtistId, [
+    'csrf'=>token($ownArtistEditor),'action'=>'save','seller_type'=>'kunstenaar',
+    'seller_id'=>(string)$ownArtistId,'artist_status'=>'published','artist_status_original'=>'2',
+  ],false,['X-Requested-With: XMLHttpRequest']);
+  claim($blockedEditorPublish===403 && str_contains($blockedEditorResponse,'kunstenaar')
+    && !str_contains($ownArtistEditor,'name="artist_status"'),
+    'Assistant cannot submit artist publication with the main save action');
   [$blockedPublish,$blockedPublishPage]=request_page('/admin/kunstenaars.php', [
     'csrf'=>token($ownArtistEditor),'action'=>'artist-publication',
     'seller_id'=>(string)$ownArtistId,'artist_status'=>'published'
@@ -1434,13 +1441,29 @@ try {
   [$adminArtistListStatus,$adminArtistList]=request_page('/admin/kunstenaars.php');
   claim($adminArtistListStatus===200 && str_contains($adminArtistList,'seller-status-form'),
     'Administrator sees artist status controls');
-  [$adminPublishStatus]=request_page('/admin/kunstenaars.php', [
-    'csrf'=>token($adminArtistList),'action'=>'artist-publication',
-    'seller_id'=>(string)$ownArtistId,'artist_status'=>'published'
-  ]);
-  claim($adminPublishStatus===303
+  $artistSaveUrl='/admin/kunstenaar-bewerken.php?id='.$ownArtistId;
+  [$adminArtistEditorStatus,$adminArtistEditor]=request_page($artistSaveUrl);
+  claim($adminArtistEditorStatus===200
+    && str_contains($adminArtistEditor,'name="artist_status" form="seller-manager-form"')
+    && !str_contains($adminArtistEditor,'>Wijzig status</button>'),
+    'Artist editor submits publication status with the main save button');
+  $artistEditValues=db()->query('SELECT name,email,artist_name,artist_url,buddy_admin_id FROM lot_sellers WHERE id='.$ownArtistId)->fetch(PDO::FETCH_ASSOC);
+  $artistSave=[
+    'csrf'=>token($adminArtistEditor),'action'=>'save','seller_id'=>(string)$ownArtistId,'seller_type'=>'kunstenaar',
+    'artist_status'=>'published','artist_status_original'=>'2',
+  ];
+  [$adminPublishStatus,$adminPublishResponse]=request_page(
+    $artistSaveUrl,
+    $artistSave+['name'=>'Eigen Atelier bijgewerkt']+$artistEditValues,
+    false, ['X-Requested-With: XMLHttpRequest', 'Accept: application/json']
+  );
+  $artistResponse=json_decode($adminPublishResponse,true);
+  [, $artistSaveNotice]=request_page('/admin/kunstenaars.php');
+  claim($adminPublishStatus===200 && ($artistResponse['redirect']??'')==='/admin/kunstenaars.php'
+    && str_contains($artistSaveNotice,'Wijzigingen aan de kunstenaar opgeslagen.')
+    && db()->query('SELECT name FROM lot_sellers WHERE id='.$ownArtistId)->fetchColumn()==='Eigen Atelier bijgewerkt'
     && (int)db()->query('SELECT artist_published FROM lot_sellers WHERE id='.$ownArtistId)->fetchColumn()===1,
-    'Administrator publishes artist');
+    'Administrator saves artist profile and publication together and sees the artist confirmation');
   $auditQuery=db()->prepare('SELECT previous_status,new_status,changed_by_name,changed_at FROM artist_status_audit WHERE seller_id=?');
   $auditQuery->execute([$ownArtistId]);
   $publicationAudit=$auditQuery->fetch(PDO::FETCH_ASSOC);
@@ -1477,6 +1500,14 @@ try {
         && (int)db()->query('SELECT artist_published FROM lot_sellers WHERE id='.$ownArtistId)->fetchColumn()===1,
         'Direct New status request preserves the status of an artist with a lot on '.$route);
     }
+    [$saveStatus,$saveError]=request_page($editorUrl,[
+      'csrf'=>token($editorPage),'action'=>'save','seller_id'=>(string)$ownArtistId,'seller_type'=>'kunstenaar',
+      'artist_status'=>'new','artist_status_original'=>'1','name'=>'CI ongeldige wijziging',
+    ]+$artistEditValues,false,['X-Requested-With: XMLHttpRequest']);
+    claim($saveStatus===422 && str_contains($saveError,'Ontkoppel eerst alle kavels')
+      && db()->query('SELECT name FROM lot_sellers WHERE id='.$ownArtistId)->fetchColumn()==='Eigen Atelier bijgewerkt'
+      && (int)db()->query('SELECT artist_published FROM lot_sellers WHERE id='.$ownArtistId)->fetchColumn()===1,
+      'Rejected artist status leaves both profile and publication unchanged');
   } finally {
     $linkArtistLot->execute([$sellerLinkId,$existingLotId]);
   }

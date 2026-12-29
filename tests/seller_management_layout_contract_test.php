@@ -22,7 +22,7 @@ foreach ([
   'class="seller-form-actions"',
   'id="seller-artist-fields"',
   'name="bank_account_iban"',
-  'seller_save($pdo,$editId,$_POST,$actorId,$actorRole)',
+  'seller_save($pdo,$editId,$_POST,$actorId,$actorRole,$artistStatus)',
   'Terug naar verkopers',
   'require_auth()',
 ] as $required) {
@@ -49,9 +49,9 @@ if (str_contains($overview, '<th scope="col">Type</th>'))
   throw new RuntimeException('Redundant seller type column must be absent from both grouped tables.');
 if (!str_contains($overview, "<th scope=\"col\">Portret</th><th scope=\"col\">Kunstenaar</th>"))
   throw new RuntimeException('Artist table must show portrait and artist name instead of private name.');
-if (!str_contains($overview, "<th scope=\"col\">Naam</th><th scope=\"col\">Kavels</th><th scope=\"col\">Bank</th><th scope=\"col\">Acties</th>"))
-  throw new RuntimeException('Private-seller table must show name, lots, bank and actions.');
-foreach (['seller_images', "image_kind='portrait' AND slot=1", 'seller_artist_has_portrait_path($portrait)', 'seller-portrait-thumb', 'seller-portrait-placeholder', '<?=e(url($portrait))?>', '$groupType===\'kunstenaar\'?9:4'] as $required) {
+if (!str_contains($overview, "<th scope=\"col\">Naam</th><th scope=\"col\">Buddy</th><th scope=\"col\">Kavels</th><th scope=\"col\">Bank</th><th scope=\"col\">Acties</th>"))
+  throw new RuntimeException('Private-seller table must show name, buddy, lots, bank and actions.');
+foreach (['seller_images', "image_kind='portrait' AND slot=1", 'seller_artist_has_portrait_path($portrait)', 'seller-portrait-thumb', 'seller-portrait-placeholder', '<?=e(url($portrait))?>', '$groupType===\'kunstenaar\'?10:5'] as $required) {
   if (!str_contains($overview,$required)) throw new RuntimeException('Artist portrait cell missing safety or rendering contract: '.$required);
 }
 if (!str_contains($css, '.seller-portrait-thumb') || !str_contains($css, '.seller-portrait-placeholder'))
