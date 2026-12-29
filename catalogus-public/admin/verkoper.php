@@ -269,7 +269,7 @@ admin_top($editId===null?'Nieuwe '.$screenLabel:ucfirst($screenLabel).' bewerken
   <?php if ($error): ?><div class="alert error" role="alert"><?=e($error)?></div><?php endif; ?>
   <?php if ($bankDetailsMissing): ?>
     <div class="alert warning" role="alert">
-      Bankgegevens van de <?=e($screenLabel)?> ontbreken voor een gekoppeld kavel met een uitbetalingspercentage van 30% of 60%.
+      Bankgegevens ontbreken voor een gekoppeld kavel met <?= $sellerScreen==='kunstenaar'?'een uitbetalingspercentage van 30% of 60% voor de kunstenaar':'een verkoperspercentage van 30% of 60%' ?>.
       <a href="#verkoper-bankgegevens">Bankgegevens aanvullen</a>
     </div>
   <?php endif; ?>
