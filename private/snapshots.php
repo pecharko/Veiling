@@ -21,7 +21,7 @@ const SNAP_INSERT = [
 ];
 // Optional catalog columns during a schema transition.
 const SNAP_OPTIONAL_COLUMNS = [
- 'settings'=>['is_site_online','catalog_split_active','show_report_issue_link','show_artists_overview','show_artist_recruitment','show_artwork_recruitment','show_good_causes','submission_deadline','show_artist_invitation_tile','show_lot_invitation_tile'],
+ 'settings'=>['is_site_online','catalog_split_active','show_report_issue_link','show_artists_overview','show_artist_recruitment','show_artwork_recruitment','show_good_causes'],
  'lots'=>['public_position','market_position','published_at','buddy_admin_id'],
  'lot_sellers'=>['public_position','buddy_admin_id'],
 ];
@@ -457,9 +457,6 @@ function snap_restore(PDO $pdo,string $name): void {
     $insert=$table==='artist_submission_refusals'?'INSERT IGNORE INTO ':'INSERT INTO ';
     $stmt=$pdo->prepare($insert.$table.' ('.$cols.') VALUES ('.$marks.')');
     foreach($database['tables'][$table] as $row) {
-     if ($table==='settings') {
-      $row += ['submission_deadline'=>'2027-06-15','show_artist_invitation_tile'=>1,'show_lot_invitation_tile'=>1];
-     }
      if (in_array('buddy_admin_id',$columns,true)) {
       // Old snapshots may use the active maker. Stale account references stay unassigned.
       $maker=(int)($row['created_by_admin_id']??0);

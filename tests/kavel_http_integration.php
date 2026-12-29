@@ -2173,7 +2173,9 @@ try {
     $firstLinks = $artistLinks($firstPage);
     $secondLinks = $artistLinks($secondPage);
     claim($firstStatus === 200 && $secondStatus === 200
-      && count($firstLinks) === 6 && count($secondLinks) > 0 && count($secondLinks) <= 6
+      && count($firstLinks) === 5 && count($secondLinks) > 0 && count($secondLinks) <= 6
+      && preg_match('~<div class="artists-overview-grid">\s*<article class="invitation-tile">~', $firstPage) === 1
+      && !str_contains($secondPage, '<article class="invitation-tile">')
       && array_intersect($firstLinks, $secondLinks) === []
       && str_contains($firstPage, 'href="/kunstenaars.php?pagina=2">Volgende')
       && str_contains($secondPage, 'href="/kunstenaars.php">← Vorige'),

@@ -290,7 +290,7 @@ assert_throws(fn() => snap_verified($badName), 'checksum', 'Modified database is
 // Verify that checksum-consistent snapshots are rejected before any writes.
 $legacyName='snapshot-20990103-000000-deadbeefdead.zip';
 $legacyPath=snap_path($legacyName);
-foreach (['v7', 'v9', 'v10', 'v11', 'v12', 'missing sale history', 'missing private comment', 'legacy address in v13', 'missing seller percentage', 'invalid seller percentage', 'invalid artist status transition', 'invalid public position', 'v13 without public positions'] as $fixture) {
+foreach (['v7', 'v9', 'v10', 'v11', 'v12', 'missing sale history', 'missing private comment', 'missing invitation settings', 'legacy address in v13', 'missing seller percentage', 'invalid seller percentage', 'invalid artist status transition', 'invalid public position', 'v13 without public positions'] as $fixture) {
     if (!copy(snap_path($name),$legacyPath)) throw new RuntimeException('Cannot create disposable legacy fixture');
     try {
         $legacyZip=new ZipArchive();
@@ -318,6 +318,13 @@ foreach (['v7', 'v9', 'v10', 'v11', 'v12', 'missing sale history', 'missing priv
         } elseif ($fixture === 'missing sale history') {
             unset($legacyPayload['tables']['marketplace_sale_events']);
             $expectedError='Onvolledige databasetabellen';
+        } elseif ($fixture === 'missing invitation settings') {
+            unset(
+                $legacyPayload['tables']['settings'][0]['submission_deadline'],
+                $legacyPayload['tables']['settings'][0]['show_artist_invitation_tile'],
+                $legacyPayload['tables']['settings'][0]['show_lot_invitation_tile']
+            );
+            $expectedError='Ongeldige kolommen bij settings';
         } elseif ($fixture === 'missing private comment') {
             unset($legacyPayload['tables']['lot_sellers'][0]['internal_comment']);
             $expectedError='Ongeldige kolommen bij lot_sellers';
