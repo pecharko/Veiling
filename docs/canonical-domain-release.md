@@ -14,7 +14,20 @@ The branch provides `scripts/readonly_canonical_domain_baselines.py`, which only
 
 A specialized, owner-approved guarded release process must cover the `.htaccess` path while preserving the full code backup, drift protection, rollback, and post-write readback. The ordinary shared-OVH manifest may cover the PHP files only once live baselines are authenticated; do not invent or copy historical hashes. No automatic OVH upload, DNS/SSL change, releasegate alteration or database write is authorized by this development PR.
 
-## Acceptance
+## Homepage acceptance for issue #808
+
+After the authorized Apache change, purge the homepage entries at the active hosting cache for `/` and `/index.php` on 41lokeren.be. The table gives the expected results when checked from a public network with curl or a fresh browser session.
+
+| Requested URL | Initial status | Final URL |
+| --- | --- | --- |
+| `http://41lokeren.be/` | 301 | `https://41lokeren.be/` |
+| `http://41lokeren.be/index.php` | 301 | `https://41lokeren.be/` |
+| `https://41lokeren.be/index.php` | 301 | `https://41lokeren.be/` |
+| `https://41lokeren.be/` | 200 while the site is online | `https://41lokeren.be/` |
+
+For each alias, inspect the first `Location` and confirm there is a single redirect before the 200. Compare the canonical tag and visible auction information on the resulting page with the currently published release. Confirm that a GET with an ordinary query string carries it across the 301, and that HTTPS POSTs to `/index.php` still reach PHP for admin preview actions. Legacy catalogue-filter URLs retain their separate application redirect to the catalogue.
+
+## General acceptance
 - `http://41lokeren.be/...`, `http://www.41lokeren.be/...`, `https://www.41lokeren.be/...` return a direct 301 to `https://41lokeren.be/...`, preserving path and query.
 - `https://41lokeren.be/...` is not redirected again.
 - Public, indexable pages expose exactly one absolute canonical URL; preview remains non-indexable; privacy retains noindex.
