@@ -59,7 +59,7 @@ $subtitle = (string)($s['subtitle'] ?? 'Een bijzondere selectie');
         <a href="<?=e(url('vorige-editie.php'))?>">Vorige editie</a>
         <?php if ((int)($s['show_report_issue_link'] ?? 0) === 1): ?><a href="https://github.com/pecharko/Veiling/issues/new/choose" rel="noreferrer">Probleem melden</a><?php endif; ?>
         <?php if(!empty($s['contact_email'])): ?><a class="front-contact-link" href="mailto:<?=e($s['contact_email'])?>">Contact</a><?php endif; ?>
-        <?php if ($published): ?><a id="favoriteLink" class="header-favorites" href="<?=e(url('kavels.php',['favorieten'=>1]))?>#kavelresultaten" aria-label="Mijn favorieten"><span aria-hidden="true">♡</span> <span id="favoriteCount">0</span></a><?php endif; ?>
+        <?php if ($published): ?><a id="favoriteLink" class="header-favorites" hidden href="<?=e(url('kavels.php',['favorieten'=>1]))?>#kavelresultaten" aria-label="Mijn favorieten"><span aria-hidden="true">♡</span> <span id="favoriteCount">0</span></a><?php endif; ?>
       </nav>
       <?php require __DIR__ . '/mobile-menu.php'; ?>
     </div>
@@ -188,5 +188,5 @@ $subtitle = (string)($s['subtitle'] ?? 'Een bijzondere selectie');
     </section>
     <?php endif; ?>
 
-  </main><footer class="footer"><div class="shell footer-inner public-footer-inner"><span class="footer-brand"><strong>41 LOKEREN · VEILING 2027</strong></span><p class="footer-secondary-note">Geen online biedingen. Geen registratie vereist.</p><a href="<?=e(url('privacy.php'))?>">Privacy</a><a href="https://pecharko-website.pages.dev/">Designed by Pecharko</a><?php public_social_footer(); ?></div></footer><script src="<?=e(url('assets/catalogus.js'))?>?v=4" defer></script>
+  </main><footer class="footer"><div class="shell footer-inner public-footer-inner"><span class="footer-brand"><strong>41 LOKEREN · VEILING 2027</strong></span><p class="footer-secondary-note">Geen online biedingen. Geen registratie vereist.</p><a href="<?=e(url('privacy.php'))?>">Privacy</a><a href="https://pecharko-website.pages.dev/">Designed by Pecharko</a><?php public_social_footer(); ?></div></footer><script src="<?=e(url('assets/catalogus.js'))?>?v=7" defer></script>
 </body></html>

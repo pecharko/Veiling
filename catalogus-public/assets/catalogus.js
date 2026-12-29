@@ -30,11 +30,23 @@
     const n = document.querySelector('#favoriteCount'); if (n) n.textContent = String(saved.length);
     for (const id of ['favoriteLink', 'favoritesOnly']) {
       const link = document.getElementById(id);
-      if (link && (id !== 'favoriteLink' || document.body.dataset.favorites !== '1')) {
+      if (!link) continue;
+      link.hidden = saved.length === 0;
+      if (id !== 'favoriteLink' || document.body.dataset.favorites !== '1') {
         link.href = favoritesUrl(link.href).href;
       }
     }
   }
+  function refreshSavedFavorites() {
+    saved = getSaved();
+    paint();
+  }
+  window.addEventListener('pageshow', event => {
+    if (event.persisted) refreshSavedFavorites();
+  });
+  window.addEventListener('storage', event => {
+    if (event.key === KEY || event.key === null) refreshSavedFavorites();
+  });
   // Delegated favourites also work after switching catalog sections without a reload.
   document.addEventListener('click', event => {
     const btn = event.target.closest('[data-favorite]');

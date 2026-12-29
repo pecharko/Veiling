@@ -77,8 +77,16 @@ async function checkFavorites(page, base, lot) {
   await cardFavorite.click();
   await page.waitForURL(url => url.searchParams.get('favorieten') === '1' && url.searchParams.get('nummers') === '');
   assert.equal(await page.locator('.directory-card').count(), 0);
+  assert.equal(await headerFavorite.getAttribute('hidden'), '');
+  assert.equal(await page.getByRole('link', {name:'Toon alle kavels', exact:true}).count(), 1);
   await visit(page, base, '/kavels.php');
   await checkState(cardFavorite, false);
+  const favoritesOnly = page.locator('#favoritesOnly');
+  for (const link of [headerFavorite, favoritesOnly]) assert.equal(await link.getAttribute('hidden'), '');
+  await cardFavorite.click();
+  for (const link of [headerFavorite, favoritesOnly]) assert.equal(await link.getAttribute('hidden'), null);
+  await cardFavorite.click();
+  for (const link of [headerFavorite, favoritesOnly]) assert.equal(await link.getAttribute('hidden'), '');
   await visit(page, base, detailPath);
   await checkState(detailFavorite, false);
 }
