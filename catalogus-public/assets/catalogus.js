@@ -27,14 +27,11 @@
       btn.textContent = btn.id === 'detailFavorite' ? (active ? '♥ Opgeslagen als favoriet' : '♡ Bewaar als favoriet') : (active ? '♥' : '♡');
       btn.setAttribute('aria-label', active ? `Verwijder kavel ${n} uit favorieten` : `Bewaar kavel ${n}`);
     });
-    const n = document.querySelector('#favoriteCount'); if (n) n.textContent = String(saved.length);
-    for (const id of ['favoriteLink', 'favoritesOnly']) {
-      const link = document.getElementById(id);
-      if (!link) continue;
+    for (const link of document.querySelectorAll('[data-header-favorites], #favoritesOnly')) {
       link.hidden = saved.length === 0;
-      if (id !== 'favoriteLink' || document.body.dataset.favorites !== '1') {
-        link.href = favoritesUrl(link.href).href;
-      }
+      const count = link.querySelector('[data-favorite-count]');
+      if (count) count.textContent = String(saved.length);
+      if (!link.hasAttribute('aria-current')) link.href = favoritesUrl(link.href).href;
     }
   }
   function updateFavoriteResults() {
@@ -84,9 +81,10 @@
   }
 
   function syncFavoriteLink(html) {
-    const favoriteLink = document.getElementById('favoriteLink');
-    const nextFavoriteLink = html.getElementById('favoriteLink');
-    if (favoriteLink && nextFavoriteLink) favoriteLink.replaceWith(nextFavoriteLink);
+    const nextLinks = html.querySelectorAll('[data-header-favorites]');
+    document.querySelectorAll('[data-header-favorites]').forEach((link, index) => {
+      if (nextLinks[index]) link.replaceWith(nextLinks[index]);
+    });
   }
 
   function filterCatalog(form) {
@@ -103,6 +101,7 @@
     const list = document.getElementById('directory-list');
     const actions = document.getElementById('directory-filter-actions');
     const count = document.querySelector('.directory-count');
+    const intro = document.querySelector('.directory-intro');
     const request = filterRequest = new AbortController();
     list.setAttribute('aria-busy', 'true');
     try {
@@ -115,12 +114,14 @@
       const nextList = html.getElementById('directory-list');
       const nextActions = html.getElementById('directory-filter-actions');
       const nextCount = html.querySelector('.directory-count');
-      if (!nextList || !nextActions || !nextCount) throw new Error('Catalog results missing');
+      const nextIntro = html.querySelector('.directory-intro');
+      if (!nextList || !nextActions || !nextCount || !nextIntro) throw new Error('Catalog results missing');
       if (request.signal.aborted) return;
       const focusedToggle = document.activeElement?.closest('[data-catalog-favorites-toggle]');
       list.replaceChildren(...nextList.childNodes);
       actions.replaceWith(nextActions);
       count.textContent = nextCount.textContent;
+      intro.replaceWith(nextIntro);
       syncFavoriteLink(html);
       document.body.dataset.favorites = html.body.dataset.favorites;
       const favoriteFields = 'input:is([name="favorieten"], [name="nummers"])';
@@ -137,7 +138,9 @@
       else window.history.replaceState(window.history.state, '', url);
       paint();
       if (focusedToggle) {
-        const selector = focusedToggle.id === 'favoriteLink' ? '#favoriteLink' : '#directory-filter-actions [data-catalog-favorites-toggle]';
+        const selector = focusedToggle.matches('[data-header-favorites]')
+          ? (focusedToggle.id ? '#favoriteLink' : '.public-mobile-menu [data-header-favorites]')
+          : '#directory-filter-actions [data-catalog-favorites-toggle]';
         document.querySelector(selector)?.focus({ preventScroll: true });
       }
       if (keepScroll) window.scrollTo({ top: scrollY, behavior: 'instant' });

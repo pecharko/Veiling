@@ -26,6 +26,17 @@
 body{background:#fffaf6;color:var(--ink)}
 .site-header{background:#fff9f4;border-bottom:1px solid #eadbd0}
 .brand-mark{border-radius:11px!important;background:var(--wine)!important;color:white!important;font:900 21px/1 system-ui,sans-serif!important;display:flex!important;align-items:center;justify-content:center;text-shadow:none!important}
+@media screen and (min-width: 768px) {
+  .site-header .header-nav {
+    flex-wrap: wrap;
+    row-gap: 4px;
+  }
+
+  .site-header .header-nav > a:not(.header-favorites, .front-header-cta, .directory-button) {
+    font-size: clamp(14px, 1.65vw, 16px);
+  }
+}
+
 /* Clubblauw uit het logo voor de naam en de publieke navigatie. */
 .site-header { --club-blue: #00479a; }
 .site-header .brand .brand-name,
@@ -70,28 +81,75 @@ body{background:#fffaf6;color:var(--ink)}
 .site-header .brand .brand-mark span { display: none !important; }
 
 
-/* 41 Lokeren: sticky header on desktop only; unchanged navigation. */
-@media screen {
-  .site-header {
-    position: -webkit-sticky !important;
-    position: sticky !important;
-    top: 0;
-    z-index: 100;
-    box-shadow: 0 5px 18px rgba(65, 29, 30, .07);
-  }
+html { scrollbar-gutter: stable; }
+
+.public-site-header {
+  position: relative;
+  height: 95px;
+  z-index: 100;
+  background: #fcf7f2;
 }
-/* On phones and narrow tablets the public header leaves the viewport when
-   scrolling. Keep the element in normal document flow, including iOS Safari. */
-@media screen and (max-width: 800px) {
-  .site-header {
-    position: relative !important;
-    top: auto !important;
-  }
-  /* Override the admin preview banner's more specific sticky offset on
-     mobile. The banner stays visible; the public header stays in flow. */
-  .admin-preview-banner ~ header.site-header {
-    top: auto !important;
-  }
+
+.admin-preview-banner ~ header.public-site-header { top: auto !important; }
+
+.public-site-header .header-inner {
+  width: min(1500px, calc(100% - 76px));
+  margin-inline: auto;
+  gap: 20px;
+}
+
+.public-site-header .brand { flex: none; }
+.public-site-header .brand-mark { width: 64px; height: 64px; }
+.public-site-header .brand .brand-name {
+  font: 750 18px/1.1 Georgia, 'Times New Roman', serif;
+  letter-spacing: .03em;
+}
+
+.public-site-header .header-nav {
+  justify-content: flex-end;
+  gap: 4px clamp(8px, 1.15vw, 18px);
+}
+
+.public-site-header .header-nav > a { white-space: nowrap; }
+
+.public-site-header .header-nav > .public-header-offer,
+.public-site-header .public-mobile-menu .public-header-offer,
+.public-site-header [data-header-favorites][aria-current] {
+  background: var(--wine);
+  border-color: var(--wine);
+  color: #fff !important;
+}
+
+.public-site-header .public-header-offer {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: .35rem;
+  min-height: 42px;
+  padding: .5rem .85rem;
+  border-radius: 7px;
+  font-size: 14px;
+}
+
+.public-site-header .public-header-offer:hover,
+.public-site-header [data-header-favorites][aria-current]:hover { background: #690011; }
+.public-site-header .public-mobile-menu .header-favorites { gap: .5rem; }
+
+@media screen and (max-width: 950px) {
+  .public-site-header .header-inner { width: calc(100% - 40px); gap: 12px; }
+  .public-site-header .brand-mark { width: 52px; height: 52px; }
+  .public-site-header .brand .brand-name { font-size: 16px; }
+}
+
+@media screen and (max-width: 900px) {
+  .public-site-header { height: 80px; }
+}
+
+@media screen and (max-width: 650px) {
+  .public-site-header { height: 72px; }
+  .public-site-header .header-inner { width: calc(100% - 32px); }
+  .public-site-header .brand-mark { width: 42px; height: 42px; }
+  .public-site-header .brand .brand-name { font-size: 13px; }
 }
 
 /* Status post-it: green paper, 30-degree tilt and slight corner overhang. */
@@ -294,22 +352,50 @@ body{background:#fffaf6;color:var(--ink)}
 .artists-overview-invite a:hover { background:#690011; }
 @media(max-width:650px){.artists-overview-heading{grid-template-columns:1fr}}
 .artists-overview-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(14px,1.8vw,24px)}
-.artists-overview-card{position:relative;display:block;min-width:0;background:#faf8f5;color:#302a26;text-decoration:none;border:1px solid #e8ddd2;transition:transform .2s ease,box-shadow .2s ease}
-.artists-overview-card:hover{transform:translateY(-3px);box-shadow:0 16px 34px rgba(45,26,20,.1);text-decoration:none}
+.artists-overview-card,
+.artists-overview-grid > .invitation-tile {
+  border: 1px solid #e8ddd2;
+  background: #faf8f5;
+}
+
+.artists-overview-card{position:relative;display:block;min-width:0;color:#302a26;text-decoration:none}
+.artists-overview-card,
+.directory-card,
+.invitation-tile { transition: transform .2s ease, box-shadow .2s ease; }
+
+.artists-overview-card:hover,
+.directory-card:hover,
+.invitation-tile:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 16px 34px rgba(45,26,20,.1);
+  text-decoration: none;
+}
 .artists-overview-card:focus-visible{outline:3px solid var(--wine,#8a001b);outline-offset:4px}
 .artists-overview-image{display:block;aspect-ratio:4/5;overflow:hidden;background:#e8dfd6}
-.artists-overview-image img{width:100%;height:100%;display:block;object-fit:cover;object-position:center top;transition:transform .25s ease}
-.artists-overview-card:hover .artists-overview-image img{transform:scale(1.025)}
+.artists-overview-image img{width:100%;height:100%;display:block;object-fit:cover;object-position:center top}
+.artists-overview-image img,
+.directory-photo img,
+.invitation-tile img { transition: transform .25s ease; }
+
+.artists-overview-card:hover .artists-overview-image img,
+.directory-card:hover .directory-photo img,
+.invitation-tile:hover img { transform: scale(1.025); }
 .artists-overview-placeholder{display:grid;width:100%;height:100%;place-items:center;background:linear-gradient(135deg,#eee8e0,#d7c9bd);color:#948475;font:400 94px/1 Georgia,serif}
 .artists-overview-card-body{display:flex;flex-direction:column;gap:7px;padding:16px 17px 19px}
 .artists-overview-card-body strong{font:400 clamp(19px,1.9vw,25px)/1.2 Georgia,serif;color:#302a26;overflow-wrap:anywhere}
 .artists-overview-slogan{font:italic 14px/1.45 Georgia,serif;color:#786b62}
-.artists-overview-more{margin-top:8px;font-size:11px;font-weight:750;letter-spacing:.04em;color:var(--wine,#8a001b)}
 .artists-overview-empty{text-align:center;background:#faf8f5;padding:45px 20px;border:1px solid #e8ddd2}
 .artists-overview-pagination{flex-wrap:wrap;gap:12px}
 @media(max-width:900px){.artists-overview-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:580px){.artists-overview{padding-top:20px;padding-bottom:45px}.artists-overview-heading{margin-bottom:30px}.artists-overview-grid{gap:12px}.artists-overview-placeholder{font-size:58px}.artists-overview-card-body{gap:5px;padding:10px}.artists-overview-card-body strong{font-size:17px}.artists-overview-slogan{font-size:13px;overflow-wrap:anywhere}.artists-overview-more{margin-top:4px;overflow-wrap:anywhere}}
-@media(prefers-reduced-motion:reduce){.artists-overview-card,.artists-overview-image img{transition:none}}
+@media (prefers-reduced-motion: reduce) {
+  .artists-overview-card,
+  .directory-card,
+  .invitation-tile,
+  .artists-overview-image img,
+  .directory-photo img,
+  .invitation-tile img { transition: none; }
+}
 
 
 /* Compactere kunstenaarsbrochure - lokale preview */
@@ -389,3 +475,40 @@ body{background:#fffaf6;color:var(--ink)}
 }
 
 /* Website and Instagram styling is unified above in .artist-brochure-links. */
+
+
+.invitation-tile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: .75rem;
+  padding: clamp(18px, 2.4vw, 30px);
+  color: #382e26;
+  text-align: center;
+}
+
+.invitation-tile img {
+  width: min(100%, 164px);
+  height: auto;
+  mix-blend-mode: multiply;
+}
+
+.invitation-tile h2 { margin: 0; font: 700 1.5rem/1.14 Georgia, serif; }
+.invitation-tile p { margin: 0; font-size: .9rem; line-height: 1.5; }
+
+.invitation-tile > a {
+  margin-top: auto;
+  padding: .65rem .95rem;
+  border-radius: 7px;
+  background: var(--wine);
+  color: #fff;
+  font-size: .875rem;
+  font-weight: 700;
+}
+
+.invitation-tile > a:hover { background: #690011; }
+.invitation-tile .invitation-tile-note { font-size: .8rem; color: #625448; }
+
+@media screen and (max-width: 480px) {
+  .invitation-tile { grid-column: 1 / -1; }
+}

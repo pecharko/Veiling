@@ -6,17 +6,8 @@ $source = file_get_contents(dirname(__DIR__) . '/catalogus-public/kunstenaars.ph
 if (!is_string($source)) {
     throw new RuntimeException('Artists overview source unavailable.');
 }
-if (!preg_match('~<nav class="header-nav" aria-label="Hoofdnavigatie">(.*?)</nav>~s', $source, $match)) {
-    throw new RuntimeException('Artists overview navigation missing.');
-}
-$nav = $match[1];
-if (str_contains($nav, "url('kunstenaars.php')") || str_contains($nav, '>Kunstenaars</a>')) {
-    throw new RuntimeException('Artists overview must omit its own menu item.');
-}
-foreach (["url('index.php')", '>Home</a>', '>Bekijk kavels</a>', "url('goede-doel.php')", '>De goede doelen</a>', "url('vorige-editie.php')", '>Vorige editie</a>'] as $expected) {
-    if (!str_contains($nav, $expected)) {
-        throw new RuntimeException('Required navigation item missing: ' . $expected);
-    }
+if (!str_contains($source, "require __DIR__ . '/public-header.php'")) {
+    throw new RuntimeException('Shared navigation is missing.');
 }
 $homepageLink = '<a class="back-link" href="<?=e(url(\'index.php\'))?>">← Terug naar startpagina</a>';
 if (substr_count($source, $homepageLink) !== 2 ||
@@ -29,7 +20,7 @@ if (str_contains($source, '← Terug naar de catalogus')) {
 if (!str_contains($source, '<h1>Ontmoet onze kunstenaars</h1>')) {
     throw new RuntimeException('Artists overview heading must remain intact.');
 }
-if (!str_contains($source, "catalogus.css'))?>?v=218")) {
+if (!str_contains($source, "catalogus.css'))?>?v=223")) {
     throw new RuntimeException('Artist directory must bust stylesheet cache for updated button style.');
 }
 echo "PASS artist navigation and shared homepage return links.\n";

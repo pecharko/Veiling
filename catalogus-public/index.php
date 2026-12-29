@@ -41,29 +41,12 @@ $date = !empty($s['event_date']) ? date_nl($s['event_date']) : 'Verwacht in okto
 $title = (string)($s['title'] ?? 'Veilingcatalogus');
 $subtitle = (string)($s['subtitle'] ?? 'Een bijzondere selectie');
 ?><!doctype html>
-<html lang="nl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#850015"><meta name="description" content="<?=e($published ? "Bekijk de kavels, foto's en beschrijvingen van " . $title . ". Bieden gebeurt uitsluitend op locatie." : $title . ". Een veiling voor het goede doel, georganiseerd door 41 Lokeren.")?>"><title><?=e($title)?> | 41 Lokeren</title><?php if (!admin_preview_active()): ?><link rel="canonical" href="https://41lokeren.be/"><?php endif; ?><link rel="icon" type="image/png" sizes="48x48" href="<?=e(url('favicon.png', ['v' => 19]))?>"><link rel="stylesheet" href="<?=e(url('assets/catalogus.css'))?>?v=216">
-<link rel="stylesheet" href="<?=e(url('assets/homepage-bundle.css'))?>?v=17">
+<html lang="nl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#850015"><meta name="description" content="<?=e($published ? "Bekijk de kavels, foto's en beschrijvingen van " . $title . ". Bieden gebeurt uitsluitend op locatie." : $title . ". Een veiling voor het goede doel, georganiseerd door 41 Lokeren.")?>"><title><?=e($title)?> | 41 Lokeren</title><?php if (!admin_preview_active()): ?><link rel="canonical" href="https://41lokeren.be/"><?php endif; ?><link rel="icon" type="image/png" sizes="48x48" href="<?=e(url('favicon.png', ['v' => 19]))?>"><link rel="stylesheet" href="<?=e(url('assets/catalogus.css'))?>?v=220">
+<link rel="stylesheet" href="<?=e(url('assets/homepage-bundle.css'))?>?v=19">
 </head>
 <body data-legacy-catalog-url="<?=e(url('kavels.php'))?>">
   <?php admin_preview_banner(); ?>
-  <header class="site-header front-header" id="top">
-    <div class="shell header-inner front-header-inner">
-      <a class="brand front-brand" href="<?=e(url('index.php'))?>" aria-label="41 Lokeren - naar startpagina">
-        <span class="brand-mark" aria-hidden="true"></span>
-        <span class="brand-name">41 LOKEREN</span>
-      </a>
-      <nav class="header-nav front-nav" aria-label="Hoofdnavigatie">
-        <?php if ($published): ?><a href="<?=e(url('kavels.php'))?>">Bekijk kavels</a><?php endif; ?>
-        <a href="<?=e(url('kunstenaars.php'))?>">Kunstenaars</a>
-        <a href="<?=e(url('goede-doel.php'))?>">De goede doelen</a>
-        <a href="<?=e(url('vorige-editie.php'))?>">Vorige editie</a>
-        <?php if ((int)($s['show_report_issue_link'] ?? 0) === 1): ?><a href="https://github.com/pecharko/Veiling/issues/new/choose" rel="noreferrer">Probleem melden</a><?php endif; ?>
-        <?php if(!empty($s['contact_email'])): ?><a class="front-contact-link" href="mailto:<?=e($s['contact_email'])?>">Contact</a><?php endif; ?>
-        <?php if ($published): ?><a id="favoriteLink" class="header-favorites" hidden href="<?=e(url('kavels.php',['favorieten'=>1]))?>#kavelresultaten" aria-label="Mijn favorieten"><span aria-hidden="true">♡</span> <span id="favoriteCount">0</span></a><?php endif; ?>
-      </nav>
-      <?php require __DIR__ . '/mobile-menu.php'; ?>
-    </div>
-  </header>
+  <?php require __DIR__ . '/public-header.php'; ?>
   <main>
     <?php if ($artistPageUnavailable): ?>
       <p class="shell artists-overview-empty" role="status"><strong>Kunstenaarspagina niet beschikbaar</strong></p>
@@ -84,7 +67,7 @@ $subtitle = (string)($s['subtitle'] ?? 'Een bijzondere selectie');
             <div class="front-facts-grid">
               <div class="front-fact">
                 <span class="front-fact-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4M17 3v4M3 10h18"/><path d="M7 14h3v3H7z"/></svg></span>
-                <span><strong>Veilingsdag</strong><small><?=e($date)?></small><small><?=e($s['event_time'] ?: 'Tijdstip wordt aangekondigd')?></small></span>
+                <span><strong>Veilingdag</strong><small><?=e($date)?></small><small><?=e($s['event_time'] ?: 'Tijdstip wordt aangekondigd')?></small></span>
               </div>
               <div class="front-fact">
                 <span class="front-fact-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1116 0Z"/><circle cx="12" cy="10" r="2.7"/></svg></span>
@@ -174,7 +157,7 @@ $subtitle = (string)($s['subtitle'] ?? 'Een bijzondere selectie');
         <div class="front-recruit-copy">
           <p class="front-recruit-eyebrow">OOK JOUW KUNSTWERK KAN HET VERSCHIL MAKEN</p>
           <h2 id="front-recruit-lot-title">Heb jij een <em>kunstwerk?</em></h2>
-          <p class="front-recruit-lead">Ook jouw kunstwerk verdient een bijzonder verhaal.</p>
+          <p class="front-recruit-lead">Jouw kunstwerk verdient een bijzonder verhaal.</p>
           <p>Heb je een bijzonder kunstwerk dat je graag ter beschikking stelt? We leggen je persoonlijk uit hoe deelname aan onze veiling verloopt.</p>
         </div>
         <div class="front-recruit-benefits">
@@ -188,5 +171,5 @@ $subtitle = (string)($s['subtitle'] ?? 'Een bijzondere selectie');
     </section>
     <?php endif; ?>
 
-  </main><footer class="footer"><div class="shell footer-inner public-footer-inner"><span class="footer-brand"><strong>41 LOKEREN · VEILING 2027</strong></span><p class="footer-secondary-note">Geen online biedingen. Geen registratie vereist.</p><a href="<?=e(url('privacy.php'))?>">Privacy</a><a href="https://pecharko-website.pages.dev/">Designed by Pecharko</a><?php public_social_footer(); ?></div></footer><script src="<?=e(url('assets/catalogus.js'))?>?v=10" defer></script>
+  </main><footer class="footer"><div class="shell footer-inner public-footer-inner"><span class="footer-brand"><strong>41 LOKEREN · VEILING 2027</strong></span><p class="footer-secondary-note">Bieden gebeurt live in de zaal – vrije toegang, geen online biedingen of registratie vereist.</p><a href="<?=e(url('privacy.php'))?>">Privacy</a><a href="https://pecharko-website.pages.dev/">Designed by Pecharko</a><?php public_social_footer(); ?></div></footer>
 </body></html>

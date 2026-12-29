@@ -12,7 +12,7 @@ const SNAP_INSERT = [
  'marketplace_sale_events'=>['id','lot_id','lot_number','event_type','previous_price','sale_price','actor_id','actor_name','occurred_at'],
  'artist_status_audit'=>['seller_id','previous_status','new_status','changed_by_name','changed_at'],
  'artist_submission_refusals'=>['submission_hash'],
- 'settings'=>['id','title','subtitle','introduction','event_date','event_time','location','address','contact_email','practical_info','show_artist_recruitment','show_artwork_recruitment','is_published','is_site_online','catalog_split_active','show_report_issue_link','show_artists_overview','show_good_causes','updated_at'],
+ 'settings'=>['id','title','subtitle','introduction','event_date','event_time','location','address','contact_email','practical_info','show_artist_recruitment','show_artwork_recruitment','is_published','is_site_online','catalog_split_active','show_report_issue_link','show_artists_overview','show_good_causes','submission_deadline','show_artist_invitation_tile','show_lot_invitation_tile','updated_at'],
  'lot_categories'=>['id','name'],
  'lot_sellers'=>['id','buddy_admin_id','seller_type','name','email','mobile_number','internal_comment','bank_account_name','bank_account_iban','submission_hash','creator_role','artist_name','artist_url','artist_instagram_url','artist_intro','artist_slogan','artist_published','public_position','created_by_admin_id','created_by_name','created_at','updated_by_admin_id','updated_by_name','updated_at'],
  'lots'=>['id','buddy_admin_id','lot_number','title','subtitle','category','description','details','estimate_min','estimate_max','market_price','starting_bid','auction_only','created_by_admin_id','status','sale_location','auction_number','seller_id','seller_percentage','public_position','market_position','published_at','created_at','updated_at','last_edited_by_admin_id','last_edited_at'],
@@ -21,7 +21,7 @@ const SNAP_INSERT = [
 ];
 // Optional catalog columns during a schema transition.
 const SNAP_OPTIONAL_COLUMNS = [
- 'settings'=>['is_site_online','catalog_split_active','show_report_issue_link','show_artists_overview','show_artist_recruitment','show_artwork_recruitment','show_good_causes'],
+ 'settings'=>['is_site_online','catalog_split_active','show_report_issue_link','show_artists_overview','show_artist_recruitment','show_artwork_recruitment','show_good_causes','submission_deadline','show_artist_invitation_tile','show_lot_invitation_tile'],
  'lots'=>['public_position','market_position','published_at','buddy_admin_id'],
  'lot_sellers'=>['public_position','buddy_admin_id'],
 ];
@@ -457,6 +457,9 @@ function snap_restore(PDO $pdo,string $name): void {
     $insert=$table==='artist_submission_refusals'?'INSERT IGNORE INTO ':'INSERT INTO ';
     $stmt=$pdo->prepare($insert.$table.' ('.$cols.') VALUES ('.$marks.')');
     foreach($database['tables'][$table] as $row) {
+     if ($table==='settings') {
+      $row += ['submission_deadline'=>'2027-06-15','show_artist_invitation_tile'=>1,'show_lot_invitation_tile'=>1];
+     }
      if (in_array('buddy_admin_id',$columns,true)) {
       // Old snapshots may use the active maker. Stale account references stay unassigned.
       $maker=(int)($row['created_by_admin_id']??0);

@@ -32,8 +32,7 @@ const output = path.join(__dirname, '.screenshots');
       await page.screenshot({ path: path.join(output, `catalogue-${width}.png`), fullPage: true, animations: 'disabled' });
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true, `No public overflow ${width}`);
     }
-    // Public header must scroll away on mobile (including narrow tablets),
-    // while staying sticky on desktop. Test both front and generic headers.
+    // The shared public header scrolls away on mobile and desktop.
     const headerProbe = await context.newPage();
     const publicHeaderRoutes = [
       '/index.php',
@@ -50,8 +49,8 @@ const output = path.join(__dirname, '.screenshots');
         const header = headerProbe.locator('header.site-header');
         assert.equal(await header.count(), 1, 'Expected one shared header on ' + route);
         const position = await header.evaluate(el => getComputedStyle(el).position);
-        assert.equal(position, width <= 800 ? 'relative' : 'sticky',
-          'Mobile header policy for ' + route + ' at width ' + width);
+        assert.equal(position, 'relative',
+          'Header position for ' + route + ' at width ' + width);
         if (route === '/index.php' && (width === 390 || width === 1440)) {
           const observation = await headerProbe.evaluate(() => {
             document.documentElement.style.scrollBehavior = 'auto';
@@ -62,12 +61,7 @@ const output = path.join(__dirname, '.screenshots');
             };
           });
           assert(observation.y > 100, 'Homepage must be scrollable in browser');
-          if (width === 390) {
-            assert(observation.headerTop < -30, 'Mobile header must leave the viewport when scrolled');
-          } else {
-            assert(Math.abs(observation.headerTop) <= 3,
-              'Desktop sticky header must remain visible during scrolling');
-          }
+          assert(observation.headerTop < -30, 'Public header must leave the viewport when scrolled');
         }
       }
     }
@@ -167,7 +161,7 @@ const output = path.join(__dirname, '.screenshots');
         assert.equal(await ordinaryPage.locator(heading).count(), Number(expected), `Saved ${name}: ${expected}`);
       }
       assert.equal(await ordinaryPage.locator('#catalogus').count(), 0, 'Homepage has no embedded catalog');
-      assert.equal(await ordinaryPage.locator('.front-nav a[href="/kavels.php"]').count(), 1, 'Catalog stays accessible from the menu');
+      assert.equal(await ordinaryPage.locator('.header-nav a[href="/kavels.php"]').count(), 1, 'Catalog stays accessible from the menu');
     }
     console.log('PASS independent public visibility of both homepage sections');
     // Persist the split via Veilinginfo and inspect it without an admin session.

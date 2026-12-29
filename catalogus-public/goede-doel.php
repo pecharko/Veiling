@@ -46,7 +46,7 @@ if (array_key_exists('afbeelding', $_GET)) {
   <title>De goede doelen · 41 Lokeren</title>
   <?php if (!admin_preview_active()): ?><link rel="canonical" href="https://41lokeren.be/goede-doel.php"><?php endif; ?>
   <link rel="icon" type="image/png" sizes="48x48" href="<?=e(url('favicon.png', ['v' => 19]))?>">
-  <link rel="stylesheet" href="<?=e(url('assets/catalogus.css'))?>?v=216"><link rel="stylesheet" href="<?=e(url('assets/public-buttons.css'))?>?v=5">
+  <link rel="stylesheet" href="<?=e(url('assets/catalogus.css'))?>?v=220"><link rel="stylesheet" href="<?=e(url('assets/public-buttons.css'))?>?v=8">
   <link rel="stylesheet" href="<?=e(url('assets/home-v18.css'))?>?v=184">
   <link rel="stylesheet" href="<?=e(url('assets/goede-doel.css'))?>?v=7">
   <link rel="stylesheet" href="<?=e(url('assets/public-footer.css'))?>?v=1">
@@ -54,28 +54,14 @@ if (array_key_exists('afbeelding', $_GET)) {
 <body>
 <?php admin_preview_banner(); ?>
 <a class="cause-skip" href="#inhoud">Naar de inhoud</a>
-<header class="site-header front-header">
-  <div class="shell header-inner front-header-inner">
-    <a class="brand front-brand" href="<?=e(url('index.php'))?>" aria-label="41 Lokeren - naar startpagina">
-      <span class="brand-mark" aria-hidden="true"></span>
-      <span class="brand-name">41 LOKEREN <small>KUNSTVEILING</small></span>
-    </a>
-    <nav class="header-nav front-nav" aria-label="Hoofdnavigatie">
-      <a href="<?=e(url('index.php'))?>">Home</a>
-      <?php if ($published): ?><a href="<?=e(url('kavels.php'))?>">Bekijk kavels</a><?php endif; ?>
-      <a href="<?=e(url('kunstenaars.php'))?>">Kunstenaars</a>
-      <a href="<?=e(url('vorige-editie.php'))?>">Vorige editie</a>
-    </nav>
-    <?php require __DIR__ . '/mobile-menu.php'; ?>
-  </div>
-</header>
+<?php require __DIR__ . '/public-header.php'; ?>
 <main id="inhoud">
   <section class="cause-announcement" aria-labelledby="cause-announcement-title">
     <div class="shell cause-announcement-inner">
       <a class="back-link" href="<?=e(url('index.php'))?>">← Terug naar de startpagina</a>
       <?php if ($showGoodCauses): ?>
         <h1 id="cause-announcement-title">Twee goede doelen voor de kunstveiling</h1>
-        <p class="cause-intro">De netto-opbrengst van de veiling wordt 50/50 verdeeld tussen twee bijzondere Lokerse projecten die kwetsbare mensen ondersteunen.</p>
+        <p class="cause-intro">De netto-opbrengst van de veiling wordt verdeeld tussen twee bijzondere Lokerse projecten die kwetsbare mensen ondersteunen.</p>
         <div class="cause-projects">
           <article class="cause-project" aria-labelledby="emiliani-title">
             <img class="cause-project-photo"
@@ -143,12 +129,12 @@ if (array_key_exists('afbeelding', $_GET)) {
       <div class="cause-actions">
         <a class="cause-button cause-button-primary" href="<?=e(url('kunstwerk-interesse.php'))?>">Werk aanbieden <span aria-hidden="true">→</span></a>
         <?php if ($published): ?>
-          <a class="cause-button cause-button-outline" href="<?=e(url('kavels.php'))?>">Bekijk de kavels <span aria-hidden="true">→</span></a>
+          <a class="cause-button cause-button-primary" href="<?=e(url('kavels.php'))?>">Bekijk de kavels <span aria-hidden="true">→</span></a>
         <?php endif; ?>
       </div>
     </div>
   </section>
 </main>
-<footer class="footer"><div class="shell footer-inner public-footer-inner"><span class="footer-brand"><strong>41 LOKEREN · VEILING 2027</strong></span><p class="footer-secondary-note">Geen online biedingen. Geen registratie vereist.</p><a href="<?=e(url('privacy.php'))?>">Privacy</a><a href="https://pecharko-website.pages.dev/">Designed by Pecharko</a><?php public_social_footer(); ?></div></footer>
+<footer class="footer"><div class="shell footer-inner public-footer-inner"><span class="footer-brand"><strong>41 LOKEREN · VEILING 2027</strong></span><p class="footer-secondary-note">Bieden gebeurt live in de zaal – vrije toegang, geen online biedingen of registratie vereist.</p><a href="<?=e(url('privacy.php'))?>">Privacy</a><a href="https://pecharko-website.pages.dev/">Designed by Pecharko</a><?php public_social_footer(); ?></div></footer>
 </body>
 </html>

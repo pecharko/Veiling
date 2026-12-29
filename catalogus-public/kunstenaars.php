@@ -8,7 +8,6 @@ require_once dirname(__DIR__) . '/private/public_social_footer.php';
 require_once dirname(__DIR__).'/private/lot_artist.php';
 require_public_site_online();
 $settings = settings();
-$published = (int)($settings['is_published'] ?? 0) === 1 || admin_preview_active();
 $artistsOverviewEnabled = (int)($settings['show_artists_overview'] ?? 1) === 1;
 // Authenticated admin previews may inspect the published directory before public launch.
 // This never enables the overview for regular visitors or includes unpublished artists.
@@ -18,12 +17,14 @@ $artists = [];
 $total = 0;
 $page = $pages = 1;
 $perPage = 6;
+$artistTileEnabled = (int)($settings['show_artist_invitation_tile'] ?? 1) === 1;
+$invitationDeadline = ($settings + ['submission_deadline' => '2027-06-15'])['submission_deadline'];
 $pageLink = static fn(int $number): string => url('kunstenaars.php', $number > 1 ? ['pagina' => $number] : []);
 if ($artistsOverviewEnabled) {
   $pdo = db();
   $publicArtists = "s.seller_type='kunstenaar' AND s.artist_name<>'' AND s.artist_published=1";
   $total = (int)$pdo->query("SELECT COUNT(*) FROM lot_sellers s WHERE $publicArtists")->fetchColumn();
-  $pages = max(1, (int)ceil($total / $perPage));
+  $pages = max(1, (int)ceil(($total + (int)$artistTileEnabled) / $perPage));
   $requestedPage = filter_input(INPUT_GET, 'pagina', FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
   $page = min($requestedPage ?: 1, $pages);
   $stmt = $pdo->prepare("
@@ -36,8 +37,9 @@ if ($artistsOverviewEnabled) {
     ORDER BY " . public_artist_order_sql() . "
     LIMIT ? OFFSET ?
   ");
-  $stmt->bindValue(1, $perPage, PDO::PARAM_INT);
-  $stmt->bindValue(2, ($page - 1) * $perPage, PDO::PARAM_INT);
+  $tileSlots = (int)$artistTileEnabled;
+  $stmt->bindValue(1, $perPage - ($page === 1 ? $tileSlots : 0), PDO::PARAM_INT);
+  $stmt->bindValue(2, max(0, ($page - 1) * $perPage - $tileSlots), PDO::PARAM_INT);
   $stmt->execute();
   $artists = $stmt->fetchAll(PDO::FETCH_ASSOC);
 }
@@ -50,16 +52,12 @@ if ($artistsOverviewEnabled) {
   <title>Onze kunstenaars · 41 Lokeren</title>
   <?php if (!admin_preview_active()): ?><link rel="canonical" href="https://41lokeren.be/kunstenaars.php<?=e($page > 1 ? '?pagina=' . $page : '')?>"><?php endif; ?>
   <link rel="icon" type="image/png" sizes="48x48" href="<?=e(url('favicon.png', ['v' => 19]))?>">
-  <link rel="stylesheet" href="<?=e(url('assets/catalogus.css'))?>?v=218"><link rel="stylesheet" href="<?=e(url('assets/public-buttons.css'))?>?v=5">
+  <link rel="stylesheet" href="<?=e(url('assets/catalogus.css'))?>?v=223"><link rel="stylesheet" href="<?=e(url('assets/public-buttons.css'))?>?v=8">
   <link rel="stylesheet" href="<?=e(url('assets/public-footer.css'))?>?v=1">
 </head>
 <body>
 <?php admin_preview_banner(); ?>
-<header class="site-header"><div class="shell header-inner">
-  <a href="<?=e(url('index.php'))?>" class="brand" aria-label="41 Lokeren - naar startpagina"><span class="brand-mark" aria-hidden="true"></span><span class="brand-name">41 LOKEREN <small>KUNSTVEILING</small></span></a>
-  <nav class="header-nav" aria-label="Hoofdnavigatie"><a href="<?=e(url('index.php'))?>">Home</a><?php if ($published): ?><a href="<?=e(url('kavels.php'))?>">Bekijk kavels</a><?php endif; ?><a href="<?=e(url('goede-doel.php'))?>">De goede doelen</a><a href="<?=e(url('vorige-editie.php'))?>">Vorige editie</a></nav>
-  <?php require __DIR__ . '/mobile-menu.php'; ?>
-</div></header>
+<?php require __DIR__ . '/public-header.php'; ?>
 <main class="shell artists-overview">
   <a class="back-link" href="<?=e(url('index.php'))?>">← Terug naar startpagina</a>
   <div class="artists-overview-heading">
@@ -67,11 +65,11 @@ if ($artistsOverviewEnabled) {
       <h1>Ontmoet onze kunstenaars</h1>
       <p>Elk werk heeft een maker en een verhaal. Ontdek de kunstenaars die hun talent inzetten voor <?= (int)($settings['show_good_causes'] ?? 0) === 1 || admin_preview_active() ? 'Emiliani en Matinu vzw' : 'het goede doel' ?>.</p>
     </div>
-    <?php if ((int)($settings['show_artist_recruitment'] ?? 1) === 1): ?>
+    <?php if ($page > 1 && (int)($settings['show_artist_recruitment'] ?? 1) === 1): ?>
       <aside class="artists-overview-invite">
         <h2>Ben jij kunstenaar en wil je ook deelnemen?</h2>
         <p>Stel jouw werk tentoon en steun het goede doel.<br>We verwelkomen graag creatief talent.</p>
-        <a href="<?=e(url('kunstenaar-interesse.php'))?>">Meld je aan als kunstenaar <span aria-hidden="true">→</span></a>
+        <a href="<?=e(url('kunstenaar-interesse.php', ['van' => 'kunstenaars', 'pagina' => $page]))?>">Meld je aan als kunstenaar <span aria-hidden="true">→</span></a>
       </aside>
     <?php endif; ?>
   </div>
@@ -80,8 +78,12 @@ if ($artistsOverviewEnabled) {
       <h2>Binnenkort beschikbaar</h2>
       <p>Binnenkort vind je hier een overzicht van de deelnemende kunstenaars.</p>
     </section>
-  <?php elseif ($artists): ?>
+  <?php elseif ($artists || ($artistTileEnabled && $page === 1)): ?>
     <div class="artists-overview-grid">
+      <?php if ($artistTileEnabled && $page === 1):
+        $invitationForArtist = true;
+        require __DIR__ . '/invitation-tile.php';
+      endif; ?>
       <?php foreach ($artists as $artist):
         $recentlyPublished = public_catalog_recently_published($artist['published_at']);
         $name = trim((string)$artist['artist_name']);
@@ -105,7 +107,6 @@ if ($artistsOverviewEnabled) {
         <span class="artists-overview-card-body">
           <strong><?=e($name)?></strong>
           <?php if ($slogan !== ''): ?><span class="artists-overview-slogan"><?=e($slogan)?></span><?php endif; ?>
-          <span class="artists-overview-more">Ontdek de kunstenaar</span>
         </span>
       </a>
       <?php endforeach; ?>
@@ -125,6 +126,6 @@ if ($artistsOverviewEnabled) {
     <a class="back-link" href="<?=e(url('index.php'))?>">← Terug naar startpagina</a>
   </div>
 </main>
-<footer class="footer"><div class="shell footer-inner public-footer-inner"><span class="footer-brand"><strong>41 LOKEREN · VEILING 2027</strong></span><p class="footer-secondary-note">Geen online biedingen. Geen registratie vereist.</p><a href="<?=e(url('privacy.php'))?>">Privacy</a><a href="https://pecharko-website.pages.dev/">Designed by Pecharko</a><?php public_social_footer(); ?></div></footer>
+<footer class="footer"><div class="shell footer-inner public-footer-inner"><span class="footer-brand"><strong>41 LOKEREN · VEILING 2027</strong></span><p class="footer-secondary-note">Bieden gebeurt live in de zaal – vrije toegang, geen online biedingen of registratie vereist.</p><a href="<?=e(url('privacy.php'))?>">Privacy</a><a href="https://pecharko-website.pages.dev/">Designed by Pecharko</a><?php public_social_footer(); ?></div></footer>
 </body>
 </html>

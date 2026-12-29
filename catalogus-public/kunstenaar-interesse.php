@@ -4,7 +4,11 @@ require dirname(__DIR__) . '/private/bootstrap.php';
 require_once dirname(__DIR__) . '/private/public_photo_cache.php';
 require_once dirname(__DIR__) . '/private/public_social_footer.php';
 require_public_site_online();
-$published = (int)(settings()['is_published'] ?? 0) === 1 || admin_preview_active();
+
+$fromArtists = ($_GET['van'] ?? null) === 'kunstenaars';
+$artistPage = filter_input(INPUT_GET, 'pagina', FILTER_VALIDATE_INT, ['options' => ['min_range' => 2]]);
+$returnUrl = $fromArtists ? url('kunstenaars.php', $artistPage ? ['pagina' => $artistPage] : []) : url('kavels.php');
+$returnLabel = $fromArtists ? 'Terug naar kunstenaars' : 'Terug naar de catalogus';
 
 ?><!doctype html>
 <html lang="nl">
@@ -16,7 +20,7 @@ $published = (int)(settings()['is_published'] ?? 0) === 1 || admin_preview_activ
   <title>Doe mee als kunstenaar · 41 Lokeren</title>
   <?php if (!admin_preview_active()): ?><link rel="canonical" href="https://41lokeren.be/kunstenaar-interesse.php"><?php endif; ?>
   <link rel="icon" type="image/png" sizes="48x48" href="<?=e(url('favicon.png', ['v' => 19]))?>">
-  <link rel="stylesheet" href="<?=e(url('assets/catalogus.css'))?>?v=216"><link rel="stylesheet" href="<?=e(url('assets/public-buttons.css'))?>?v=5">
+  <link rel="stylesheet" href="<?=e(url('assets/catalogus.css'))?>?v=220"><link rel="stylesheet" href="<?=e(url('assets/public-buttons.css'))?>?v=8">
   <link rel="stylesheet" href="<?=e(url('assets/home-v18.css'))?>?v=184">
   <link rel="stylesheet" href="<?=e(url('assets/kunstenaar-interesse.css'))?>?v=6">
   <link rel="stylesheet" href="<?=e(url('assets/public-footer.css'))?>?v=1">
@@ -24,25 +28,10 @@ $published = (int)(settings()['is_published'] ?? 0) === 1 || admin_preview_activ
 <body>
 <?php admin_preview_banner(); ?>
 <a class="artist-invite-skip" href="#inhoud">Naar de inhoud</a>
-<header class="site-header front-header">
-  <div class="shell header-inner front-header-inner">
-    <a class="brand front-brand" href="<?=e(url('index.php'))?>" aria-label="41 Lokeren - naar startpagina">
-      <span class="brand-mark" aria-hidden="true"></span>
-      <span class="brand-name">41 LOKEREN <small>KUNSTVEILING</small></span>
-    </a>
-    <nav class="header-nav front-nav" aria-label="Hoofdnavigatie">
-      <a href="<?=e(url('index.php'))?>">Home</a>
-      <?php if ($published): ?><a href="<?=e(url('kavels.php'))?>">Bekijk kavels</a><?php endif; ?>
-      <a href="<?=e(url('kunstenaars.php'))?>">Kunstenaars</a>
-      <a href="<?=e(url('goede-doel.php'))?>">De goede doelen</a>
-      <a href="<?=e(url('vorige-editie.php'))?>">Vorige editie</a>
-    </nav>
-    <?php require __DIR__ . '/mobile-menu.php'; ?>
-  </div>
-</header>
+<?php require __DIR__ . '/public-header.php'; ?>
 <main id="inhoud" class="artist-invite">
   <div class="shell">
-    <a class="back-link artist-invite-return" href="<?=e(url('kavels.php'))?>">← Terug naar de catalogus</a>
+    <a class="back-link artist-invite-return" href="<?=e($returnUrl)?>">← <?=e($returnLabel)?></a>
     <div class="artist-invite-grid">
       <section class="artist-invite-copy" aria-labelledby="artist-invite-title">
         <header class="artist-invite-heading">
@@ -97,6 +86,6 @@ $published = (int)(settings()['is_published'] ?? 0) === 1 || admin_preview_activ
     </div>
   </div>
 </main>
-<footer class="footer"><div class="shell footer-inner public-footer-inner"><span class="footer-brand"><strong>41 LOKEREN · VEILING 2027</strong></span><p class="footer-secondary-note">Geen online biedingen. Geen registratie vereist.</p><a href="<?=e(url('privacy.php'))?>">Privacy</a><a href="https://pecharko-website.pages.dev/">Designed by Pecharko</a><?php public_social_footer(); ?></div></footer>
+<footer class="footer"><div class="shell footer-inner public-footer-inner"><span class="footer-brand"><strong>41 LOKEREN · VEILING 2027</strong></span><p class="footer-secondary-note">Bieden gebeurt live in de zaal – vrije toegang, geen online biedingen of registratie vereist.</p><a href="<?=e(url('privacy.php'))?>">Privacy</a><a href="https://pecharko-website.pages.dev/">Designed by Pecharko</a><?php public_social_footer(); ?></div></footer>
 </body>
 </html>

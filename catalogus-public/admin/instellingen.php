@@ -10,6 +10,9 @@ $error = '';
 $pdo = db();
 $s = settings_from_database();
 $overviewMailChoice = null;
+$invitationSettingsAvailable = array_key_exists('submission_deadline', $s)
+  && array_key_exists('show_artist_invitation_tile', $s)
+  && array_key_exists('show_lot_invitation_tile', $s);
 $goodCausesAvailable = array_key_exists('show_good_causes', $s);
 $homepageSectionsAvailable = array_key_exists('show_artist_recruitment', $s)
   && array_key_exists('show_artwork_recruitment', $s);
@@ -53,6 +56,23 @@ if (is_post()) {
     $goodCausesAssignment = ', show_good_causes = :show_good_causes';
   }
 
+  $invitationAssignments = '';
+  $invalidDeadline = false;
+  if ($invitationSettingsAvailable && ($_POST['invitation_settings_present'] ?? null) === '1') {
+    $deadlineInput = $_POST['submission_deadline'] ?? '';
+    $deadline = is_string($deadlineInput) && preg_match('/^[1-9]\d{3}-\d{2}-\d{2}$/D', $deadlineInput)
+      ? DateTimeImmutable::createFromFormat('!Y-m-d', $deadlineInput)
+      : false;
+    $invalidDeadline = $deadlineInput !== '' && (!$deadline || $deadline->format('Y-m-d') !== $deadlineInput);
+    $fields['submission_deadline'] = $deadline ? $deadlineInput : null;
+    $fields['show_artist_invitation_tile'] = ($_POST['show_artist_invitation_tile'] ?? null) === '1' ? 1 : 0;
+    $fields['show_lot_invitation_tile'] = ($_POST['show_lot_invitation_tile'] ?? null) === '1' ? 1 : 0;
+    $invitationAssignments = ',
+      submission_deadline = :submission_deadline,
+      show_artist_invitation_tile = :show_artist_invitation_tile,
+      show_lot_invitation_tile = :show_lot_invitation_tile';
+  }
+
   $activatingArtistsOverview = (int)($s['show_artists_overview'] ?? 1) !== 1 && $fields['show_artists_overview'] === 1;
   if ($fields['title'] === '') {
     $error = 'Een veilingnaam is verplicht.';
@@ -60,6 +80,8 @@ if (is_post()) {
     $error = 'Het contactadres is ongeldig.';
   } elseif ($fields['event_date'] !== null && !preg_match('/^\d{4}-\d{2}-\d{2}$/', $fields['event_date'])) {
     $error = 'Datumformaat ongeldig.';
+  } elseif ($invalidDeadline) {
+    $error = 'Vul een geldige inzenddeadline in.';
   } elseif ($activatingArtistsOverview && !in_array($overviewMailChoice, ['send', 'skip'], true)) {
     $error = 'Kies of je de kunstenaars wilt mailen over hun zichtbare profiel.';
   }
@@ -79,7 +101,7 @@ if (is_post()) {
       catalog_split_active = :catalog_split_active,
       show_artists_overview = :show_artists_overview,
       is_site_online = :is_site_online,
-      show_report_issue_link = :show_report_issue_link' . $homepageSectionAssignments . $goodCausesAssignment . '
+      show_report_issue_link = :show_report_issue_link' . $homepageSectionAssignments . $goodCausesAssignment . $invitationAssignments . '
       WHERE id = 1');
     $settingsCacheLock = settings_cache_begin_change();
     try {
@@ -324,6 +346,13 @@ if ($error) {
                 <label for="event_time">Tijdstip</label>
                 <input id="event_time" name="event_time" maxlength="90" value="<?= e($s['event_time'] ?? '') ?>" placeholder="Bijvoorbeeld: 17:00 uur">
               </div>
+              <?php if ($invitationSettingsAvailable): ?>
+                <div class="auction-settings-field">
+                  <label for="submission_deadline">Deadline inzendingen</label>
+                  <input id="submission_deadline" type="date" name="submission_deadline" value="<?=e(($fields ?? $s)['submission_deadline'] ?? '')?>">
+                  <small>Verschijnt op de uitnodigingstegels. Laat leeg om de datum weg te laten.</small>
+                </div>
+              <?php endif; ?>
               <div class="auction-settings-field">
                 <label for="location">Locatie</label>
                 <input id="location" name="location" maxlength="190" value="<?= e($s['location'] ?? '') ?>" placeholder="Bijvoorbeeld: Theaterzaal CC Lokeren">
@@ -440,6 +469,24 @@ if ($error) {
                 <span class="auction-settings-toggle-copy"><strong>‘Heb jij een kunstwerk?’ tonen op de homepage</strong></span>
               </span>
             </label>
+
+            <?php if ($invitationSettingsAvailable): ?>
+              <input type="hidden" name="invitation_settings_present" value="1">
+              <?php foreach ([
+                'show_artist_invitation_tile' => 'Uitnodigingstegel tonen bij Kunstenaars',
+                'show_lot_invitation_tile' => 'Uitnodigingstegel tonen bij Kavels',
+              ] as $tileSetting => $tileLabel): ?>
+                <label class="auction-settings-toggle" style="margin-top:14px;">
+                  <input type="checkbox" name="<?=e($tileSetting)?>" value="1" <?= (int)($fields[$tileSetting] ?? $s[$tileSetting]) === 1 ? 'checked' : '' ?>>
+                  <span class="auction-settings-toggle-row">
+                    <span class="auction-settings-toggle-ui" aria-hidden="true"></span>
+                    <span class="auction-settings-toggle-copy"><strong><?=e($tileLabel)?></strong></span>
+                  </span>
+                </label>
+              <?php endforeach; ?>
+            <?php else: ?>
+              <p class="auction-settings-note">De inzenddeadline en de schakelaars voor de uitnodigingstegels worden beschikbaar na de database-update.</p>
+            <?php endif; ?>
 
             <?php if ($goodCausesAvailable): ?>
               <input type="hidden" name="good_causes_present" value="1">

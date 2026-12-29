@@ -17,13 +17,13 @@ async function checkBrand(page, base) {
     const brand = page.getByRole('link', { name: '41 Lokeren - naar startpagina', exact: true });
     assert.equal(await brand.count(), 1, path);
     assert.equal(await brand.getAttribute('href'), '/index.php', path);
-    const expectedBrand = path === '/index.php' ? '41 LOKEREN' : '41 LOKEREN KUNSTVEILING';
+    const expectedBrand = '41 LOKEREN';
     assert.equal((await brand.textContent()).replace(/\s+/g, ' ').trim(), expectedBrand, path);
     const logo = brand.locator('.brand-mark');
     assert.equal(await logo.getAttribute('aria-hidden'), 'true');
     assert.equal(await logo.isVisible(), true);
     const logoUrl = await logo.evaluate(el => getComputedStyle(el).backgroundImage);
-    assert.equal(await brand.locator('small').isVisible(), path !== '/index.php');
+    assert.equal(await brand.locator('small').count(), 0);
     const imageUrl = new URL(logoUrl.match(/url\(["']?(.*?)["']?\)/)[1]);
     assert.equal(imageUrl.origin, base);
     assert.equal(imageUrl.pathname, '/foto.php', path);
@@ -71,7 +71,7 @@ async function checkFavorites(page, base, lot) {
   if (await headerFavorite.isVisible()) {
     await toggleFavorites(headerFavorite, true);
     await page.mouse.move(0, 0);
-    const offer = page.locator('.front-nav .directory-button--primary');
+    const offer = page.locator('.header-nav .public-header-offer');
     const background = element => element.evaluate(el => getComputedStyle(el).backgroundColor);
     assert.equal(await background(headerFavorite), await background(offer));
     assert.equal(await headerFavorite.getAttribute('aria-label'), 'Toon alle kavels');
@@ -115,10 +115,14 @@ async function checkFavorites(page, base, lot) {
 
 async function checkCatalogFilters(page, base, lot) {
   await visit(page, base, '/kavels.php');
+  const tile = page.locator('.directory-grid > :first-child.invitation-tile');
+  assert.equal(await tile.count(), 1);
+  assert.match(await tile.getByRole('link').getAttribute('href'), /kunstwerk-interesse\.php/);
   const category = page.getByLabel('Categorie');
   const option = await category.locator('option[value]:not([value=""])').first().getAttribute('value');
   await category.selectOption(option);
   await page.waitForURL(url => url.searchParams.get('categorie') === option);
+  assert.equal(await tile.count(), 0);
   assert(await page.locator('.directory-card').count() > 0);
   await category.selectOption('');
   await page.waitForURL(url => !url.searchParams.has('categorie'));
@@ -173,6 +177,9 @@ async function checkNavigation(page, base, lots, width) {
 async function checkArtistNavigation(page, base, width) {
   await visit(page, base, '/kunstenaars.php');
   const profiles = [];
+  const tile = page.locator('.artists-overview-grid > :first-child.invitation-tile');
+  assert.equal(await tile.count(), 1);
+  assert.match(await tile.getByRole('link').getAttribute('href'), /kunstenaar-interesse\.php/);
   while (true) {
     const pageProfiles = await page.locator('a.artists-overview-card').evaluateAll(links =>
       links.map(link => link.getAttribute('href'))
@@ -182,6 +189,7 @@ async function checkArtistNavigation(page, base, width) {
     const next = page.getByRole('navigation', { name: 'Paginering kunstenaars' }).getByRole('link', { name: 'Volgende →' });
     if (!(await next.count())) break;
     await next.click();
+    assert.equal(await tile.count(), 0);
   }
   assert.equal(new Set(profiles).size, profiles.length, 'Artist pages do not repeat cards');
   assert(profiles.length >= 2, 'Artist navigation fixture needs multiple published artists');

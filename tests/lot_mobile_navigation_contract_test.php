@@ -25,7 +25,7 @@ foreach ([
         throw new RuntimeException('Missing mobile arrow or accessible label for ' . $class);
     }
 }
-if (!str_contains($detail, "assets/public-buttons.css'))?>?v=7")) {
+if (!str_contains($detail, "assets/public-buttons.css'))?>?v=8")) {
     throw new RuntimeException('Lot detail must load the fresh mobile-navigation CSS.');
 }
 foreach ([

@@ -5,7 +5,7 @@ declare(strict_types=1);
 $root = dirname(__DIR__);
 $css = file_get_contents($root . '/catalogus-public/assets/public-buttons.css');
 if (!is_string($css) ||
-    !preg_match('/@media screen and \\(max-width: 767px\\)\\s*\\{\\s*\\.site-header \\.header-nav\\s*\\{\\s*display:\\s*none\\s*!important;/s', $css)) {
+    !preg_match('/@media screen and \\(max-width: 900px\\)\\s*\\{\\s*\\.site-header \\.header-nav\\s*\\{\\s*display:\\s*none\\s*!important;/s', $css)) {
     throw new RuntimeException('The desktop navigation must be hidden on small screens.');
 }
 foreach (['#D8C9B4', '#3B3025', '.front-btn:not(.front-impact-action)'] as $rule) {
@@ -24,26 +24,19 @@ $names = [
 $pages = [];
 foreach ($names as $name) {
     $page = file_get_contents($root . '/catalogus-public/' . $name);
-    $buttonsVersion = match ($name) {
-        'kavel.php', 'kunstenaar.php' => 7,
-        default => 5,
-    };
-    $hasHeaderNav = !in_array($name, ['kavel.php', 'kunstenaar.php'], true);
     $styles = $name === 'index.php'
-        ? "assets/homepage-bundle.css'))?>?v=17"
-        : "assets/public-buttons.css'))?>?v=" . $buttonsVersion;
+        ? "assets/homepage-bundle.css'))?>?v=19"
+        : "assets/public-buttons.css'))?>?v=8";
     if (!is_string($page) || !str_contains($page, $styles) ||
-        str_contains($page, 'class="header-nav') !== $hasHeaderNav ||
-        str_contains($page, "require __DIR__ . '/mobile-menu.php'") !== $hasHeaderNav) {
+        !str_contains($page, "require __DIR__ . '/public-header.php'")) {
         throw new RuntimeException('Missing public button stylesheet or desktop navigation on ' . $name);
     }
     $pages[$name] = $page;
 }
 foreach ([
-    'index.php' => ['>Vorige editie</a>'],
     'kunstenaars.php' => ['>← Terug naar startpagina</a>', 'artists-overview-bottom-action'],
-    'goede-doel.php' => ['>← Terug naar de startpagina</a>', '>Bekijk de kavels <span', '>Vorige editie</a>'],
-    'kunstenaar-interesse.php' => ['class="back-link artist-invite-return"', '">← Terug naar de catalogus</a>'],
+    'goede-doel.php' => ['>← Terug naar de startpagina</a>', '>Bekijk de kavels <span'],
+    'kunstenaar-interesse.php' => ['class="back-link artist-invite-return"', 'Terug naar kunstenaars', 'Terug naar de catalogus'],
     'kunstwerk-interesse.php' => ['class="back-link artist-invite-return"', '">← Terug naar de catalogus</a>'],
     'vorige-editie.php' => ['>← Terug naar startpagina</a>'],
 ] as $pageName => $required) {

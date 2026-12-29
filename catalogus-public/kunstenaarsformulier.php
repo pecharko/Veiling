@@ -68,11 +68,12 @@ $photoField=static function(string $key,string $label): void { ?>
 ?><!doctype html>
 <html lang="nl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Maak je kunstenaarspagina · 41 Lokeren</title>
-<link rel="stylesheet" href="<?=e(url('assets/catalogus.css'))?>">
-<link rel="stylesheet" href="<?=e(url('assets/public-buttons.css'))?>">
+<link rel="stylesheet" href="<?=e(url('assets/catalogus.css'))?>?v=220">
+<link rel="stylesheet" href="<?=e(url('assets/public-buttons.css'))?>?v=8">
 <link rel="stylesheet" href="<?=e(url('assets/photo-upload-tile.css'))?>">
 <link rel="stylesheet" href="<?=e(url('assets/kunstenaarsformulier.css', ['v'=>substr((string)hash_file('sha256', __DIR__ . '/assets/kunstenaarsformulier.css'), 0, 12)]))?>">
 <link rel="icon" type="image/png" sizes="48x48" href="<?=e(url('favicon.png', ['v' => 19]))?>"></head><body>
+<?php require __DIR__ . '/public-header.php'; ?>
 <main class="artist-profile shell artist-brochure proposal">
 <a class="back-link" href="<?=e(url('kunstenaar-interesse.php'))?>">← Terug naar interesse voor kunstenaars</a>
 <div id="receipt" hidden tabindex="-1"><h1>Bedankt voor je inzending!</h1><p>41 Lokeren bekijkt je voorstel. Het veilingteam neemt contact met je op over de volgende stappen.</p></div>
