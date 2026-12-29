@@ -42,11 +42,11 @@
     const current = new URL(window.location.href);
     current.searchParams.delete('pagina');
     if (saved.length > 0) {
-      refreshCatalogResults(favoritesUrl(current.href), true);
+      refreshCatalogResults(favoritesUrl(current.href), { keepScroll: true });
     } else {
       current.searchParams.delete('favorieten');
       current.searchParams.delete('nummers');
-      refreshCatalogResults(current, true);
+      refreshCatalogResults(current, { keepScroll: true });
     }
   }
 
@@ -97,7 +97,7 @@
     refreshCatalogResults(next);
   }
 
-  async function refreshCatalogResults(next, keepScroll = false) {
+  async function refreshCatalogResults(next, { keepScroll = false, pushHistory = false } = {}) {
     const scrollY = window.scrollY;
     stopFiltering();
     const list = document.getElementById('directory-list');
@@ -117,6 +117,7 @@
       const nextCount = html.querySelector('.directory-count');
       if (!nextList || !nextActions || !nextCount) throw new Error('Catalog results missing');
       if (request.signal.aborted) return;
+      const focusedToggle = document.activeElement?.closest('[data-catalog-favorites-toggle]');
       list.replaceChildren(...nextList.childNodes);
       actions.replaceWith(nextActions);
       count.textContent = nextCount.textContent;
@@ -131,8 +132,14 @@
         if (nextTabs[index]) tab.href = nextTabs[index].getAttribute('href');
       });
       displayedCatalogUrl = next.pathname + next.search;
-      window.history.replaceState(window.history.state, '', displayedCatalogUrl + window.location.hash);
+      const url = displayedCatalogUrl + window.location.hash;
+      if (pushHistory) window.history.pushState(null, '', url);
+      else window.history.replaceState(window.history.state, '', url);
       paint();
+      if (focusedToggle) {
+        const selector = focusedToggle.id === 'favoriteLink' ? '#favoriteLink' : '#directory-filter-actions [data-catalog-favorites-toggle]';
+        document.querySelector(selector)?.focus({ preventScroll: true });
+      }
       if (keepScroll) window.scrollTo({ top: scrollY, behavior: 'instant' });
     } catch (_) {
       if (!request.signal.aborted) window.location.assign(next.href);
@@ -163,10 +170,18 @@
     if (!switchingCatalog) filterCatalog(form);
   });
 
+  document.addEventListener('click', event => {
+    const toggle = event.target.closest('a[data-catalog-favorites-toggle]');
+    if (!toggle || event.defaultPrevented || event.button !== 0 || event.metaKey ||
+        event.ctrlKey || event.shiftKey || event.altKey || switchingCatalog) return;
+    event.preventDefault();
+    refreshCatalogResults(new URL(toggle.href), { keepScroll: true, pushHistory: true });
+  });
+
   // Change between Veiling / Marktplaats in place. The ordinary href is a fallback.
   window.addEventListener('popstate', () => {
     const requestedCatalogUrl = window.location.pathname + window.location.search;
-    if (requestedCatalogUrl !== displayedCatalogUrl && document.querySelector('.catalog-preview-tabs')) {
+    if (requestedCatalogUrl !== displayedCatalogUrl && document.querySelector('.directory-filters')) {
       window.location.reload();
     }
   });

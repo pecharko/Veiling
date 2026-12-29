@@ -57,21 +57,33 @@ async function checkFavorites(page, base, lot) {
   await page.waitForURL(base + '/kavels.php#kavelresultaten');
   await checkState(cardFavorite, true);
   const headerFavorite = page.locator('#favoriteLink');
+  const toggleFavorites = async (control, enabled) => {
+    await control.scrollIntoViewIfNeeded();
+    const scrollY = await page.evaluate(() => {
+      document.body.dataset.favoriteToggleTest = 'same-page';
+      return window.scrollY;
+    });
+    await control.click();
+    await page.waitForURL(url => url.searchParams.has('favorieten') === enabled);
+    assert.equal(await page.locator('body').getAttribute('data-favorite-toggle-test'), 'same-page');
+    assert.equal(await page.evaluate(() => window.scrollY), scrollY);
+  };
   if (await headerFavorite.isVisible()) {
-    await headerFavorite.click();
-    await page.waitForURL(url => url.searchParams.get('favorieten') === '1');
+    await toggleFavorites(headerFavorite, true);
     await page.mouse.move(0, 0);
     const offer = page.locator('.front-nav .directory-button--primary');
     const background = element => element.evaluate(el => getComputedStyle(el).backgroundColor);
     assert.equal(await background(headerFavorite), await background(offer));
     assert.equal(await headerFavorite.getAttribute('aria-label'), 'Toon alle kavels');
-    await headerFavorite.click();
-    await page.waitForURL(url => !url.searchParams.has('favorieten'));
+    await toggleFavorites(headerFavorite, false);
     assert.notEqual(await background(headerFavorite), await background(offer));
     assert(await page.locator('.directory-card').count() > 1);
   }
-  await page.locator('#favoritesOnly').click();
-  await page.waitForURL(url => url.searchParams.get('favorieten') === '1' && url.searchParams.get('nummers') === String(lot));
+  const showAll = page.locator('.directory-filter-actions').getByRole('link', {name:'Toon alle kavels', exact:true});
+  await toggleFavorites(page.locator('#favoritesOnly'), true);
+  await toggleFavorites(showAll, false);
+  await toggleFavorites(page.locator('#favoritesOnly'), true);
+  assert.equal(new URL(page.url()).searchParams.get('nummers'), String(lot));
   assert.equal(await page.locator('.directory-card').count(), 1);
   await checkState(cardFavorite, true);
   assert.equal(await page.locator('.directory-filter-actions').getByRole('link', {name:'Toon alle kavels', exact:true}).count(), 1);

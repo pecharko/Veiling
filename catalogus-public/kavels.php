@@ -141,7 +141,7 @@ $clearFilters = ($split ? ['deel' => $section] : []) + $favoriteFilters;
   <link rel="stylesheet" href="<?=e(url('assets/catalogus.css'))?>?v=216">
   <link rel="stylesheet" href="<?=e(url('assets/homepage-bundle.css'))?>?v=17">
   <link rel="stylesheet" href="<?=e(url('assets/kavels.css'))?>?v=5">
-  <script src="<?=e(url('assets/catalogus.js'))?>?v=9" defer></script>
+  <script src="<?=e(url('assets/catalogus.js'))?>?v=10" defer></script>
 </head>
 <body class="lot-directory" data-favorites="<?=$onlyFavorites ? '1' : '0'?>">
 <?php admin_preview_banner(); ?>
@@ -160,7 +160,7 @@ $clearFilters = ($split ? ['deel' => $section] : []) + $favoriteFilters;
       <a href="<?=e(url('vorige-editie.php'))?>">Vorige editie</a>
       <?php if (!empty($s['contact_email'])): ?><a class="front-contact-link" href="mailto:<?=e($s['contact_email'])?>">Contact</a><?php endif; ?>
       <?php if ($published): ?>
-        <a id="favoriteLink" class="header-favorites" hidden href="<?=e($resultsLink($onlyFavorites ? $filters : $filters + ['favorieten' => 1]))?>" aria-label="<?= $onlyFavorites ? 'Toon alle kavels' : 'Mijn favorieten' ?>"><span aria-hidden="true"><?= $onlyFavorites ? '♥' : '♡' ?></span> <span id="favoriteCount">0</span></a>
+        <a id="favoriteLink" class="header-favorites" data-catalog-favorites-toggle hidden href="<?=e($resultsLink($onlyFavorites ? $filters : $filters + ['favorieten' => 1]))?>" aria-label="<?= $onlyFavorites ? 'Toon alle kavels' : 'Mijn favorieten' ?>"><span aria-hidden="true"><?= $onlyFavorites ? '♥' : '♡' ?></span> <span id="favoriteCount">0</span></a>
       <?php endif; ?>
       <a class="directory-button directory-button--primary" href="<?=e(url('kunstwerk-interesse.php'))?>">Werk aanbieden <span aria-hidden="true">→</span></a>
     </nav>
@@ -252,9 +252,9 @@ $clearFilters = ($split ? ['deel' => $section] : []) + $favoriteFilters;
       <p class="directory-count" role="status" aria-atomic="true"><?=$total?> <?=$total === 1 ? 'kavel' : 'kavels'?></p>
       <div id="directory-filter-actions" class="directory-filter-actions">
         <?php if ($onlyFavorites): ?>
-          <a class="directory-button" href="<?=e($resultsLink($filters))?>">Toon alle kavels</a>
+          <a class="directory-button" data-catalog-favorites-toggle href="<?=e($resultsLink($filters))?>">Toon alle kavels</a>
         <?php else: ?>
-          <a class="directory-button" id="favoritesOnly" hidden href="<?=e($resultsLink($filters + ['favorieten' => 1]))?>">♡ Toon alleen mijn favorieten</a>
+          <a class="directory-button" id="favoritesOnly" data-catalog-favorites-toggle hidden href="<?=e($resultsLink($filters + ['favorieten' => 1]))?>">♡ Toon alleen mijn favorieten</a>
         <?php endif; ?>
         <?php if ($search !== '' || $category !== '' || $status !== '' || $price !== '' || $sort !== ''): ?>
           <a class="directory-reset" href="<?=e($resultsLink($clearFilters))?>">Wis filters</a>
