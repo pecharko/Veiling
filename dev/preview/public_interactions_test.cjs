@@ -117,7 +117,10 @@ async function checkCatalogFilters(page, base, lot) {
   await visit(page, base, '/kavels.php');
   const tile = page.locator('.directory-grid > :first-child.invitation-tile');
   assert.equal(await tile.count(), 1);
-  assert.match(await tile.getByRole('link').getAttribute('href'), /kunstwerk-interesse\.php/);
+  assert.match(await tile.locator('a').getAttribute('href'), /kunstwerk-interesse\.php/);
+  const mobile = page.viewportSize().width <= 900;
+  assert.equal(await tile.isVisible(), !mobile);
+  assert.equal(await page.locator('.directory-offer').isVisible(), mobile);
   const category = page.getByLabel('Categorie');
   const option = await category.locator('option[value]:not([value=""])').first().getAttribute('value');
   await category.selectOption(option);
@@ -179,7 +182,10 @@ async function checkArtistNavigation(page, base, width) {
   const profiles = [];
   const tile = page.locator('.artists-overview-grid > :first-child.invitation-tile');
   assert.equal(await tile.count(), 1);
-  assert.match(await tile.getByRole('link').getAttribute('href'), /kunstenaar-interesse\.php/);
+  assert.match(await tile.locator('a').getAttribute('href'), /kunstenaar-interesse\.php/);
+  assert.equal(await tile.isVisible(), width > 900);
+  const invite = page.locator('.artists-overview-invite');
+  assert.equal(await invite.isVisible(), width <= 900);
   while (true) {
     const pageProfiles = await page.locator('a.artists-overview-card').evaluateAll(links =>
       links.map(link => link.getAttribute('href'))
@@ -190,6 +196,7 @@ async function checkArtistNavigation(page, base, width) {
     if (!(await next.count())) break;
     await next.click();
     assert.equal(await tile.count(), 0);
+    assert.equal(await invite.isVisible(), true);
   }
   assert.equal(new Set(profiles).size, profiles.length, 'Artist pages do not repeat cards');
   assert(profiles.length >= 2, 'Artist navigation fixture needs multiple published artists');
@@ -303,6 +310,7 @@ async function checkPublicInteractions(browser, base) {
         const next = page.getByRole('link', { name: 'Volgende →', exact: true });
         if (!(await next.count())) break;
         await next.click();
+        assert.equal(await page.locator('.directory-offer').isVisible(), true);
       }
       assert(lots.length >= 3, 'Navigation fixture needs at least three visible lots');
       assert.equal(lots.length, count);

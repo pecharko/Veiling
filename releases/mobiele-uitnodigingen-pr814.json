@@ -1,0 +1,20 @@
+{
+  "schema": 1,
+  "files": [
+    {
+      "path": "catalogus-public/assets/catalogus.css",
+      "source_sha256": "9a0db19ed73edae48d074b8e3eace3d8ece61a26e761310500b1f9d3a87fdc76",
+      "remote_sha256": "f5eb175120a356a07faba3da94e26c978f4b5f269ebc3cddcfb2719965644c41"
+    },
+    {
+      "path": "catalogus-public/kavels.php",
+      "source_sha256": "f76721a77c6f74f4ff3923935425fb1f9823b01fb2071533e989c27dbff2c348",
+      "remote_sha256": "a0c40578d444332d094b087cd0fca3a503f612fae8eb7eeecb133515f10dfad2"
+    },
+    {
+      "path": "catalogus-public/kunstenaars.php",
+      "source_sha256": "5c20659946030e0ea029e79a4b6bf656eb3b6dcd3bc3cfbfb3eb4bc82353a4a6",
+      "remote_sha256": "a78c3371cad08dcd047424332e7eed4bd693a2c3092cda6d7a3f57f0429b26f5"
+    }
+  ]
+}
