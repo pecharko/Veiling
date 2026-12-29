@@ -28,14 +28,15 @@ try {
         [$status,$home] = impression_request('/index.php');
         impression_check($status === 200 && str_contains($home,'Vorige editie')
             && str_contains($home,'vorige-editie.php'), 'Homepage links to impression with published=' . $published);
-        foreach (['/index.php', '/kunstenaars.php', '/goede-doel.php', '/vorige-editie.php',
+        foreach (['/index.php', '/kavels.php', '/kunstenaars.php', '/goede-doel.php', '/vorige-editie.php',
                   '/kunstenaar-interesse.php', '/kunstwerk-interesse.php'] as $route) {
             [$navStatus, $page] = impression_request($route);
             preg_match_all('~<nav[^>]+aria-label="Hoofdnavigatie"[^>]*>(.*?)</nav>~s', $page, $menus);
             impression_check($navStatus === 200 && count($menus[1]) === 2, 'Public menus on ' . $route);
             foreach ($menus[1] as $menu) {
-                impression_check(substr_count($menu, '>Kunstenaars</a>') === 1
-                    && substr_count($menu, '>Bekijk kavels</a>') === $published,
+                impression_check(substr_count($menu, '>Kunstenaars</a>') === ($route === '/kunstenaars.php' ? 0 : 1)
+                    && substr_count($menu, '>Bekijk kavels</a>') === ($route === '/kavels.php' ? 0 : $published)
+                    && ($route !== '/kavels.php' || substr_count($menu, '>Home</a>') === 1),
                     'Menu visibility on ' . $route . ' with published=' . $published);
             }
         }
