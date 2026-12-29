@@ -15,33 +15,33 @@
 }
 .lot-directory .front-header .front-nav { gap: clamp(12px, 2vw, 24px); }
 .directory-main { padding: clamp(24px, 4vw, 48px) 0 clamp(56px, 8vw, 96px); }
-.directory-breadcrumb { display: flex; gap: .6rem; font-size: .875rem; color: var(--directory-muted); }
-.directory-breadcrumb a { color: var(--directory-wine); }
-.directory-breadcrumb a:hover { text-decoration: underline; }
+.directory-main .directory-back { margin: 0 0 clamp(16px, 2.4vw, 26px); }
 .directory-intro {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(240px, 330px);
+  grid-template-columns: minmax(0, 1fr) minmax(240px, 32%);
   align-items: start;
-  gap: clamp(20px, 5vw, 68px);
-  margin: 18px 0 25px;
+  gap: clamp(20px, 4vw, 54px);
+  margin: 0 0 25px;
   padding-bottom: 26px;
   border-bottom: 1px solid var(--directory-border);
 }
 .directory-intro h1 {
-  margin: 0 0 .55rem;
+  margin: 0 0 .85rem;
   color: var(--directory-wine);
-  font: normal clamp(2.5rem, 5.5vw, 4.25rem)/1.02 Georgia, serif;
+  font: 700 clamp(2.5rem, 5.5vw, 4.25rem)/1.02 Georgia, serif;
   letter-spacing: -.045em;
 }
 .directory-intro p { margin: .35rem 0; line-height: 1.6; }
-.directory-intro .directory-intro-note { margin-top: .85rem; color: var(--directory-muted); font-size: .925rem; }
+.directory-intro .directory-lead { margin: 0 0 1rem; font-size: clamp(1rem, 1.65vw, 1.2rem); }
+.directory-intro .directory-intro-note { color: var(--directory-muted); font-size: .925rem; }
+.directory-intro-heart { color: var(--directory-wine); font-size: 1.18em; }
 .directory-offer {
   padding: clamp(16px, 2.4vw, 23px);
   border: 1px solid var(--directory-border);
   border-radius: 12px;
   background: #f7efe3;
 }
-.directory-offer h2 { margin: 0; font: normal 1.35rem/1.2 Georgia, serif; }
+.directory-offer h2 { margin: 0; font: 700 clamp(1.2rem, 2.3vw, 1.5rem)/1.2 Georgia, serif; }
 .directory-offer p { margin: .5rem 0 .9rem; font-size: .9rem; }
 .directory-button {
   display: inline-flex;
@@ -145,8 +145,10 @@
   .lot-directory .shell { width: calc(100% - 34px); }
   .directory-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
 }
-@media (max-width: 560px) {
+@media (max-width: 650px) {
   .directory-intro { grid-template-columns: 1fr; }
+}
+@media (max-width: 560px) {
   .directory-filters .directory-search { flex-basis: 100%; }
   .directory-count { padding-top: 0; }
   .directory-filters label { flex-basis: 42%; }

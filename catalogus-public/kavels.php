@@ -14,6 +14,7 @@ require_public_site_online();
 $s = settings();
 $published = (int)($s['is_published'] ?? 0) === 1 || admin_preview_active();
 $split = catalog_split_active($s);
+$showGoodCauses = (int)($s['show_good_causes'] ?? 0) === 1 || admin_preview_active();
 $get = static fn(string $key): string => is_string($_GET[$key] ?? null) ? $_GET[$key] : '';
 $section = $get('deel') === 'markt' ? 'markt' : 'veiling';
 $search = mb_substr(trim($get('zoek')), 0, 100);
@@ -136,8 +137,8 @@ $clearFilters = ($split ? ['deel' => $section] : []) + $favoriteFilters;
   <?php if (!admin_preview_active()): ?><link rel="canonical" href="https://41lokeren.be/kavels.php<?=e($page > 1 ? '?pagina=' . $page : '')?>"><?php endif; ?>
   <link rel="icon" type="image/png" sizes="48x48" href="<?=e(url('favicon.png', ['v' => 19]))?>">
   <link rel="stylesheet" href="<?=e(url('assets/catalogus.css'))?>?v=216">
-  <link rel="stylesheet" href="<?=e(url('assets/homepage-bundle.css'))?>?v=14">
-  <link rel="stylesheet" href="<?=e(url('assets/kavels.css'))?>?v=1">
+  <link rel="stylesheet" href="<?=e(url('assets/homepage-bundle.css'))?>?v=17">
+  <link rel="stylesheet" href="<?=e(url('assets/kavels.css'))?>?v=2">
   <script src="<?=e(url('assets/catalogus.js'))?>?v=4" defer></script>
 </head>
 <body class="lot-directory" data-favorites="<?=$onlyFavorites ? '1' : '0'?>">
@@ -151,7 +152,7 @@ $clearFilters = ($split ? ['deel' => $section] : []) + $favoriteFilters;
     <nav class="header-nav front-nav" aria-label="Hoofdnavigatie">
       <a href="<?=e($catalogLink())?>" aria-current="page">Bekijk kavels</a>
       <a href="<?=e(url('kunstenaars.php'))?>">Kunstenaars</a>
-      <?php if ((int)($s['show_good_causes'] ?? 0) === 1 || admin_preview_active()): ?>
+      <?php if ($showGoodCauses): ?>
         <a href="<?=e(url('goede-doel.php'))?>">De goede doelen</a>
       <?php endif; ?>
       <a href="<?=e(url('vorige-editie.php'))?>">Vorige editie</a>
@@ -165,19 +166,23 @@ $clearFilters = ($split ? ['deel' => $section] : []) + $favoriteFilters;
   </div>
 </header>
 <main class="shell directory-main" id="catalogus">
-  <nav class="directory-breadcrumb" aria-label="Broodkruimel"><a href="<?=e(url('index.php'))?>">Home</a><span aria-hidden="true">/</span><span aria-current="page">Bekijk kavels</span></nav>
+  <a class="back-link directory-back" href="<?=e(url('index.php'))?>">← Terug naar startpagina</a>
   <div class="directory-intro">
     <div>
       <h1>Ontdek de kavels</h1>
-      <p>Bijzondere kunstwerken en unieke objecten voor het goede doel.</p>
-      <?php if (!empty($s['event_date']) || !empty($s['location'])): ?>
-        <p>Live veiling<?=empty($s['event_date']) ? '' : ' op ' . e(date_nl($s['event_date']))?><?=empty($s['location']) ? '' : ' · ' . e($s['location'])?>.</p>
+      <p class="directory-lead">
+        Bijzondere kunstwerken en unieke objecten voor het goede doel.<br>
+        Live veiling <?=empty($s['event_date']) ? 'verwacht in oktober 2027' : 'op ' . e(date_nl($s['event_date']))?><?=empty($s['location']) ? '' : ' in ' . e($s['location'])?>.
+      </p>
+      <p class="directory-intro-note">Bieden gebeurt uitsluitend tijdens de fysieke veiling, niet online.</p>
+      <?php if ($published): ?>
+        <p class="directory-intro-note">Bewaar je favorieten met het hartje <span class="directory-intro-heart" aria-hidden="true">♡</span> om je persoonlijke verlanglijst samen te stellen.</p>
       <?php endif; ?>
-      <p class="directory-intro-note">Bieden gebeurt live in de zaal. Bewaar je favorieten om ze later terug te vinden.</p>
     </div>
     <aside class="directory-offer">
       <h2>Zelf een kunstwerk aanbieden?</h2>
-      <p>Geef je kunstwerk, antiek of vintage een tweede leven en steun de goede doelen.</p>
+      <p>Heb je een werk of object dat je wil schenken of verkopen ten voordele van <?= $showGoodCauses ? 'Emiliani &amp; Matinu vzw' : 'het goede doel' ?>?
+        Je kunt je werk aanmelden tot 15 juni 2027.</p>
       <a class="directory-button directory-button--primary" href="<?=e(url('kunstwerk-interesse.php'))?>">Werk aanbieden <span aria-hidden="true">→</span></a>
     </aside>
   </div>

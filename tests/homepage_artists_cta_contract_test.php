@@ -23,7 +23,7 @@ foreach (['#emiliani-title', '#matinu-title'] as $anchor) {
         throw new RuntimeException('Missing charity project link: ' . $anchor);
     }
 }
-if (!str_contains($home, "assets/homepage-bundle.css'))?>?v=16")) {
+if (!str_contains($home, "assets/homepage-bundle.css'))?>?v=17")) {
     throw new RuntimeException('Homepage CSS needs the updated cache version.');
 }
 if (!str_contains($artists, 'if ($artistsOverviewEnabled) {')) {
