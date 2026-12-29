@@ -178,7 +178,7 @@ $clearFilters = ($split ? ['deel' => $section] : []) + $favoriteFilters;
       </p>
       <p class="directory-intro-note">Bieden gebeurt uitsluitend tijdens de fysieke veiling, niet online.</p>
       <?php if ($published): ?>
-        <p class="directory-intro-note">Bewaar je favorieten met het hartje <span class="directory-intro-heart" aria-hidden="true">♡</span> om je persoonlijke verlanglijst samen te stellen.</p>
+        <p class="directory-intro-note">Bewaar je favorieten met het hartje <span class="directory-intro-heart" aria-hidden="true">♥</span> om je persoonlijke verlanglijst samen te stellen.</p>
       <?php endif; ?>
     </div>
     <aside class="directory-offer">
