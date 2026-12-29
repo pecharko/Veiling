@@ -135,8 +135,8 @@ $clearFilters = ($split ? ['deel' => $section] : []) + $favoriteFilters;
   <title>Bekijk kavels · 41 Lokeren</title>
   <?php if (!admin_preview_active()): ?><link rel="canonical" href="https://41lokeren.be/kavels.php<?=e($page > 1 ? '?pagina=' . $page : '')?>"><?php endif; ?>
   <link rel="icon" type="image/png" sizes="48x48" href="<?=e(url('favicon.png', ['v' => 19]))?>">
-  <link rel="stylesheet" href="<?=e(url('assets/catalogus.css'))?>?v=215">
-  <link rel="stylesheet" href="<?=e(url('assets/homepage-bundle.css'))?>?v=13">
+  <link rel="stylesheet" href="<?=e(url('assets/catalogus.css'))?>?v=216">
+  <link rel="stylesheet" href="<?=e(url('assets/homepage-bundle.css'))?>?v=14">
   <link rel="stylesheet" href="<?=e(url('assets/kavels.css'))?>?v=1">
   <script src="<?=e(url('assets/catalogus.js'))?>?v=4" defer></script>
 </head>

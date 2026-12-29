@@ -26,7 +26,13 @@
 body{background:#fffaf6;color:var(--ink)}
 .site-header{background:#fff9f4;border-bottom:1px solid #eadbd0}
 .brand-mark{border-radius:11px!important;background:var(--wine)!important;color:white!important;font:900 21px/1 system-ui,sans-serif!important;display:flex!important;align-items:center;justify-content:center;text-shadow:none!important}
-.brand-name,.header-nav a{color:var(--wine)!important}.brand-name small{color:var(--ink)!important}
+/* Clubblauw uit het logo voor de naam en de publieke navigatie. */
+.site-header { --club-blue: #00479a; }
+.site-header .brand .brand-name,
+.site-header .brand .brand-name small,
+.site-header .header-nav a,
+.site-header .public-mobile-menu summary,
+.site-header .public-mobile-menu nav a { color: var(--club-blue) !important; }
 .hero{background:var(--cream)!important;color:var(--wine)!important;overflow:hidden}
 .hero-layout{align-items:center;min-height:560px}
 .hero-copy{padding-bottom:68px;padding-top:70px}

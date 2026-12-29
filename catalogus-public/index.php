@@ -41,8 +41,8 @@ $date = !empty($s['event_date']) ? date_nl($s['event_date']) : 'Verwacht in okto
 $title = (string)($s['title'] ?? 'Veilingcatalogus');
 $subtitle = (string)($s['subtitle'] ?? 'Een bijzondere selectie');
 ?><!doctype html>
-<html lang="nl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#850015"><meta name="description" content="<?=e($published ? "Bekijk de kavels, foto's en beschrijvingen van " . $title . ". Bieden gebeurt uitsluitend op locatie." : $title . ". Een veiling voor het goede doel, georganiseerd door 41 Lokeren.")?>"><title><?=e($title)?> | 41 Lokeren</title><?php if (!admin_preview_active()): ?><link rel="canonical" href="https://41lokeren.be/"><?php endif; ?><link rel="icon" type="image/png" sizes="48x48" href="<?=e(url('favicon.png', ['v' => 19]))?>"><link rel="stylesheet" href="<?=e(url('assets/catalogus.css'))?>?v=215">
-<link rel="stylesheet" href="<?=e(url('assets/homepage-bundle.css'))?>?v=13">
+<html lang="nl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#850015"><meta name="description" content="<?=e($published ? "Bekijk de kavels, foto's en beschrijvingen van " . $title . ". Bieden gebeurt uitsluitend op locatie." : $title . ". Een veiling voor het goede doel, georganiseerd door 41 Lokeren.")?>"><title><?=e($title)?> | 41 Lokeren</title><?php if (!admin_preview_active()): ?><link rel="canonical" href="https://41lokeren.be/"><?php endif; ?><link rel="icon" type="image/png" sizes="48x48" href="<?=e(url('favicon.png', ['v' => 19]))?>"><link rel="stylesheet" href="<?=e(url('assets/catalogus.css'))?>?v=216">
+<link rel="stylesheet" href="<?=e(url('assets/homepage-bundle.css'))?>?v=14">
 </head>
 <body data-legacy-catalog-url="<?=e(url('kavels.php'))?>">
   <?php admin_preview_banner(); ?>
@@ -70,32 +70,37 @@ $subtitle = (string)($s['subtitle'] ?? 'Een bijzondere selectie');
     <?php endif; ?>
     <section class="front-hero" aria-labelledby="front-title">
       <div class="shell front-hero-inner">
-        <div class="front-hero-heading">
-          <img class="front-hero-art" src="<?=e(public_photo_url('assets/poster-41-transparent.webp'))?>"
-               srcset="<?=e(public_photo_url('assets/poster-41-transparent-88.webp'))?> 88w,
-                 <?=e(public_photo_url('assets/poster-41-transparent-176.webp'))?> 176w,
-                 <?=e(public_photo_url('assets/poster-41-transparent.webp'))?> 390w"
-               sizes="(max-width: 600px) 36px, clamp(46px, 7.5vw, 82px)" alt="" width="390" height="575">
-          <h1 id="front-title">2<sup>e</sup> Kunstveiling <span>voor het goede doel</span></h1>
-          <p class="front-hero-intro">Kunst, lifestyle, antiek en vintage voor een warm verhaal</p>
-          <img class="front-hero-gallery" src="<?=e(public_photo_url('assets/kunstgalerij-warm.webp'))?>"
-               srcset="<?=e(public_photo_url('assets/kunstgalerij-warm-232.webp'))?> 232w,
-                 <?=e(public_photo_url('assets/kunstgalerij-warm-352.webp'))?> 352w,
-                 <?=e(public_photo_url('assets/kunstgalerij-warm.webp'))?> 435w"
-               sizes="(max-width: 600px) 82px, clamp(98px, 16vw, 172px)" alt="" width="435" height="368">
+        <div class="front-hero-copy">
+          <div class="front-hero-heading">
+            <img class="front-hero-art" src="<?=e(public_photo_url('assets/poster-41-transparent.webp'))?>"
+                 srcset="<?=e(public_photo_url('assets/poster-41-transparent-88.webp'))?> 88w,
+                   <?=e(public_photo_url('assets/poster-41-transparent-176.webp'))?> 176w,
+                   <?=e(public_photo_url('assets/poster-41-transparent.webp'))?> 390w"
+                 sizes="(max-width: 650px) 46px, (max-width: 1000px) 7vw, 78px" alt="" width="390" height="575">
+            <h1 id="front-title">2<sup>e</sup> Kunstveiling <span>voor het goede doel</span></h1>
+            <p class="front-hero-intro">Kunst, lifestyle, antiek en vintage voor een warm verhaal</p>
+          </div>
+          <section class="front-facts" aria-label="Veiling in het kort">
+            <div class="front-facts-grid">
+              <div class="front-fact">
+                <span class="front-fact-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4M17 3v4M3 10h18"/><path d="M7 14h3v3H7z"/></svg></span>
+                <span><strong>Veilingsdag</strong><small><?=e($date)?></small><small><?=e($s['event_time'] ?: 'Tijdstip wordt aangekondigd')?></small></span>
+              </div>
+              <div class="front-fact">
+                <span class="front-fact-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1116 0Z"/><circle cx="12" cy="10" r="2.7"/></svg></span>
+                <span><strong>Locatie</strong><small><?=e($s['location'] ?: 'Wordt aangekondigd')?></small><?php if(!empty($s['address'])): ?><small><?=e($s['address'])?></small><?php endif; ?></span>
+              </div>
+            </div>
+          </section>
         </div>
-      </div>
-    </section>
-
-    <section class="front-facts" aria-label="Veiling in het kort">
-      <div class="shell front-facts-grid">
-        <div class="front-fact">
-          <span class="front-fact-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4M17 3v4M3 10h18"/><path d="M7 14h3v3H7z"/></svg></span>
-          <span><strong>Veilingsdag</strong><small><?=e($date)?></small><small><?=e($s['event_time'] ?: 'Tijdstip wordt aangekondigd')?></small></span>
-        </div>
-        <div class="front-fact">
-          <span class="front-fact-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1116 0Z"/><circle cx="12" cy="10" r="2.7"/></svg></span>
-          <span><strong>Locatie</strong><small><?=e($s['location'] ?: 'Wordt aangekondigd')?></small><?php if(!empty($s['address'])): ?><small><?=e($s['address'])?></small><?php endif; ?></span>
+        <div class="front-hero-photo">
+          <img class="front-hero-gallery" src="<?=e(public_photo_url('assets/vorige-editie-zaal-560.webp'))?>"
+               srcset="<?=e(public_photo_url('assets/vorige-editie-zaal-560.webp'))?> 560w,
+                 <?=e(public_photo_url('assets/vorige-editie-zaal-800.webp'))?> 800w,
+                 <?=e(public_photo_url('assets/vorige-editie-zaal-1600.webp'))?> 1600w"
+               sizes="(max-width: 650px) 100vw, (max-width: 1500px) 34vw, 510px"
+               alt="Podium en publiek in de theaterzaal tijdens de vorige kunstveiling"
+               width="800" height="600" fetchpriority="high" decoding="async">
         </div>
       </div>
     </section>
