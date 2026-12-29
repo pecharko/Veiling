@@ -37,9 +37,25 @@
       }
     }
   }
+  function updateFavoriteResults() {
+    if (document.body.dataset.favorites !== '1') return;
+    const current = new URL(window.location.href);
+    current.searchParams.delete('pagina');
+    if (saved.length > 0) {
+      window.location.assign(favoritesUrl(current.href));
+      return;
+    }
+    current.searchParams.delete('favorieten');
+    current.searchParams.delete('nummers');
+    if (!current.hash) current.hash = 'kavelresultaten';
+    window.location.replace(current.href);
+  }
+
   function refreshSavedFavorites() {
+    const hadFavorites = saved.length > 0;
     saved = getSaved();
     paint();
+    if (hadFavorites && saved.length === 0) updateFavoriteResults();
   }
   window.addEventListener('pageshow', event => {
     if (event.persisted) refreshSavedFavorites();
@@ -55,11 +71,7 @@
     saved = saved.includes(n) ? saved.filter(x => x !== n) : [...saved, n];
     try { localStorage.setItem(KEY, JSON.stringify(saved)); } catch { /* privévenster */ }
     paint();
-    if (document.body.dataset.favorites === '1') {
-      const current = new URL(window.location.href);
-      current.searchParams.delete('pagina');
-      location.assign(favoritesUrl(current.href));
-    }
+    updateFavoriteResults();
   });
 
   let switchingCatalog = false;

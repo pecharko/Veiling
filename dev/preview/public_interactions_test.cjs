@@ -74,11 +74,14 @@ async function checkFavorites(page, base, lot) {
   await page.waitForURL(url => url.searchParams.get('favorieten') === '1' && url.searchParams.get('nummers') === String(lot));
   assert.equal(await page.locator('.directory-card').count(), 1);
   await checkState(cardFavorite, true);
+  assert.equal(await page.locator('.directory-filter-actions').getByRole('link', {name:'Toon alle kavels', exact:true}).count(), 1);
+  await page.getByRole('searchbox').fill(String(lot));
+  await page.waitForURL(url => url.searchParams.get('zoek') === String(lot));
   await cardFavorite.click();
-  await page.waitForURL(url => url.searchParams.get('favorieten') === '1' && url.searchParams.get('nummers') === '');
-  assert.equal(await page.locator('.directory-card').count(), 0);
+  await page.waitForURL(url => !url.searchParams.has('favorieten') && !url.searchParams.has('nummers'));
+  assert.equal(new URL(page.url()).searchParams.get('zoek'), String(lot));
+  await checkState(cardFavorite, false);
   assert.equal(await headerFavorite.getAttribute('hidden'), '');
-  assert.equal(await page.getByRole('link', {name:'Toon alle kavels', exact:true}).count(), 1);
   await visit(page, base, '/kavels.php');
   await checkState(cardFavorite, false);
   const favoritesOnly = page.locator('#favoritesOnly');
