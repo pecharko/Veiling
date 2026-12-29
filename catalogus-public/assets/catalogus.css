@@ -293,7 +293,7 @@ body{background:#fffaf6;color:var(--ink)}
 }
 .artists-overview-invite a:hover { background:#690011; }
 @media(max-width:650px){.artists-overview-heading{grid-template-columns:1fr}}
-.artists-overview-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:clamp(14px,1.8vw,24px)}
+.artists-overview-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(14px,1.8vw,24px)}
 .artists-overview-card{position:relative;display:block;min-width:0;background:#faf8f5;color:#302a26;text-decoration:none;border:1px solid #e8ddd2;transition:transform .2s ease,box-shadow .2s ease}
 .artists-overview-card:hover{transform:translateY(-3px);box-shadow:0 16px 34px rgba(45,26,20,.1);text-decoration:none}
 .artists-overview-card:focus-visible{outline:3px solid var(--wine,#8a001b);outline-offset:4px}
@@ -306,7 +306,7 @@ body{background:#fffaf6;color:var(--ink)}
 .artists-overview-slogan{font:italic 14px/1.45 Georgia,serif;color:#786b62}
 .artists-overview-more{margin-top:8px;font-size:11px;font-weight:750;letter-spacing:.04em;color:var(--wine,#8a001b)}
 .artists-overview-empty{text-align:center;background:#faf8f5;padding:45px 20px;border:1px solid #e8ddd2}
-@media(max-width:1100px){.artists-overview-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.artists-overview-pagination{flex-wrap:wrap;gap:12px}
 @media(max-width:900px){.artists-overview-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:580px){.artists-overview{padding-top:20px;padding-bottom:45px}.artists-overview-heading{margin-bottom:30px}.artists-overview-grid{gap:12px}.artists-overview-placeholder{font-size:58px}.artists-overview-card-body{gap:5px;padding:10px}.artists-overview-card-body strong{font-size:17px}.artists-overview-slogan{font-size:13px;overflow-wrap:anywhere}.artists-overview-more{margin-top:4px;overflow-wrap:anywhere}}
 @media(prefers-reduced-motion:reduce){.artists-overview-card,.artists-overview-image img{transition:none}}

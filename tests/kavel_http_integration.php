@@ -2127,6 +2127,26 @@ try {
     claim(!in_array('Nieuw',$cardBadges($catalog,'CI Verborgen conceptkavel','article'),true)
       && $cardBadges($directory,'CI Verborgen kunstenaar','a')===[],
       'New badges expire at seven days for lots and artists');
+
+    for ($index = 1; $index <= 7; $index++) {
+      $artistName = 'CI paginakunstenaar ' . $index;
+      $insertOrderArtist->execute([$artistName, $artistName]);
+      $orderArtists[] = (int)db()->lastInsertId();
+    }
+    [$firstStatus, $firstPage] = request_page('/kunstenaars.php', anonymous: true);
+    [$secondStatus, $secondPage] = request_page('/kunstenaars.php?pagina=2', anonymous: true);
+    $artistLinks = static function (string $html): array {
+      preg_match_all('~<a class="artists-overview-card" href="([^"]+)"~', $html, $matches);
+      return $matches[1];
+    };
+    $firstLinks = $artistLinks($firstPage);
+    $secondLinks = $artistLinks($secondPage);
+    claim($firstStatus === 200 && $secondStatus === 200
+      && count($firstLinks) === 6 && count($secondLinks) > 0 && count($secondLinks) <= 6
+      && array_intersect($firstLinks, $secondLinks) === []
+      && str_contains($firstPage, 'href="/kunstenaars.php?pagina=2">Volgende')
+      && str_contains($secondPage, 'href="/kunstenaars.php">← Vorige'),
+      'Artist directory paginates without repeating cards or exceeding six per page');
   } finally {
     db()->prepare("UPDATE admins SET role='administrator' WHERE id=?")->execute([$actor]);
     db()->prepare('UPDATE settings SET is_published=?, catalog_split_active=? WHERE id=1')

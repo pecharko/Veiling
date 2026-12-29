@@ -24,7 +24,7 @@ $required = [
     'safe live upload path' => 'uploads/[0-9]{4}/[0-9]{2}/[a-f0-9]{32}',
     'isolated fixture guard' => "getenv('LOCAL_PREVIEW_ISOLATED') === '1'",
     'preview configuration guard' => "cfg('setup_key') === 'local-preview-only-nonproduction'",
-    'notice threshold' => '$artistsOverviewEnabled && count($artists) < 3',
+    'notice threshold' => '$artistsOverviewEnabled && $total < 3',
     'notice for fewer than three artists' => 'Binnenkort worden er nog meer kunstenaars bekend gemaakt.',
     'responsive cards' => 'artists-overview-grid',
     'canonical' => 'https://41lokeren.be/kunstenaars.php',
@@ -42,7 +42,7 @@ if (!str_contains($profile,'Kunstenaar niet gevonden.')) throw new RuntimeExcept
 if (!str_contains($css,'.artists-overview-card') || !str_contains($css,'@media(max-width:580px)')) {
     throw new RuntimeException('Artist directory layout missing mobile breakpoints');
 }
-if (!str_contains($css,'@media(max-width:1100px){.artists-overview-grid{grid-template-columns:repeat(3,minmax(0,1fr))}')) {
-    throw new RuntimeException('Artist directory must show three columns on wider tablets');
+if (!str_contains($css,'.artists-overview-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))')) {
+    throw new RuntimeException('Artist directory must show at most three columns');
 }
 echo "PASS public artist directory, portrait links, publication privacy and responsive layout.\n";

@@ -132,9 +132,18 @@ async function checkNavigation(page, base, lots, width) {
 
 async function checkArtistNavigation(page, base, width) {
   await visit(page, base, '/kunstenaars.php');
-  const profiles = await page.locator('a.artists-overview-card').evaluateAll(links =>
-    links.map(link => link.getAttribute('href'))
-  );
+  const profiles = [];
+  while (true) {
+    const pageProfiles = await page.locator('a.artists-overview-card').evaluateAll(links =>
+      links.map(link => link.getAttribute('href'))
+    );
+    assert(pageProfiles.length <= 6, 'The artist directory shows up to six cards per page');
+    profiles.push(...pageProfiles);
+    const next = page.getByRole('navigation', { name: 'Paginering kunstenaars' }).getByRole('link', { name: 'Volgende →' });
+    if (!(await next.count())) break;
+    await next.click();
+  }
+  assert.equal(new Set(profiles).size, profiles.length, 'Artist pages do not repeat cards');
   assert(profiles.length >= 2, 'Artist navigation fixture needs multiple published artists');
   for (const [index, path] of profiles.entries()) {
     await visit(page, base, path);
