@@ -54,6 +54,9 @@ def classify(paths):
         if not isinstance(path, str) or path in seen or len(path) > 4096:
             raise ValueError("Invalid or duplicated Git diff path")
         seen.add(path)
+        if path == "catalogus-public/.htaccess":
+            # Apache routing affects both suites. Continue validating the other paths.
+            continue
         if (path.startswith("/") or "\\" in path
                 or any(not part or part in (".", "..") or part.startswith(".")
                        for part in path.split("/"))

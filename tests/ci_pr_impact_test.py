@@ -165,6 +165,12 @@ class ImpactTests(unittest.TestCase):
                 with self.assertRaises(ValueError):
                     impact.classify([valid, unsafe])
 
+    def test_public_htaccess_runs_both_suites_and_preserves_path_guards(self):
+        htaccess = "catalogus-public/.htaccess"
+        self.assertEqual(impact.classify(["docs/example.md", htaccess]), (True, True))
+        with self.assertRaises(ValueError):
+            impact.classify([htaccess, "catalogus-public/admin/.htaccess"])
+
     def test_duplicate_empty_or_excessive_path_inputs_fail(self):
         for paths in ([], ["docs/a.md", "docs/a.md"],
                       ["docs/a.md"] * (impact.MAX_PATHS + 1), [""]):
