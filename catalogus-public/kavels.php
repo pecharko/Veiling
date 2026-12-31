@@ -16,7 +16,38 @@ $published = (int)($s['is_published'] ?? 0) === 1 || admin_preview_active();
 $split = catalog_split_active($s);
 $showGoodCauses = (int)($s['show_good_causes'] ?? 0) === 1 || admin_preview_active();
 $get = static fn(string $key): string => is_string($_GET[$key] ?? null) ? $_GET[$key] : '';
-$section = $get('deel') === 'markt' ? 'markt' : 'veiling';
+$favoriteVisibilityCheck = $get('favorieten-controle') === '1';
+$onlyFavorites = $get('favorieten') === '1';
+$favoriteNumbers = [];
+if ($onlyFavorites || $favoriteVisibilityCheck) {
+    foreach (array_slice(explode(',', substr($get('nummers'), 0, 3600)), 0, 300) as $number) {
+        if (ctype_digit($number) && (int)$number > 0) $favoriteNumbers[(int)$number] = (int)$number;
+    }
+}
+if ($favoriteVisibilityCheck) {
+    $visible = [];
+    if ((int)($s['is_published'] ?? 0) === 1 && $favoriteNumbers) {
+        $placeholders = implode(',', array_fill(0, count($favoriteNumbers), '?'));
+        $query = db()->prepare('SELECT l.lot_number FROM lots l WHERE ' . PUBLIC_ORDER_LOTS
+            . " AND l.lot_number IN ($placeholders)");
+        $query->execute(array_values($favoriteNumbers));
+        $visible = array_map('intval', $query->fetchAll(PDO::FETCH_COLUMN));
+    }
+    header('Content-Type: application/json; charset=utf-8');
+    header('Cache-Control: no-store');
+    echo json_encode(['visible' => $visible]);
+    exit;
+}
+$requestedSection = $get('deel');
+$section = $requestedSection === 'markt' ? 'markt' : 'veiling';
+if ($published && $split && $onlyFavorites && $favoriteNumbers && $requestedSection === '') {
+    $placeholders = implode(',', array_fill(0, count($favoriteNumbers), '?'));
+    $preferredSection = db()->prepare("SELECT l.sale_location FROM lots l WHERE " . PUBLIC_ORDER_LOTS
+        . " AND l.lot_number IN ($placeholders) AND l.sale_location IN ('veiling', 'markt')"
+        . " ORDER BY (l.sale_location = 'veiling') DESC LIMIT 1");
+    $preferredSection->execute(array_values($favoriteNumbers));
+    if ($preferredSection->fetchColumn() === 'markt') $section = 'markt';
+}
 $search = mb_substr(trim($get('zoek')), 0, 100);
 $category = mb_substr(trim($get('categorie')), 0, 100);
 $statusOptions = ['' => 'Alle statussen', 'beschikbaar' => 'Beschikbaar', 'verkocht' => 'Verkocht'];
@@ -29,14 +60,6 @@ if ($split) {
     $sortOptions += ['prijs-op' => 'Prijs laag naar hoog', 'prijs-af' => 'Prijs hoog naar laag'];
 }
 $sort = array_key_exists($get('sorteren'), $sortOptions) ? $get('sorteren') : '';
-$onlyFavorites = $get('favorieten') === '1';
-$favoriteNumbers = [];
-if ($onlyFavorites) {
-    foreach (array_slice(explode(',', substr($get('nummers'), 0, 3600)), 0, 300) as $number) {
-        if (ctype_digit($number) && (int)$number > 0) $favoriteNumbers[(int)$number] = (int)$number;
-    }
-}
-
 $filters = array_filter([
     'deel' => $split ? $section : '', 'zoek' => $search, 'categorie' => $category,
     'status' => $status, 'prijs' => $price, 'sorteren' => $sort,
