@@ -304,6 +304,9 @@ $clearFilters = ($split ? ['deel' => $section] : []) + $favoriteFilters;
     </div>
   </section>
   <?php endif; ?>
+  <div class="directory-bottom-action" style="padding-top:clamp(60px,5vw,80px)">
+    <a class="back-link" href="<?=e(url('index.php'))?>">← Terug naar startpagina</a>
+  </div>
 </main>
 <footer class="footer"><div class="shell footer-inner public-footer-inner">
   <span class="footer-brand"><strong>41 LOKEREN · VEILING 2027</strong></span>
