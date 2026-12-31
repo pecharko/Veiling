@@ -2182,6 +2182,10 @@ try {
       && str_contains($secondPage, 'href="/kunstenaars.php">← Vorige'),
       'Artist directory paginates without repeating cards or exceeding six per page');
 
+    for ($number = 951001; $number <= 951007; $number++) {
+      $insertOrderLot->execute([$number, 'CI uitnodigingskavel ' . $number]);
+      $orderLots[] = (int)db()->lastInsertId();
+    }
     db()->exec('UPDATE settings SET show_artist_recruitment=0, show_artwork_recruitment=1 WHERE id=1');
     [, $artistsWithoutRecruitment] = request_page('/kunstenaars.php', anonymous: true);
     [, $lotsWithRecruitment] = request_page('/kavels.php', anonymous: true);

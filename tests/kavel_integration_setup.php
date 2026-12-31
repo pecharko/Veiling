@@ -89,6 +89,7 @@ $ddl = [
   ) ENGINE=InnoDB",
 ];
 foreach ($ddl as $sql) $pdo->exec($sql);
+$pdo->exec(file_get_contents($dir . '/database/migrations/20261122_homepage_recruitment_visibility.sql'));
 $pdo->exec(file_get_contents($dir . '/database/migrations/20261216_good_causes_publication.sql'));
 $pdo->exec(file_get_contents($dir . '/database/migrations/20261229_catalog_invitation_tiles.sql'));
 $sellerPercentageSql = file_get_contents($dir . '/database/migrations/20261127_lot_seller_percentage.sql');
