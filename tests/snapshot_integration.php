@@ -82,6 +82,7 @@ $pdo->exec("UPDATE admins SET name='CI Beheerder'");
 $pdo->exec('ALTER TABLE settings ADD COLUMN updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP');
 // Begin with the schema from before the good causes migration in this disposable database.
 $pdo->exec('ALTER TABLE settings DROP COLUMN show_good_causes');
+$pdo->exec('ALTER TABLE settings DROP COLUMN show_artist_recruitment, DROP COLUMN show_artwork_recruitment');
 $pdo->prepare("INSERT INTO lot_sellers (seller_type,name,email,bank_account_name,bank_account_iban,artist_name,artist_url) VALUES ('kunstenaar','Fictieve maker','maker@example.invalid','Fictieve maker','BE68539007547034','Demo','https://example.org/')")->execute();
 $sellerId=(int)$pdo->lastInsertId();
 $internalComment="Privé testnotitie
