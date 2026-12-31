@@ -50,7 +50,8 @@ $total = 0;
 $splitCounts = ['veiling' => 0, 'markt' => 0];
 $page = $pages = 1;
 $perPage = 6;
-$lotTileEnabled = (int)($s['show_lot_invitation_tile'] ?? 1) === 1 && !$onlyFavorites
+$artworkRecruitmentEnabled = (int)($s['show_artwork_recruitment'] ?? 1) === 1;
+$lotTileEnabled = $artworkRecruitmentEnabled && (int)($s['show_lot_invitation_tile'] ?? 1) === 1 && !$onlyFavorites
     && $search === '' && $category === '' && $status === '' && $price === '';
 $invitationDeadline = ($s + ['submission_deadline' => '2027-06-15'])['submission_deadline'];
 if ($published) {
@@ -164,12 +165,14 @@ $clearFilters = ($split ? ['deel' => $section] : []) + $favoriteFilters;
         <p class="directory-intro-note">Bewaar je favorieten met het hartje <span class="directory-intro-heart" aria-hidden="true">♥</span> om je persoonlijke verlanglijst samen te stellen.</p>
       <?php endif; ?>
     </div>
-    <aside class="directory-offer<?= $page === 1 ? ' invitation-mobile-only' : '' ?>">
-      <h2>Zelf een kunstwerk aanbieden?</h2>
-      <p>Heb je een werk of object dat je wil schenken of verkopen ten voordele van <?= $showGoodCauses ? 'Emiliani &amp; Matinu vzw' : 'het goede doel' ?>?
-        <?php if ($invitationDeadline): ?>Je kunt je werk aanmelden tot <?=e(date_nl($invitationDeadline))?>.<?php endif; ?></p>
-      <a class="directory-button directory-button--primary" href="<?=e(url('kunstwerk-interesse.php'))?>">Werk aanbieden <span aria-hidden="true">→</span></a>
-    </aside>
+    <?php if ($artworkRecruitmentEnabled): ?>
+      <aside class="directory-offer<?= $page === 1 ? ' invitation-mobile-only' : '' ?>">
+        <h2>Zelf een kunstwerk aanbieden?</h2>
+        <p>Heb je een werk of object dat je wil schenken of verkopen ten voordele van <?= $showGoodCauses ? 'Emiliani &amp; Matinu vzw' : 'het goede doel' ?>?
+          <?php if ($invitationDeadline): ?>Je kunt je werk aanmelden tot <?=e(date_nl($invitationDeadline))?>.<?php endif; ?></p>
+        <a class="directory-button directory-button--primary" href="<?=e(url('kunstwerk-interesse.php'))?>">Werk aanbieden <span aria-hidden="true">→</span></a>
+      </aside>
+    <?php endif; ?>
   </div>
 
   <?php if (!$published): ?>

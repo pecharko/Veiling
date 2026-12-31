@@ -17,7 +17,8 @@ $artists = [];
 $total = 0;
 $page = $pages = 1;
 $perPage = 6;
-$artistTileEnabled = (int)($settings['show_artist_invitation_tile'] ?? 1) === 1;
+$artistRecruitmentEnabled = (int)($settings['show_artist_recruitment'] ?? 1) === 1;
+$artistTileEnabled = $artistRecruitmentEnabled && (int)($settings['show_artist_invitation_tile'] ?? 1) === 1;
 $invitationDeadline = ($settings + ['submission_deadline' => '2027-06-15'])['submission_deadline'];
 $pageLink = static fn(int $number): string => url('kunstenaars.php', $number > 1 ? ['pagina' => $number] : []);
 if ($artistsOverviewEnabled) {
@@ -65,7 +66,7 @@ if ($artistsOverviewEnabled) {
       <h1>Ontmoet onze kunstenaars</h1>
       <p>Elk werk heeft een maker en een verhaal. Ontdek de kunstenaars die hun talent inzetten voor <?= (int)($settings['show_good_causes'] ?? 0) === 1 || admin_preview_active() ? 'Emiliani en Matinu vzw' : 'het goede doel' ?>.</p>
     </div>
-    <?php if ((int)($settings['show_artist_recruitment'] ?? 1) === 1): ?>
+    <?php if ($artistRecruitmentEnabled): ?>
       <aside class="artists-overview-invite<?= $page === 1 ? ' invitation-mobile-only' : '' ?>">
         <h2>Ben jij kunstenaar en wil je ook deelnemen?</h2>
         <p>Stel jouw werk tentoon en steun het goede doel.<br>We verwelkomen graag creatief talent.</p>
