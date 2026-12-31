@@ -59,4 +59,5 @@ $headerFavoritesUrl = $headerCatalog
     <?php endforeach; ?>
   </div>
 </header>
-<script src="<?=e(url('assets/catalogus.js', ['v' => 12]))?>" defer></script>
+<script src="<?=e(url('assets/catalogus.js', ['v' => 13]))?>"
+  <?php if (!admin_preview_active()): ?>data-favorite-check-url="<?=e(url('kavels.php', ['favorieten-controle' => 1]))?>"<?php endif; ?> defer></script>

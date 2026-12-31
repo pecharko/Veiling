@@ -10,7 +10,35 @@
   }
   const KEY = 'veiling_catalogus_favorieten_v4';
   const getSaved = () => { try { const x = JSON.parse(localStorage.getItem(KEY) || '[]'); return Array.isArray(x) ? x.filter(n => Number.isInteger(n) && n > 0).slice(0, 300) : []; } catch { return []; } };
+  const favoriteCheckUrl = document.currentScript?.dataset.favoriteCheckUrl;
   let saved = getSaved();
+
+  async function checkSavedFavorites() {
+    if (!favoriteCheckUrl || saved.length === 0) return;
+    try {
+      const sessionKey = KEY + '_checked';
+      if (sessionStorage.getItem(sessionKey)) return;
+      sessionStorage.setItem(sessionKey, '1');
+
+      const requested = new Set(saved);
+      const url = new URL(favoriteCheckUrl, window.location.href);
+      url.searchParams.set('nummers', [...requested].join(','));
+      const response = await fetch(url, { cache: 'no-store' });
+      if (!response.ok) return;
+      const { visible } = await response.json();
+      if (!Array.isArray(visible) || !visible.every(number => requested.has(number))) return;
+
+      const current = getSaved();
+      const available = new Set(visible);
+      const remaining = current.filter(number => !requested.has(number) || available.has(number));
+      if (remaining.length === current.length) return;
+      localStorage.setItem(KEY, JSON.stringify(remaining));
+      saved = remaining;
+      paint();
+      updateFavoriteResults();
+    } catch { /* Behoud favorieten als de controle of opslag niet beschikbaar is. */ }
+  }
+
   function favoritesUrl(href) {
     const target = new URL(href);
     target.searchParams.set('favorieten', '1');
@@ -281,4 +309,5 @@
     }
   });
   paint();
+  checkSavedFavorites();
 })();
