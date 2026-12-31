@@ -25,7 +25,7 @@ $pages = [];
 foreach ($names as $name) {
     $page = file_get_contents($root . '/catalogus-public/' . $name);
     $styles = $name === 'index.php'
-        ? "assets/homepage-bundle.css'))?>?v=19"
+        ? "assets/homepage-bundle.css'))?>?v=21"
         : "assets/public-buttons.css'))?>?v=8";
     if (!is_string($page) || !str_contains($page, $styles) ||
         !str_contains($page, "require __DIR__ . '/public-header.php'")) {

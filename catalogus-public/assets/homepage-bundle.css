@@ -327,7 +327,7 @@ html { scroll-padding-top: 100px; }
     margin-bottom:10px;
   }
 }
-/* Only the two recruitment panels; existing 41 Lokeren homepage styles stay intact. */
+/* Homepage recruitment panels and links to the public overviews. */
 .front-recruit{--recruit-wine:#850015;color:#3b3025;font-family:Inter,Arial,sans-serif}
 .front-recruit-artist{background:linear-gradient(100deg,#faf1e8 0%,#fffaf5 55%,#f9f0e9 100%);border-block:1px solid #eddfd4;margin-top:0}
 .front-recruit-artist-grid{width:min(1500px,calc(100% - 76px));display:grid;grid-template-columns:minmax(175px,.72fr) minmax(310px,1.48fr) minmax(250px,1fr);align-items:center;gap:clamp(22px,3.1vw,56px);margin-inline:auto;padding:24px 0}
@@ -397,6 +397,17 @@ section.front-recruit .front-recruit-button:hover {
   section.front-recruit .front-recruit-benefits {
     grid-column: auto;
   }
+}
+.front-catalog-links h2 {
+  margin: 0 0 16px;
+  color: var(--front-wine);
+  font: 700 clamp(1.45rem, 3vw, 2.25rem)/1.13 Georgia, serif;
+  text-align: center;
+}
+.front-catalog-links .front-good-cause:only-child {
+  grid-column: 1 / -1;
+  width: min(100%, 560px);
+  justify-self: center;
 }
 /* Public button treatment for the local November 2026 preview.
    Keep the two participation actions (.front-impact-action) unchanged. */

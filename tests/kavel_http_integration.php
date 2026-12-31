@@ -1972,7 +1972,7 @@ try {
       VALUES (?,?,'','','published','markt')");
   $insertOrderArtist = db()->prepare("INSERT INTO lot_sellers (seller_type,name,artist_name,artist_published)
       VALUES ('kunstenaar',?,?,1)");
-  $orderSettings = db()->query('SELECT is_published, catalog_split_active FROM settings WHERE id=1')->fetch();
+  $orderSettings = db()->query('SELECT is_published, catalog_split_active, show_artist_recruitment, show_artwork_recruitment FROM settings WHERE id=1')->fetch();
   $auctionNumbers = db()->query('SELECT id,auction_number FROM lots ORDER BY id')->fetchAll(PDO::FETCH_KEY_PAIR);
   $orderLots = $orderArtists = [];
   try {
@@ -1983,7 +1983,8 @@ try {
       $insertOrderArtist->execute([$artistName, $artistName]);
       $orderArtists[] = (int)db()->lastInsertId();
     }
-    db()->exec('UPDATE settings SET is_published=1,catalog_split_active=0 WHERE id=1');
+    db()->exec('UPDATE settings SET is_published=1, catalog_split_active=0,
+      show_artist_recruitment=1, show_artwork_recruitment=1 WHERE id=1');
     foreach ([$lotOrderPage, $artistOrderPage] as $route) {
       [$publicStatus] = request_page($route, anonymous: true);
       claim($publicStatus===303, 'Public order editor requires login');
@@ -2180,10 +2181,36 @@ try {
       && str_contains($firstPage, 'href="/kunstenaars.php?pagina=2">Volgende')
       && str_contains($secondPage, 'href="/kunstenaars.php">← Vorige'),
       'Artist directory paginates without repeating cards or exceeding six per page');
+
+    for ($number = 951001; $number <= 951007; $number++) {
+      $insertOrderLot->execute([$number, 'CI uitnodigingskavel ' . $number]);
+      $orderLots[] = (int)db()->lastInsertId();
+    }
+    db()->exec('UPDATE settings SET show_artist_recruitment=0, show_artwork_recruitment=1 WHERE id=1');
+    [, $artistsWithoutRecruitment] = request_page('/kunstenaars.php', anonymous: true);
+    [, $lotsWithRecruitment] = request_page('/kavels.php', anonymous: true);
+    claim(!str_contains($artistsWithoutRecruitment, 'class="invitation-tile"')
+      && !str_contains($artistsWithoutRecruitment, 'class="artists-overview-invite')
+      && count($artistLinks($artistsWithoutRecruitment)) === 6
+      && str_contains($lotsWithRecruitment, 'class="invitation-tile"')
+      && str_contains($lotsWithRecruitment, 'class="directory-offer'),
+      'Disabling artist recruitment removes its tile and banner without consuming a pagination slot or hiding lot invitations');
+
+    db()->exec('UPDATE settings SET show_artist_recruitment=1, show_artwork_recruitment=0 WHERE id=1');
+    [, $artistsWithRecruitment] = request_page('/kunstenaars.php', anonymous: true);
+    [, $lotsWithoutRecruitment] = request_page('/kavels.php', anonymous: true);
+    [, $laterLotsWithoutRecruitment] = request_page('/kavels.php?pagina=2', anonymous: true);
+    claim(str_contains($artistsWithRecruitment, 'class="invitation-tile"')
+      && !str_contains($lotsWithoutRecruitment, 'class="invitation-tile"')
+      && !str_contains($lotsWithoutRecruitment, 'class="directory-offer')
+      && !str_contains($laterLotsWithoutRecruitment, 'class="directory-offer')
+      && substr_count($lotsWithoutRecruitment, 'class="directory-card"') === 6,
+      'Disabling artwork recruitment removes its tile and banners on all pages and restores the lot slot');
   } finally {
     db()->prepare("UPDATE admins SET role='administrator' WHERE id=?")->execute([$actor]);
-    db()->prepare('UPDATE settings SET is_published=?, catalog_split_active=? WHERE id=1')
-      ->execute([$orderSettings['is_published'],$orderSettings['catalog_split_active']]);
+    db()->prepare('UPDATE settings SET is_published=?, catalog_split_active=?, show_artist_recruitment=?, show_artwork_recruitment=? WHERE id=1')
+      ->execute([$orderSettings['is_published'], $orderSettings['catalog_split_active'],
+        $orderSettings['show_artist_recruitment'], $orderSettings['show_artwork_recruitment']]);
     db()->exec('UPDATE lots SET public_position=NULL,updated_at=updated_at');
     db()->exec('UPDATE lot_sellers SET public_position=NULL,updated_at=updated_at');
     $removePopularity = db()->prepare('DELETE FROM visitor_stats_lot_totals WHERE lot_id=?');

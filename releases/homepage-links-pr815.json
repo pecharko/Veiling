@@ -1,0 +1,35 @@
+{
+  "schema": 1,
+  "files": [
+    {
+      "path": "catalogus-public/assets/homepage-kunstenaars-illustratie.webp",
+      "source_sha256": "9a876551bef6444eeea78eb07318286fa581beb950c3a1936b8165af75ff95ec",
+      "remote_sha256": "ABSENT"
+    },
+    {
+      "path": "catalogus-public/assets/homepage-kavels-illustratie.webp",
+      "source_sha256": "0fe902a9bcf39028c1ea28da4c52d14be5ad501d47298f608eb9e93f1efecc59",
+      "remote_sha256": "ABSENT"
+    },
+    {
+      "path": "catalogus-public/assets/homepage-bundle.css",
+      "source_sha256": "8325c1b5bc773b69bbe6e8db9ba860d789055406828f37d8381ac163ffeed39f",
+      "remote_sha256": "d8b9cde143ff02dc6c9347cb38b0aa3afd01daf21b81b86a13e918c97abb28cf"
+    },
+    {
+      "path": "catalogus-public/kunstenaars.php",
+      "source_sha256": "5078b1ee3ae2a45cfa8c4dbee27d009c1dd1b409a0cb335ebd7a35b7c025988a",
+      "remote_sha256": "5c20659946030e0ea029e79a4b6bf656eb3b6dcd3bc3cfbfb3eb4bc82353a4a6"
+    },
+    {
+      "path": "catalogus-public/kavels.php",
+      "source_sha256": "8af6ac9cf5ee53f2acc6b6a7fe93d2a6d3089acddd33445003b7ff2703fabbce",
+      "remote_sha256": "f76721a77c6f74f4ff3923935425fb1f9823b01fb2071533e989c27dbff2c348"
+    },
+    {
+      "path": "catalogus-public/index.php",
+      "source_sha256": "9d42468a6ef0cc5939469e03b26d0137a2036d4636a20bcb2a710ab3d7722dfa",
+      "remote_sha256": "710402ef17ff23f2e5f6ed544dae2abdc3ecd7864cf443211db8ea1c52fa0c1a"
+    }
+  ]
+}
