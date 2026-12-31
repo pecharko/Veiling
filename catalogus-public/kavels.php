@@ -50,6 +50,7 @@ $total = 0;
 $splitCounts = ['veiling' => 0, 'markt' => 0];
 $page = $pages = 1;
 $perPage = 6;
+$firstLotsMessage = 'Binnenkort worden hier de eerste kavels van de veiling gepubliceerd.';
 $artworkRecruitmentEnabled = (int)($s['show_artwork_recruitment'] ?? 1) === 1;
 $lotTileEnabled = $artworkRecruitmentEnabled && (int)($s['show_lot_invitation_tile'] ?? 1) === 1 && !$onlyFavorites
     && $search === '' && $category === '' && $status === '' && $price === '';
@@ -116,6 +117,7 @@ if ($published) {
     $count = $pdo->prepare('SELECT COUNT(*)' . $from);
     $count->execute($params);
     $total = (int)$count->fetchColumn();
+    $showPublicationNotice = !$onlyFavorites && $search === '' && $category === '' && $status === '' && $price === '';
     $pages = max(1, (int)ceil(($total + (int)$lotTileEnabled) / $perPage));
     $page = max(1, min($pages, (int)$get('pagina')));
     $tileSlots = (int)$lotTileEnabled;
@@ -176,7 +178,7 @@ $clearFilters = ($split ? ['deel' => $section] : []) + $favoriteFilters;
   </div>
 
   <?php if (!$published): ?>
-    <section class="empty-state"><h2>De catalogus wordt voorbereid</h2><p>De kavels verschijnen hier zodra de organisatie de catalogus publiceert.</p></section>
+    <section class="empty-state"><h2>De catalogus wordt voorbereid</h2><p><?=e($firstLotsMessage)?></p></section>
   <?php else: ?>
   <section class="directory-results" id="kavelresultaten" aria-label="Kavelresultaten">
     <?php if ($split): ?>
@@ -249,8 +251,10 @@ $clearFilters = ($split ? ['deel' => $section] : []) + $favoriteFilters;
     </div>
 
     <div id="directory-list">
-      <?php if (!$rows): ?>
-        <div class="empty-state<?= $lotTileEnabled && $page === 1 ? ' invitation-mobile-only' : '' ?>"><h2>Geen kavels gevonden</h2><p><?=$onlyFavorites && !$favoriteNumbers ? 'Tik op het hartje bij een kavel om het hier te bewaren.' : 'Pas je filters aan om meer kavels te vinden.'?></p></div>
+      <?php if ($showPublicationNotice && $total === 0): ?>
+        <p class="empty-state"><?=e($firstLotsMessage)?></p>
+      <?php elseif (!$rows): ?>
+        <div class="empty-state"><h2>Geen kavels gevonden</h2><p><?=$onlyFavorites && !$favoriteNumbers ? 'Tik op het hartje bij een kavel om het hier te bewaren.' : 'Pas je filters aan om meer kavels te vinden.'?></p></div>
       <?php endif; ?>
       <?php if ($rows || ($lotTileEnabled && $page === 1)): ?>
         <div class="directory-grid">
@@ -293,6 +297,9 @@ $clearFilters = ($split ? ['deel' => $section] : []) + $favoriteFilters;
             <?php if ($page < $pages): ?><a class="directory-button" href="<?=e($pageLink($page + 1))?>">Volgende →</a><?php endif; ?>
           </nav>
         <?php endif; ?>
+      <?php endif; ?>
+      <?php if ($showPublicationNotice && $total > 0 && $total < 3): ?>
+        <p class="empty-state">Binnenkort worden er nog meer kavels bekend gemaakt.</p>
       <?php endif; ?>
     </div>
   </section>

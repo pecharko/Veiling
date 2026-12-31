@@ -2206,6 +2206,30 @@ try {
       && !str_contains($laterLotsWithoutRecruitment, 'class="directory-offer')
       && substr_count($lotsWithoutRecruitment, 'class="directory-card"') === 6,
       'Disabling artwork recruitment removes its tile and banners on all pages and restores the lot slot');
+
+    $publicLotStates = db()->query("SELECT id, status FROM lots WHERE status IN ('published','sold') ORDER BY id")
+      ->fetchAll(PDO::FETCH_KEY_PAIR);
+    $setLotStatus = db()->prepare('UPDATE lots SET status=?, updated_at=updated_at WHERE id=?');
+    $firstLotsNotice = 'Binnenkort worden hier de eerste kavels van de veiling gepubliceerd.';
+    $moreLotsNotice = 'Binnenkort worden er nog meer kavels bekend gemaakt.';
+    try {
+      db()->exec("UPDATE lots SET status='draft', updated_at=updated_at WHERE status IN ('published','sold')");
+      foreach (array_slice(array_keys($publicLotStates), 0, 3) as $countVisible => $lotId) {
+        [, $directory] = request_page('/kavels.php', anonymous: true);
+        claim(str_contains($directory, $firstLotsNotice) === ($countVisible === 0)
+          && str_contains($directory, $moreLotsNotice) === ($countVisible > 0),
+          'Lot catalogue shows the publication notice for ' . $countVisible . ' public lots');
+        $setLotStatus->execute(['published', $lotId]);
+      }
+      [, $directory] = request_page('/kavels.php', anonymous: true);
+      [, $filteredDirectory] = request_page('/kavels.php?zoek=ci-geen-kavel-12901', anonymous: true);
+      claim(!str_contains($directory, $firstLotsNotice) && !str_contains($directory, $moreLotsNotice)
+        && str_contains($filteredDirectory, 'Geen kavels gevonden')
+        && !str_contains($filteredDirectory, $firstLotsNotice),
+        'Three public lots need no notice and an empty search retains its filter message');
+    } finally {
+      foreach ($publicLotStates as $lotId => $lotStatus) $setLotStatus->execute([$lotStatus, $lotId]);
+    }
   } finally {
     db()->prepare("UPDATE admins SET role='administrator' WHERE id=?")->execute([$actor]);
     db()->prepare('UPDATE settings SET is_published=?, catalog_split_active=?, show_artist_recruitment=?, show_artwork_recruitment=? WHERE id=1')
