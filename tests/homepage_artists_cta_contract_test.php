@@ -23,7 +23,21 @@ foreach (['#emiliani-title', '#matinu-title'] as $anchor) {
         throw new RuntimeException('Missing charity project link: ' . $anchor);
     }
 }
-if (!str_contains($home, "assets/homepage-bundle.css'))?>?v=19")) {
+$directoryLinks = strpos($home, 'class="front-recruit front-catalog-links"');
+$artworkRecruitment = strpos($home, 'class="front-recruit front-recruit-lot"');
+if ($directoryLinks === false || $artworkRecruitment === false || $directoryLinks <= $artworkRecruitment
+    || !str_contains($home, '<?php if ($showArtists || $published): ?>')
+    || !str_contains($home, "\$s['show_artists_overview']")) {
+    throw new RuntimeException('The homepage directory links must follow recruitment and respect availability.');
+}
+$linksMarkup = substr($home, $directoryLinks, strpos($home, '</section>', $directoryLinks) - $directoryLinks);
+foreach (['showArtists' => 'kunstenaars.php', 'published' => 'kavels.php'] as $setting => $destination) {
+    if (!preg_match('~<\?php if \(\$' . $setting . '\): \?>[^\n]*\n[^\n]*'
+        . preg_quote("url('$destination')", '~') . '~', $linksMarkup)) {
+        throw new RuntimeException('Missing conditional homepage link: ' . $destination);
+    }
+}
+if (!str_contains($home, "assets/homepage-bundle.css'))?>?v=20")) {
     throw new RuntimeException('Homepage CSS needs the updated cache version.');
 }
 if (!str_contains($artists, 'if ($artistsOverviewEnabled) {')) {

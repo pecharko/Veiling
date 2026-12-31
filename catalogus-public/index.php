@@ -36,13 +36,14 @@ require_once dirname(__DIR__) . '/private/visitor_stats.php';
 track_catalog_view();
 $s = settings();
 $published = (int)($s['is_published'] ?? 0) === 1 || admin_preview_active();
+$showArtists = (int)($s['show_artists_overview'] ?? 1) === 1 || admin_preview_active();
 $showGoodCauses = (int)($s['show_good_causes'] ?? 0) === 1 || admin_preview_active();
 $date = !empty($s['event_date']) ? date_nl($s['event_date']) : 'Verwacht in oktober 2027';
 $title = (string)($s['title'] ?? 'Veilingcatalogus');
 $subtitle = (string)($s['subtitle'] ?? 'Een bijzondere selectie');
 ?><!doctype html>
 <html lang="nl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#850015"><meta name="description" content="<?=e($published ? "Bekijk de kavels, foto's en beschrijvingen van " . $title . ". Bieden gebeurt uitsluitend op locatie." : $title . ". Een veiling voor het goede doel, georganiseerd door 41 Lokeren.")?>"><title><?=e($title)?> | 41 Lokeren</title><?php if (!admin_preview_active()): ?><link rel="canonical" href="https://41lokeren.be/"><?php endif; ?><link rel="icon" type="image/png" sizes="48x48" href="<?=e(url('favicon.png', ['v' => 19]))?>"><link rel="stylesheet" href="<?=e(url('assets/catalogus.css'))?>?v=220">
-<link rel="stylesheet" href="<?=e(url('assets/homepage-bundle.css'))?>?v=19">
+<link rel="stylesheet" href="<?=e(url('assets/homepage-bundle.css'))?>?v=20">
 </head>
 <body data-legacy-catalog-url="<?=e(url('kavels.php'))?>">
   <?php admin_preview_banner(); ?>
@@ -166,6 +167,22 @@ $subtitle = (string)($s['subtitle'] ?? 'Een bijzondere selectie');
             <li>We geven jouw werk extra zichtbaarheid via onze website en sociale media</li>
           </ul>
           <a class="front-recruit-button front-recruit-button-outline" href="<?=e(url('kunstwerk-interesse.php'))?>">Ik heb een kunstwerk <span aria-hidden="true">→</span></a>
+        </div>
+      </div>
+    </section>
+    <?php endif; ?>
+
+    <?php if ($showArtists || $published): ?>
+    <section class="front-recruit front-catalog-links" aria-labelledby="front-catalog-links-title">
+      <div class="shell">
+        <h2 id="front-catalog-links-title">Ontdek de veiling</h2>
+        <div class="front-catalog-links-actions">
+          <?php if ($showArtists): ?>
+            <a class="front-recruit-button" href="<?=e(url('kunstenaars.php'))?>">Bekijk de kunstenaars <span aria-hidden="true">→</span></a>
+          <?php endif; ?>
+          <?php if ($published): ?>
+            <a class="front-recruit-button" href="<?=e(url('kavels.php'))?>">Bekijk de kavels <span aria-hidden="true">→</span></a>
+          <?php endif; ?>
         </div>
       </div>
     </section>
