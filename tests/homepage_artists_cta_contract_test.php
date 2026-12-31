@@ -23,7 +23,7 @@ foreach (['#emiliani-title', '#matinu-title'] as $anchor) {
         throw new RuntimeException('Missing charity project link: ' . $anchor);
     }
 }
-$directoryLinks = strpos($home, 'class="front-recruit front-catalog-links"');
+$directoryLinks = strpos($home, 'class="front-good-causes front-catalog-links"');
 $artworkRecruitment = strpos($home, 'class="front-recruit front-recruit-lot"');
 if ($directoryLinks === false || $artworkRecruitment === false || $directoryLinks <= $artworkRecruitment
     || !str_contains($home, '<?php if ($showArtists || $published): ?>')
@@ -32,12 +32,12 @@ if ($directoryLinks === false || $artworkRecruitment === false || $directoryLink
 }
 $linksMarkup = substr($home, $directoryLinks, strpos($home, '</section>', $directoryLinks) - $directoryLinks);
 foreach (['showArtists' => 'kunstenaars.php', 'published' => 'kavels.php'] as $setting => $destination) {
-    if (!preg_match('~<\?php if \(\$' . $setting . '\): \?>[^\n]*\n[^\n]*'
-        . preg_quote("url('$destination')", '~') . '~', $linksMarkup)) {
+    $branch = explode('<?php endif; ?>', explode('<?php if ($' . $setting . '): ?>', $linksMarkup, 2)[1] ?? '', 2)[0];
+    if (!str_contains($branch, "url('$destination')") || !str_contains($branch, 'class="front-good-cause"')) {
         throw new RuntimeException('Missing conditional homepage link: ' . $destination);
     }
 }
-if (!str_contains($home, "assets/homepage-bundle.css'))?>?v=20")) {
+if (!str_contains($home, "assets/homepage-bundle.css'))?>?v=21")) {
     throw new RuntimeException('Homepage CSS needs the updated cache version.');
 }
 if (!str_contains($artists, 'if ($artistsOverviewEnabled) {')) {

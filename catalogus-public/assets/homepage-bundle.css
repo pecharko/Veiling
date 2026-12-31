@@ -398,20 +398,16 @@ section.front-recruit .front-recruit-button:hover {
     grid-column: auto;
   }
 }
-.front-catalog-links {
-  padding-block: clamp(24px, 4vw, 48px);
-  text-align: center;
-}
 .front-catalog-links h2 {
   margin: 0 0 16px;
-  color: var(--recruit-wine);
-  font: 700 clamp(26px, 3vw, 38px)/1.15 Georgia, serif;
+  color: var(--front-wine);
+  font: 700 clamp(1.45rem, 3vw, 2.25rem)/1.13 Georgia, serif;
+  text-align: center;
 }
-.front-catalog-links-actions {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 12px;
+.front-catalog-links .front-good-cause:only-child {
+  grid-column: 1 / -1;
+  width: min(100%, 560px);
+  justify-self: center;
 }
 /* Public button treatment for the local November 2026 preview.
    Keep the two participation actions (.front-impact-action) unchanged. */
