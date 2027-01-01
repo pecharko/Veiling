@@ -1,0 +1,20 @@
+{
+  "schema": 1,
+  "files": [
+    {
+      "path": "private/public_catalog_order.php",
+      "source_sha256": "e7e80a744e2d8b5860392ea0fae98b9b2ba5d2b532e8882c4ffa6676bbc636aa",
+      "remote_sha256": "4305a3ec326440e0a7c37e2d3bf0fd47b2c89460c116a92518dccc058c4e7c58"
+    },
+    {
+      "path": "catalogus-public/kavel.php",
+      "source_sha256": "5a9b3b599711bbb5173f50bb660753204b6063512fc9a54d300bbc2eb086171b",
+      "remote_sha256": "4db3ffb1dba4313f6bf87759e269d8f613eafbd81451210402a999aaa11ac8fd"
+    },
+    {
+      "path": "catalogus-public/kunstenaar.php",
+      "source_sha256": "33d1f48faf92d82efed5bac20b4b25159344959a476f7fd95e7e5a6c4484561a",
+      "remote_sha256": "17e8dba465f93f702bcd4199981d787932af2635d296c32c799564a6b23ea166"
+    }
+  ]
+}
