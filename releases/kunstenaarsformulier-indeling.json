@@ -1,0 +1,15 @@
+{
+  "schema": 1,
+  "files": [
+    {
+      "path": "catalogus-public/assets/kunstenaarsformulier.css",
+      "source_sha256": "fce1dfdbb391cd1382f4e4adc74f746224ceb7801b4bcc7f8714b3e6732f50e8",
+      "remote_sha256": "eb0b3889ae5be4ced3beab6d5a90bc787b6948b0cce6ca23c00c9d6231255e7a"
+    },
+    {
+      "path": "catalogus-public/kunstenaarsformulier.php",
+      "source_sha256": "214990e239b5f8e28806ef520d4d85c6b8f150fc29356ab0cf2464d14cc59fb2",
+      "remote_sha256": "b50602fe3891ae4c647bddecdae7ea5aca9f64cec39fba74d6911ba7263ba069"
+    }
+  ]
+}

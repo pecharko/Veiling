@@ -92,10 +92,10 @@ $photoField=static function(string $key,string $label): void { ?>
   <h2>Voorbeelden van je werk (portfolio)</h2>
   <p>Voeg een portret en maximaal drie foto’s van je werk toe. Die voorbeelden geven het veilingteam een beter beeld van je portfolio. Met deze foto’s meld je geen kunstwerken aan voor de veiling.</p>
 </div>
+<label class="edit-only">Introductie <textarea name="artist_intro" maxlength="500" rows="5" placeholder="Vertel iets over jezelf en je werk"></textarea></label>
 <div class="artist-brochure-columns"><div class="artist-brochure-column">
 <?php $photoField('portrait','Portret'); $photoField('work1','Voorbeeld van je werk 1'); ?></div>
 <div class="artist-brochure-column">
-<label class="edit-only">Introductie <textarea name="artist_intro" maxlength="500" rows="5" placeholder="Vertel iets over jezelf en je werk"></textarea></label>
 <div class="artist-profile-intro preview-only" data-text="artist_intro"></div>
 <?php $photoField('work2','Voorbeeld van je werk 2'); $photoField('work3','Voorbeeld van je werk 3'); ?></div></div>
 <div class="artist-brochure-links"><label class="edit-only">Website <input name="artist_url" maxlength="2048" placeholder="https://"></label>

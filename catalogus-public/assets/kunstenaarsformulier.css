@@ -6,6 +6,8 @@
 .proposal .proposal-help, .proposal #review, .proposal #receipt { max-width:48rem; margin:1.5rem auto; line-height:1.6 }
 .proposal label:not(.lot-editor-photo-add-picker) { display:block; font-weight:650; color:#29473e; text-align:left }
 .proposal input:not([type=hidden],[type=file]), .proposal textarea { display:block; width:100%; box-sizing:border-box; margin:.4rem 0 1rem; padding:.7rem; font:inherit; background:white; border:1px solid #adab9c; border-radius:.4rem }
+.proposal #proposal:not(.previewing) .artist-brochure-columns { align-items:start }
+.proposal #proposal:not(.previewing) .artist-brochure-column { display:contents }
 .proposal .proposal-photo { margin:0 }
 .proposal form:not(.previewing) .proposal-photo { background:none; overflow:visible }
 .proposal .proposal-photo-label { display:block; margin:0 0 .4rem; font-weight:650; color:#29473e }
