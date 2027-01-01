@@ -19,15 +19,44 @@ function public_catalog_record_lot_publication(PDO $pdo, int $id): void {
     $pdo->prepare('UPDATE lots SET published_at=UTC_TIMESTAMP(), updated_at=updated_at WHERE id=?')->execute([$id]);
 }
 
+function public_lot_order_columns(bool $auctionView = false): array {
+    $columns = ['public_position' => true];
+    if ($auctionView) $columns['auction_number'] = true;
+    return $columns + ['lot_number' => false, 'id' => false];
+}
+
+function public_artist_order_columns(): array {
+    return ['public_position' => true, 'artist_name' => false, 'id' => false];
+}
+
+function public_catalog_order_terms(array $columns, string $alias, bool $nonNull = false): array {
+    $terms = [];
+    foreach ($columns as $column => $nullable) {
+        $field = "$alias.$column";
+        if ($nullable) $terms[] = "$field IS NULL";
+        // When comparing tuples, the preceding null flag already distinguishes NULL from zero.
+        $terms[] = $nullable && $nonNull ? "COALESCE($field, 0)" : $field;
+    }
+    return $terms;
+}
+
 function public_lot_order_sql(bool $auctionView = false): string {
-    $default = $auctionView ? 'l.auction_number IS NULL, l.auction_number, ' : '';
-    return 'l.public_position IS NULL, l.public_position, ' . $default . 'l.lot_number, l.id';
+    return implode(', ', public_catalog_order_terms(public_lot_order_columns($auctionView), 'l'));
 }
 
 function public_artist_order_sql(): string {
-    return 's.public_position IS NULL, s.public_position, s.artist_name, s.id';
+    return implode(', ', public_catalog_order_terms(public_artist_order_columns(), 's'));
 }
 
+/** SQL fragments are built only from the fixed catalog order columns and aliases. */
+function public_catalog_neighbor_clause(array $columns, string $alias, string $anchor, bool $previous): string {
+    $candidate = implode(', ', public_catalog_order_terms($columns, $alias, true));
+    $current = implode(', ', public_catalog_order_terms($columns, $anchor, true));
+    $operator = $previous ? '<' : '>';
+    $order = public_catalog_order_terms($columns, $alias);
+    if ($previous) $order = array_map(static fn(string $term): string => "$term DESC", $order);
+    return "AND ($candidate) $operator ($current) ORDER BY " . implode(', ', $order) . ' LIMIT 1';
+}
 
 /** Caller holds the catalog lock and transaction, also during publication. */
 function public_catalog_save_positions(PDO $pdo, bool $artists, array $ordered, array $previous): void {
