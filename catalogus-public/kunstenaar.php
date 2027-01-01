@@ -21,16 +21,18 @@ if (!$artistId) {
 // Only explicit public artist fields may leave seller management. Never SELECT *,
 // contact information, bank data, creator identity, or unrelated sellers.
 // Artist publication does not depend on whether linked lots are published.
+$orderColumns = public_artist_order_columns();
+$previousArtist = public_catalog_neighbor_clause($orderColumns, 's', 'current_artist', true);
+$nextArtist = public_catalog_neighbor_clause($orderColumns, 's', 'current_artist', false);
+$artistScope = PUBLIC_ORDER_ARTISTS;
 $stmt = db()->prepare("
-  SELECT s.artist_name, s.artist_slogan, s.artist_intro, s.artist_url, s.artist_instagram_url,
-    neighbors.previous_id, neighbors.next_id
-  FROM (
-    SELECT s.id, LAG(s.id) OVER artist_order AS previous_id, LEAD(s.id) OVER artist_order AS next_id
-    FROM lot_sellers s
-    WHERE s.seller_type='kunstenaar' AND s.artist_name<>'' AND s.artist_published=1
-    WINDOW artist_order AS (ORDER BY " . public_artist_order_sql() . ")
-  ) neighbors INNER JOIN lot_sellers s ON s.id=neighbors.id
-  WHERE neighbors.id=?");
+  SELECT current_artist.artist_name, current_artist.artist_slogan, current_artist.artist_intro,
+    current_artist.artist_url, current_artist.artist_instagram_url,
+    (SELECT s.id FROM lot_sellers s WHERE $artistScope $previousArtist) AS previous_id,
+    (SELECT s.id FROM lot_sellers s WHERE $artistScope $nextArtist) AS next_id
+  FROM lot_sellers current_artist
+  WHERE current_artist.id=? AND current_artist.seller_type='kunstenaar'
+    AND current_artist.artist_published=1 AND current_artist.artist_name<>''");
 $stmt->execute([$artistId]);
 $artist = $stmt->fetch(PDO::FETCH_ASSOC);
 if (!$artist) {
