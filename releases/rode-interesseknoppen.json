@@ -1,0 +1,15 @@
+{
+  "schema": 1,
+  "files": [
+    {
+      "path": "catalogus-public/kunstenaar-interesse.php",
+      "source_sha256": "36a52523a2a4d38aa0f089456aaffde91af3fc3d0a8cd4cb8e8aa8571d931b5c",
+      "remote_sha256": "766391fc357a4e2a410fb98627e5f6245c0db0c887b25e127f2964fb4d069f07"
+    },
+    {
+      "path": "catalogus-public/kunstwerk-interesse.php",
+      "source_sha256": "568ad96ce070c12b00e7ccdfc3dbed23c63338b46aa95ccdcec472de570439e5",
+      "remote_sha256": "81c85cd9a0eb4bb08e6067909ba5669ceb9d987c8144dc8468b27966b0b41594"
+    }
+  ]
+}

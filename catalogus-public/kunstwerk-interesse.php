@@ -38,7 +38,7 @@ require_public_site_online();
         <p>Stuur ons gerust een mailtje naar <a href="mailto:veiling@41lokeren.be"><strong>veiling@41lokeren.be</strong></a>. Een van onze veilingmedewerkers neemt graag persoonlijk contact met je op om de praktische afspraken te bespreken en jouw werk zo mooi mogelijk te presenteren.</p>
         <p><strong>Jij beslist zelf welk deel van de verkoopprijs je aan het goede doel wilt schenken.</strong> Zo kun je bijdragen op een manier die bij jou past.</p>
         <p>We geven jouw kunstwerk een mooie en herkenbare plek in onze online catalogus, met een duidelijke voorstelling, goede foto's en, indien gewenst, een verwijzing naar de maker.</p>
-        <a class="front-btn front-btn-primary artist-invite-contact" href="mailto:veiling@41lokeren.be">Mail ons jouw kunstwerk</a>
+        <a class="front-btn front-btn-primary front-impact-action artist-invite-contact" href="mailto:veiling@41lokeren.be">Mail ons jouw kunstwerk</a>
       </section>
       <aside class="artist-invite-example lot-invite-example" aria-label="Fictief voorbeeld van een kavelpresentatie">
         <p class="lot-invite-eyebrow">Zo kan jouw kavel op onze website verschijnen</p>
