@@ -1,0 +1,10 @@
+{
+  "schema": 1,
+  "files": [
+    {
+      "path": "catalogus-public/kavels.php",
+      "source_sha256": "309ce5b762a6bb126940be442a5ae41aace32071d7195d52b36b6a8ea2f812bd",
+      "remote_sha256": "54677195380642f474bc2fc7411a4dd66e836cbaffba1f3b0846d9cab87eb0b5"
+    }
+  ]
+}

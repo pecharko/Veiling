@@ -274,9 +274,7 @@ $clearFilters = ($split ? ['deel' => $section] : []) + $favoriteFilters;
     </div>
 
     <div id="directory-list">
-      <?php if ($showPublicationNotice && $total === 0): ?>
-        <p class="empty-state"><?=e($firstLotsMessage)?></p>
-      <?php elseif (!$rows): ?>
+      <?php if (!$rows && !($showPublicationNotice && $total === 0)): ?>
         <div class="empty-state"><h2>Geen kavels gevonden</h2><p><?=$onlyFavorites && !$favoriteNumbers ? 'Tik op het hartje bij een kavel om het hier te bewaren.' : 'Pas je filters aan om meer kavels te vinden.'?></p></div>
       <?php endif; ?>
       <?php if ($rows || ($lotTileEnabled && $page === 1)): ?>
@@ -321,7 +319,9 @@ $clearFilters = ($split ? ['deel' => $section] : []) + $favoriteFilters;
           </nav>
         <?php endif; ?>
       <?php endif; ?>
-      <?php if ($showPublicationNotice && $total > 0 && $total < 3): ?>
+      <?php if ($showPublicationNotice && $total === 0): ?>
+        <p class="empty-state"><?=e($firstLotsMessage)?></p>
+      <?php elseif ($showPublicationNotice && $total < 3): ?>
         <p class="empty-state">Binnenkort worden er nog meer kavels bekend gemaakt.</p>
       <?php endif; ?>
     </div>
