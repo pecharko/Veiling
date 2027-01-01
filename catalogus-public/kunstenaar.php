@@ -22,17 +22,15 @@ if (!$artistId) {
 // contact information, bank data, creator identity, or unrelated sellers.
 // Artist publication does not depend on whether linked lots are published.
 $orderColumns = public_artist_order_columns();
-$previousArtist = public_catalog_neighbor_clause($orderColumns, 's', 'current_artist', true);
-$nextArtist = public_catalog_neighbor_clause($orderColumns, 's', 'current_artist', false);
-$artistScope = PUBLIC_ORDER_ARTISTS;
+$previousArtist = public_catalog_neighbor_clause($orderColumns, 'candidate', 's', true);
+$nextArtist = public_catalog_neighbor_clause($orderColumns, 'candidate', 's', false);
+$artistScope = str_replace('s.', 'candidate.', PUBLIC_ORDER_ARTISTS);
 $stmt = db()->prepare("
-  SELECT current_artist.artist_name, current_artist.artist_slogan, current_artist.artist_intro,
-    current_artist.artist_url, current_artist.artist_instagram_url,
-    (SELECT s.id FROM lot_sellers s WHERE $artistScope $previousArtist) AS previous_id,
-    (SELECT s.id FROM lot_sellers s WHERE $artistScope $nextArtist) AS next_id
-  FROM lot_sellers current_artist
-  WHERE current_artist.id=? AND current_artist.seller_type='kunstenaar'
-    AND current_artist.artist_published=1 AND current_artist.artist_name<>''");
+  SELECT s.artist_name, s.artist_slogan, s.artist_intro, s.artist_url, s.artist_instagram_url,
+    (SELECT candidate.id FROM lot_sellers candidate WHERE $artistScope $previousArtist) AS previous_id,
+    (SELECT candidate.id FROM lot_sellers candidate WHERE $artistScope $nextArtist) AS next_id
+  FROM lot_sellers s
+  WHERE s.id=? AND s.seller_type='kunstenaar' AND s.artist_published=1 AND s.artist_name<>''");
 $stmt->execute([$artistId]);
 $artist = $stmt->fetch(PDO::FETCH_ASSOC);
 if (!$artist) {
