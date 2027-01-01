@@ -21,16 +21,16 @@ if (!$artistId) {
 // Only explicit public artist fields may leave seller management. Never SELECT *,
 // contact information, bank data, creator identity, or unrelated sellers.
 // Artist publication does not depend on whether linked lots are published.
+$orderColumns = public_artist_order_columns();
+$previousArtist = public_catalog_neighbor_clause($orderColumns, 'candidate', 's', true);
+$nextArtist = public_catalog_neighbor_clause($orderColumns, 'candidate', 's', false);
+$artistScope = str_replace('s.', 'candidate.', PUBLIC_ORDER_ARTISTS);
 $stmt = db()->prepare("
   SELECT s.artist_name, s.artist_slogan, s.artist_intro, s.artist_url, s.artist_instagram_url,
-    neighbors.previous_id, neighbors.next_id
-  FROM (
-    SELECT s.id, LAG(s.id) OVER artist_order AS previous_id, LEAD(s.id) OVER artist_order AS next_id
-    FROM lot_sellers s
-    WHERE s.seller_type='kunstenaar' AND s.artist_name<>'' AND s.artist_published=1
-    WINDOW artist_order AS (ORDER BY " . public_artist_order_sql() . ")
-  ) neighbors INNER JOIN lot_sellers s ON s.id=neighbors.id
-  WHERE neighbors.id=?");
+    (SELECT candidate.id FROM lot_sellers candidate WHERE $artistScope $previousArtist) AS previous_id,
+    (SELECT candidate.id FROM lot_sellers candidate WHERE $artistScope $nextArtist) AS next_id
+  FROM lot_sellers s
+  WHERE s.id=? AND s.seller_type='kunstenaar' AND s.artist_published=1 AND s.artist_name<>''");
 $stmt->execute([$artistId]);
 $artist = $stmt->fetch(PDO::FETCH_ASSOC);
 if (!$artist) {
