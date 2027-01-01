@@ -25,15 +25,15 @@ $imagesSt->execute([(int)$lot['id']]);
 $images = $imagesSt->fetchAll(PDO::FETCH_COLUMN);
 $saleLocation = (string)($lot['sale_location'] ?? '');
 $catalogReturn = url('kavels.php', $splitPreview ? ['deel' => $saleLocation] : []) . '#kavelresultaten';
-$neighborFilter = $splitPreview ? ' AND l.sale_location=?' : '';
-$neighborOrder = public_lot_order_sql($splitPreview && $saleLocation === 'veiling');
-$neighbors = db()->prepare("SELECT previous_number,next_number FROM (
-  SELECT l.lot_number, LAG(l.lot_number) OVER public_order AS previous_number,
-    LEAD(l.lot_number) OVER public_order AS next_number
-  FROM lots l WHERE l.status IN ('published','sold')$neighborFilter
-  WINDOW public_order AS (ORDER BY $neighborOrder)
-) ordered WHERE lot_number=?");
-$neighbors->execute($splitPreview ? [$saleLocation, $lotNum] : [$lotNum]);
+$neighborScope = PUBLIC_ORDER_LOTS . ($splitPreview ? ' AND l.sale_location=current_lot.sale_location' : '');
+$orderColumns = public_lot_order_columns($splitPreview && $saleLocation === 'veiling');
+$previousLot = public_catalog_neighbor_clause($orderColumns, 'l', 'current_lot', true);
+$nextLot = public_catalog_neighbor_clause($orderColumns, 'l', 'current_lot', false);
+$neighbors = db()->prepare("SELECT
+  (SELECT l.lot_number FROM lots l WHERE $neighborScope $previousLot) AS previous_number,
+  (SELECT l.lot_number FROM lots l WHERE $neighborScope $nextLot) AS next_number
+  FROM lots current_lot WHERE current_lot.lot_number=? AND current_lot.status IN ('published','sold')");
+$neighbors->execute([$lotNum]);
 $adjacent = $neighbors->fetch(PDO::FETCH_ASSOC);
 $prev = $adjacent['previous_number'] ?? null;
 $next = $adjacent['next_number'] ?? null;
