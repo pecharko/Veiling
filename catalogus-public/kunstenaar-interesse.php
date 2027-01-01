@@ -42,7 +42,7 @@ $returnLabel = $fromArtists ? 'Terug naar kunstenaars' : 'Terug naar de catalogu
         <p><strong>Je bepaalt bovendien helemaal zelf welk deel van de verkoopprijs je aan het goede doel wilt schenken.</strong> Zo draag je bij op een manier die voor jou goed voelt.</p>
         <p>Ook voor jou als kunstenaar willen we iets betekenen. We maken er graag werk van om <strong>jou en je kunstwerken extra zichtbaarheid te geven via onze website en de bijbehorende sociale media</strong>. Zo hopen we jouw werk onder de aandacht te brengen van een breder publiek en nieuwe kunstliefhebbers.</p>
         <p>Alvast een warme dankjewel voor je interesse. <strong>Samen geven we kunst een podium én maken we het verschil voor het goede doel!</strong></p>
-        <a class="front-btn front-btn-primary" href="<?=e(url('kunstenaarsformulier.php'))?>">Maak hier en nu je kunstenaarspagina</a>
+        <a class="front-btn front-btn-primary front-impact-action" href="<?=e(url('kunstenaarsformulier.php'))?>">Maak hier en nu je kunstenaarspagina</a>
         <p>Vul je het formulier liever niet in? Neem dan gerust contact op via <a href="mailto:veiling@41lokeren.be"><strong>veiling@41lokeren.be</strong></a>. Een van onze veilingmedewerkers neemt graag persoonlijk contact met je op om meer te vertellen over ons initiatief, hoe de veiling verloopt en wat we samen kunnen betekenen.</p>
       </section>
       <aside class="artist-invite-example" aria-labelledby="artist-invite-example-title">
