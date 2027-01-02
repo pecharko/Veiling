@@ -30,6 +30,11 @@ $artistPage = $fromArtists ? filter_input(INPUT_GET, 'pagina', FILTER_VALIDATE_I
 $artistPageParams = $artistPage ? ['pagina' => $artistPage] : [];
 $returnUrl = $fromArtists ? url('kunstenaars.php', $artistPageParams) : $catalogReturn;
 $returnLabel = $fromArtists ? 'Terug naar kunstenaars' : 'Terug naar de catalogus';
+if (filter_input(INPUT_GET, 'van') === 'kunstenaar' && (int)($lot['published_artist_id'] ?? 0) > 0
+    && (int)($s['show_artists_overview'] ?? 1) === 1) {
+  $returnUrl = url('kunstenaar.php', ['id' => (int)$lot['published_artist_id'], 'van' => 'kunstenaars']);
+  $returnLabel = 'Terug naar kunstenaar';
+}
 $neighborOrigin = $fromArtists ? ['van' => 'kunstenaars'] + $artistPageParams : [];
 $neighborScope = PUBLIC_ORDER_LOTS . ($splitPreview ? ' AND l.sale_location=current_lot.sale_location' : '');
 $orderColumns = public_lot_order_columns($splitPreview && $saleLocation === 'veiling');

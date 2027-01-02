@@ -4,7 +4,7 @@ require dirname(__DIR__) . '/private/bootstrap.php';
 require_once dirname(__DIR__) . '/private/public_catalog_order.php';
 require_once dirname(__DIR__) . '/private/public_photo_cache.php';
 require_once dirname(__DIR__) . '/private/photo_overview.php';
-require_once dirname(__DIR__) . '/private/catalog_preview_modes.php';
+require_once dirname(__DIR__) . '/private/public_artist_auction_lots.php';
 require_once dirname(__DIR__) . '/private/public_social_footer.php';
 require_once dirname(__DIR__).'/private/lot_artist.php';
 require_public_site_online();
@@ -15,7 +15,6 @@ $artistsOverviewEnabled = (int)($settings['show_artists_overview'] ?? 1) === 1;
 $artistsOverviewEnabled = $artistsOverviewEnabled || admin_preview_active();
 // Select public metadata and cover paths only.
 $artists = [];
-$auctionLotsByArtist = [];
 $total = 0;
 $page = $pages = 1;
 $perPage = 6;
@@ -45,19 +44,7 @@ if ($artistsOverviewEnabled) {
   $stmt->bindValue(2, max(0, ($page - 1) * $perPage - $tileSlots), PDO::PARAM_INT);
   $stmt->execute();
   $artists = $stmt->fetchAll(PDO::FETCH_ASSOC);
-  if ($artists && ((int)($settings['is_published'] ?? 0) === 1 || admin_preview_active())) {
-    $artistIds = array_column($artists, 'id');
-    $placeholders = implode(',', array_fill(0, count($artistIds), '?'));
-    $lots = $pdo->prepare("SELECT l.id, l.seller_id, l.lot_number, l.title,
-      (SELECT li.path FROM lot_images li WHERE li.lot_id=l.id ORDER BY li.sort_order, li.id LIMIT 1) AS cover
-      FROM lots l
-      WHERE " . PUBLIC_ORDER_LOTS . " AND l.sale_location='veiling' AND l.seller_id IN ($placeholders)
-      ORDER BY " . public_lot_order_sql(catalog_split_active($settings)));
-    $lots->execute($artistIds);
-    foreach ($lots->fetchAll(PDO::FETCH_ASSOC) as $lot) {
-      $auctionLotsByArtist[(int)$lot['seller_id']][] = $lot;
-    }
-  }
+  $auctionLotsByArtist = public_artist_auction_lots($pdo, array_column($artists, 'id'), $settings);
 }
 ?><!doctype html>
 <html lang="nl">
@@ -127,22 +114,7 @@ if ($artistsOverviewEnabled) {
           <?php if ($slogan !== ''): ?><span class="artists-overview-slogan"><?=e($slogan)?></span><?php endif; ?>
         </span>
       </a>
-      <?php if ($auctionLots): ?>
-        <div class="artists-overview-auction">
-          <ul class="artists-overview-lots" aria-label="Veilingkavels van <?=e($name)?>">
-            <?php foreach ($auctionLots as $lot):
-              $number = (int)$lot['lot_number'];
-              $label = 'Bekijk kavel ' . $number . ': ' . $lot['title'];
-              $cover = catalog_overview_photo_path($lot['cover'] ?: 'assets/placeholder.svg', __DIR__);
-            ?>
-              <li><a href="<?=e(url('kavel.php', ['nr' => $number, 'van' => 'kunstenaars'] + ($page > 1 ? ['pagina' => $page] : [])))?>" aria-label="<?=e($label)?>" title="<?=e($label)?>">
-                <img src="<?=e(public_photo_url($cover, ['kavel' => (int)$lot['id']]))?>" alt="" loading="lazy" decoding="async" width="52" height="52">
-              </a></li>
-            <?php endforeach; ?>
-          </ul>
-          <p><?=count($auctionLots)?> <?=count($auctionLots) === 1 ? 'kavel' : 'kavels'?> in de veiling</p>
-        </div>
-      <?php endif; ?>
+      <?php public_artist_auction_tiles($auctionLots, $name, ['van' => 'kunstenaars'] + ($page > 1 ? ['pagina' => $page] : [])); ?>
       </article>
       <?php endforeach; ?>
     </div>

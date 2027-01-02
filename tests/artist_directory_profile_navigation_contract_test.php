@@ -28,7 +28,7 @@ $checks = [
     'malformed artist identifiers still return 404'
         => str_contains($profile, "exit('Kunstenaar niet gevonden.')"),
     'disabled overview and unavailable profiles redirect to the homepage'
-        => str_contains($profile, "settings()['show_artists_overview']")
+        => str_contains($profile, "\$settings['show_artists_overview']")
             && substr_count($profile, "redirect('index.php', ['kunstenaar'=>'niet-beschikbaar']);") === 2,
     'homepage shows the unavailable profile notice'
         => str_contains($home, "['kunstenaar'] ?? null) === 'niet-beschikbaar'")
