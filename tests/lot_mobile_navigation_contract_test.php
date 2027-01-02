@@ -43,8 +43,8 @@ foreach ([
         throw new RuntimeException('Missing lot-navigation CSS requirement: ' . $rule);
     }
 }
-if (!str_contains($detail, "url('kavel.php',['nr'=>(int)\$prev])") ||
-    !str_contains($detail, "url('kavel.php',['nr'=>(int)\$next])")) {
-    throw new RuntimeException('Previous and next lot links must keep their original destinations.');
+if (!str_contains($detail, "url('kavel.php',['nr'=>(int)\$prev] + \$neighborOrigin)") ||
+    !str_contains($detail, "url('kavel.php',['nr'=>(int)\$next] + \$neighborOrigin)")) {
+    throw new RuntimeException('Previous and next lot links must keep their destination and return context.');
 }
 echo "PASS mobile lot navigation shows decorative directional arrows, desktop labels and accessible names remain.\n";
