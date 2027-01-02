@@ -135,7 +135,7 @@ if ($artistsOverviewEnabled) {
               $label = 'Bekijk kavel ' . $number . ': ' . $lot['title'];
               $cover = catalog_overview_photo_path($lot['cover'] ?: 'assets/placeholder.svg', __DIR__);
             ?>
-              <li><a href="<?=e(url('kavel.php', ['nr' => $number]))?>" aria-label="<?=e($label)?>" title="<?=e($label)?>">
+              <li><a href="<?=e(url('kavel.php', ['nr' => $number, 'van' => 'kunstenaars'] + ($page > 1 ? ['pagina' => $page] : [])))?>" aria-label="<?=e($label)?>" title="<?=e($label)?>">
                 <img src="<?=e(public_photo_url($cover, ['kavel' => (int)$lot['id']]))?>" alt="" loading="lazy" decoding="async" width="52" height="52">
               </a></li>
             <?php endforeach; ?>
