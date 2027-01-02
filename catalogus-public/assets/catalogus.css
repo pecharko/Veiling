@@ -293,7 +293,8 @@ html { scrollbar-gutter: stable; }
 .artist-brochure-artwork img{display:block;width:100%;height:auto;object-fit:contain}
 .artist-brochure .artist-profile-intro{font:400 clamp(18px,2.4vw,27px)/1.5 Georgia,serif;color:#302a26;max-width:unset;padding:20px 0 8px}
 /* Artist external links share one centered row and consistent icon/button dimensions. */
-.artist-brochure-links{margin-top:clamp(32px,5vw,64px);padding-top:20px;border-top:1px solid #d5c9be;display:flex;align-items:center;justify-content:center;gap:12px;flex-wrap:wrap}
+.artist-brochure-auction,.artist-brochure-links{margin-top:clamp(32px,5vw,64px);padding-top:20px;border-top:1px solid #d5c9be}
+.artist-brochure-links{display:flex;align-items:center;justify-content:center;gap:12px;flex-wrap:wrap}
 .artist-brochure-links p{margin:0;min-width:0}
 .artist-brochure-links .artist-brochure-link{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-width:154px;min-height:46px;padding:10px 16px;border:1px solid #852d43;border-radius:8px;color:#852d43;background:transparent;font-size:14px;font-weight:650;line-height:1.3;text-decoration:none;white-space:nowrap;transition:background-color .15s ease,color .15s ease}
 .artist-brochure-links .artist-brochure-link svg{display:block;flex:none;width:24px;height:24px}
@@ -352,18 +353,18 @@ html { scrollbar-gutter: stable; }
 .artists-overview-invite a:hover { background:#690011; }
 @media(max-width:650px){.artists-overview-heading{grid-template-columns:1fr}}
 .artists-overview-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(14px,1.8vw,24px)}
-.artists-overview-card,
+.artists-overview-entry,
 .artists-overview-grid > .invitation-tile {
   border: 1px solid #e8ddd2;
   background: #faf8f5;
 }
 
 .artists-overview-card{position:relative;display:block;min-width:0;color:#302a26;text-decoration:none}
-.artists-overview-card,
+.artists-overview-entry,
 .directory-card,
 .invitation-tile { transition: transform .2s ease, box-shadow .2s ease; }
 
-.artists-overview-card:hover,
+.artists-overview-entry:hover,
 .directory-card:hover,
 .invitation-tile:hover {
   transform: translateY(-3px);
@@ -384,12 +385,18 @@ html { scrollbar-gutter: stable; }
 .artists-overview-card-body{display:flex;flex-direction:column;gap:7px;padding:16px 17px 19px}
 .artists-overview-card-body strong{font:400 clamp(19px,1.9vw,25px)/1.2 Georgia,serif;color:#302a26;overflow-wrap:anywhere}
 .artists-overview-slogan{font:italic 14px/1.45 Georgia,serif;color:#786b62}
+.artists-overview-auction { padding:0 clamp(10px,2vw,17px) 16px; }
+.artists-overview-auction p { margin:8px 0 0; color:#625448; font-size:.8rem; }
+.artists-overview-lots { display:flex; flex-wrap:wrap; gap:8px; margin:0; padding:0; list-style:none; }
+.artists-overview-lots a { display:block; width:52px; border-radius:6px; overflow:hidden; background:#e8dfd6; }
+.artists-overview-lots a:hover { outline:2px solid var(--wine); }
+.artists-overview-lots img { display:block; width:100%; aspect-ratio:1; object-fit:cover; }
 .artists-overview-empty{text-align:center;background:#faf8f5;padding:45px 20px;border:1px solid #e8ddd2}
 .artists-overview-pagination{flex-wrap:wrap;gap:12px}
 @media(max-width:900px){.artists-overview-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:580px){.artists-overview{padding-top:20px;padding-bottom:45px}.artists-overview-heading{margin-bottom:30px}.artists-overview-grid{gap:12px}.artists-overview-placeholder{font-size:58px}.artists-overview-card-body{gap:5px;padding:10px}.artists-overview-card-body strong{font-size:17px}.artists-overview-slogan{font-size:13px;overflow-wrap:anywhere}.artists-overview-more{margin-top:4px;overflow-wrap:anywhere}}
 @media (prefers-reduced-motion: reduce) {
-  .artists-overview-card,
+  .artists-overview-entry,
   .directory-card,
   .invitation-tile,
   .artists-overview-image img,

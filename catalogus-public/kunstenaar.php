@@ -5,10 +5,12 @@ require_once dirname(__DIR__) . '/private/public_catalog_order.php';
 require_once dirname(__DIR__) . '/private/public_photo_cache.php';
 require_once dirname(__DIR__) . '/private/public_social_footer.php';
 require_once dirname(__DIR__) . '/private/artist_photo_storage.php';
+require_once dirname(__DIR__) . '/private/public_artist_auction_lots.php';
 require_public_site_online();
 // Always recheck visibility when an artist reopens an earlier mail link.
 header('Cache-Control: no-store');
-if ((int)(settings()['show_artists_overview'] ?? 1) !== 1) {
+$settings = settings();
+if ((int)($settings['show_artists_overview'] ?? 1) !== 1) {
   redirect('index.php', ['kunstenaar'=>'niet-beschikbaar']);
 }
 // Artist publication is independent from lot/catalog publication.
@@ -36,6 +38,7 @@ $artist = $stmt->fetch(PDO::FETCH_ASSOC);
 if (!$artist) {
   redirect('index.php', ['kunstenaar'=>'niet-beschikbaar']);
 }
+$auctionLots = public_artist_auction_lots(db(), [$artistId], $settings)[$artistId] ?? [];
 // Only allow a return link to a real, public lot belonging to this artist.
 // Reject arbitrary URLs and unrelated, unpublished or nonexistent lots.
 $returnLotNum = filter_input(INPUT_GET, 'kavel', FILTER_VALIDATE_INT, ['options'=>['min_range'=>1]]);
@@ -110,7 +113,7 @@ try {
   <title><?=e($name)?> · Kunstenaar · 41 Lokeren</title>
   <meta name="description" content="<?=e($slogan!=='' ? $slogan : 'Ontdek kunstenaar '.$name.' bij 41 Lokeren.')?>">
   <?php if (!admin_preview_active()): ?><link rel="canonical" href="<?=e($artistPageUrl)?>"><?php endif; ?>
-  <link rel="stylesheet" href="<?=e(url('assets/catalogus.css'))?>?v=220"><link rel="stylesheet" href="<?=e(url('assets/public-buttons.css'))?>?v=8">
+  <link rel="stylesheet" href="<?=e(url('assets/catalogus.css'))?>?v=226"><link rel="stylesheet" href="<?=e(url('assets/public-buttons.css'))?>?v=8">
   <link rel="stylesheet" href="<?=e(url('assets/public-footer.css'))?>?v=1">
 </head>
 <body>
@@ -179,6 +182,12 @@ try {
           </div>
         <?php endforeach; ?>
       </div>
+    <?php endif; ?>
+    <?php if ($auctionLots): ?>
+      <section class="artist-brochure-auction" aria-label="Werken in de veiling">
+        <h2>Werken in de veiling</h2>
+        <?php public_artist_auction_tiles($auctionLots, $name, ['van' => 'kunstenaar']); ?>
+      </section>
     <?php endif; ?>
       <div class="artist-brochure-links" role="group" aria-label="Links en delen">
         <?php if ($artistWebsite !== ''): ?>

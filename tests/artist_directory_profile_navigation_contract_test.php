@@ -28,7 +28,7 @@ $checks = [
     'malformed artist identifiers still return 404'
         => str_contains($profile, "exit('Kunstenaar niet gevonden.')"),
     'disabled overview and unavailable profiles redirect to the homepage'
-        => str_contains($profile, "settings()['show_artists_overview']")
+        => str_contains($profile, "\$settings['show_artists_overview']")
             && substr_count($profile, "redirect('index.php', ['kunstenaar'=>'niet-beschikbaar']);") === 2,
     'homepage shows the unavailable profile notice'
         => str_contains($home, "['kunstenaar'] ?? null) === 'niet-beschikbaar'")
@@ -37,8 +37,10 @@ $checks = [
         => !str_contains($profile, "['is_published']"),
     'no private seller fields exposed'
         => !preg_match('/SELECT\\s+s\\.\\*/i', $profile),
-    'lot has a bottom return link with the catalog target'
-        => str_contains($lot, '<nav class="detail-bottom-nav" aria-label="Terug naar overzicht"><a href="<?=e($catalogReturn)?>">Terug naar de catalogus</a></nav>')
+    'lot shares its validated return target above and below'
+        => str_contains($lot, '<nav class="detail-bottom-nav" aria-label="Terug naar overzicht"><a href="<?=e($returnUrl)?>"><?=e($returnLabel)?></a></nav>')
+            && str_contains($lot, '<a class="back-link" href="<?=e($returnUrl)?>">← <?=e($returnLabel)?></a>')
+            && str_contains($lot, "url('kunstenaars.php', \$artistPageParams) : \$catalogReturn")
             && str_contains($lot, "url('kavels.php', \$splitPreview ? ['deel' => \$saleLocation] : []) . '#kavelresultaten'"),
 ];
 foreach ($checks as $name => $passed) {

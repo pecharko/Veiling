@@ -1,0 +1,30 @@
+{
+  "schema": 1,
+  "files": [
+    {
+      "path": "private/public_artist_auction_lots.php",
+      "source_sha256": "b8e06cb08b3c9170b751c7b8d76bc8cd3b4b19994ec59e1fe566aabaad5182ef",
+      "remote_sha256": "ABSENT"
+    },
+    {
+      "path": "catalogus-public/assets/catalogus.css",
+      "source_sha256": "b6f472c8e49d287b1b35f0a0ab0d59ad399ac9f74a36c082cd7d4b6d82699dd6",
+      "remote_sha256": "9a0db19ed73edae48d074b8e3eace3d8ece61a26e761310500b1f9d3a87fdc76"
+    },
+    {
+      "path": "catalogus-public/kavel.php",
+      "source_sha256": "4d990e5be3ea3edd6b6fc4d5c6dddfd3473c3f852a6c12ec1ccccdefc8e92b65",
+      "remote_sha256": "5a9b3b599711bbb5173f50bb660753204b6063512fc9a54d300bbc2eb086171b"
+    },
+    {
+      "path": "catalogus-public/kunstenaar.php",
+      "source_sha256": "05b33a5586dcaf8cca5a9b73363f34af480061f37bc70e2234fe6d877c5d360a",
+      "remote_sha256": "10c858a3a0e6313394bfd804271df4b1bb25a061dbc604281f5bbbfd797fdbf5"
+    },
+    {
+      "path": "catalogus-public/kunstenaars.php",
+      "source_sha256": "fadb83c2c85d1049318de9e7cb7140a04625839e81a689d78be4d3d4db4674c2",
+      "remote_sha256": "5078b1ee3ae2a45cfa8c4dbee27d009c1dd1b409a0cb335ebd7a35b7c025988a"
+    }
+  ]
+}

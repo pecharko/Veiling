@@ -18,11 +18,14 @@ $checks = [
   'safe external URL escape for Instagram' => 'href="<?=e($artistInstagram)?>"',
   'website in the same tab' => 'href="<?=e($artistWebsite)?>" rel="noreferrer"',
   'Instagram retains its target' => 'href="<?=e($artistInstagram)?>" target="_blank" rel="noopener noreferrer"',
-  'shared centered responsive row' => '.artist-brochure-links{margin-top:clamp(32px,5vw,64px);padding-top:20px;border-top:1px solid #d5c9be;display:flex;align-items:center;justify-content:center;gap:12px;flex-wrap:wrap}',
+  'shared centered responsive row' => '.artist-brochure-links{display:flex;align-items:center;justify-content:center;gap:12px;flex-wrap:wrap}',
   'shared icon sizing' => '.artist-brochure-links .artist-brochure-link svg{display:block;flex:none;width:24px;height:24px}',
   'small mobile width' => '@media(max-width:420px){.artist-brochure-links{gap:10px}',
-  'CSS cache update' => "assets/catalogus.css'))?>?v=220",
+  'CSS cache update' => "assets/catalogus.css'))?>?v=226",
 ];
+if (!str_contains($css, '.artist-brochure-auction,.artist-brochure-links{margin-top:clamp(32px,5vw,64px);padding-top:20px;border-top:1px solid #d5c9be}')) {
+  throw new RuntimeException('Artist profile separator missing');
+}
 foreach ($checks as $label => $needle) {
   if (!str_contains(($label==='shared centered responsive row'||$label==='shared icon sizing'||$label==='small mobile width') ? $css : $page, $needle)) {
     throw new RuntimeException('Artist external links regression: '.$label);
