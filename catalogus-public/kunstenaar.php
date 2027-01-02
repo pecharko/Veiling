@@ -183,6 +183,12 @@ try {
         <?php endforeach; ?>
       </div>
     <?php endif; ?>
+    <?php if ($auctionLots): ?>
+      <section aria-label="Werken in de veiling">
+        <h2>Werken in de veiling</h2>
+        <?php public_artist_auction_tiles($auctionLots, $name, ['van' => 'kunstenaar']); ?>
+      </section>
+    <?php endif; ?>
       <div class="artist-brochure-links" role="group" aria-label="Links en delen">
         <?php if ($artistWebsite !== ''): ?>
           <p class="artist-brochure-website"><a class="artist-brochure-link" href="<?=e($artistWebsite)?>" rel="noreferrer" aria-label="Website van <?=e($name)?>"><svg aria-hidden="true" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a15 15 0 0 1 0 18M12 3a15 15 0 0 0 0 18"/></svg><span>Website</span></a></p>
@@ -193,12 +199,6 @@ try {
         <p><button class="artist-brochure-link" id="artist-share" type="button" hidden data-share-url="<?=e($artistPageUrl)?>">Deel deze kunstenaar</button></p>
       </div>
       <p id="artist-share-status" role="status" hidden></p>
-    <?php if ($auctionLots): ?>
-      <section aria-label="Werken in de veiling">
-        <h2>Werken in de veiling</h2>
-        <?php public_artist_auction_tiles($auctionLots, $name, ['van' => 'kunstenaar']); ?>
-      </section>
-    <?php endif; ?>
   </article>
   <?php if ($artist['previous_id'] || $artist['next_id']): ?>
     <nav class="detail-side-nav" aria-label="Navigeren tussen kunstenaars">
