@@ -4,6 +4,7 @@ require dirname(__DIR__) . '/private/bootstrap.php';
 require_once dirname(__DIR__) . '/private/public_catalog_order.php';
 require_once dirname(__DIR__) . '/private/public_photo_cache.php';
 require_once dirname(__DIR__) . '/private/photo_overview.php';
+require_once dirname(__DIR__) . '/private/catalog_preview_modes.php';
 require_once dirname(__DIR__) . '/private/public_social_footer.php';
 require_once dirname(__DIR__).'/private/lot_artist.php';
 require_public_site_online();
@@ -12,8 +13,9 @@ $artistsOverviewEnabled = (int)($settings['show_artists_overview'] ?? 1) === 1;
 // Authenticated admin previews may inspect the published directory before public launch.
 // This never enables the overview for regular visitors or includes unpublished artists.
 $artistsOverviewEnabled = $artistsOverviewEnabled || admin_preview_active();
-// Only public artist metadata and a single portrait path are selected.
+// Select public metadata and cover paths only.
 $artists = [];
+$auctionLotsByArtist = [];
 $total = 0;
 $page = $pages = 1;
 $perPage = 6;
@@ -43,6 +45,19 @@ if ($artistsOverviewEnabled) {
   $stmt->bindValue(2, max(0, ($page - 1) * $perPage - $tileSlots), PDO::PARAM_INT);
   $stmt->execute();
   $artists = $stmt->fetchAll(PDO::FETCH_ASSOC);
+  if ($artists && ((int)($settings['is_published'] ?? 0) === 1 || admin_preview_active())) {
+    $artistIds = array_column($artists, 'id');
+    $placeholders = implode(',', array_fill(0, count($artistIds), '?'));
+    $lots = $pdo->prepare("SELECT l.id, l.seller_id, l.lot_number, l.title,
+      (SELECT li.path FROM lot_images li WHERE li.lot_id=l.id ORDER BY li.sort_order, li.id LIMIT 1) AS cover
+      FROM lots l
+      WHERE " . PUBLIC_ORDER_LOTS . " AND l.sale_location='veiling' AND l.seller_id IN ($placeholders)
+      ORDER BY " . public_lot_order_sql(catalog_split_active($settings)));
+    $lots->execute($artistIds);
+    foreach ($lots->fetchAll(PDO::FETCH_ASSOC) as $lot) {
+      $auctionLotsByArtist[(int)$lot['seller_id']][] = $lot;
+    }
+  }
 }
 ?><!doctype html>
 <html lang="nl">
@@ -53,7 +68,7 @@ if ($artistsOverviewEnabled) {
   <title>Onze kunstenaars · 41 Lokeren</title>
   <?php if (!admin_preview_active()): ?><link rel="canonical" href="https://41lokeren.be/kunstenaars.php<?=e($page > 1 ? '?pagina=' . $page : '')?>"><?php endif; ?>
   <link rel="icon" type="image/png" sizes="48x48" href="<?=e(url('favicon.png', ['v' => 19]))?>">
-  <link rel="stylesheet" href="<?=e(url('assets/catalogus.css'))?>?v=224"><link rel="stylesheet" href="<?=e(url('assets/public-buttons.css'))?>?v=8">
+  <link rel="stylesheet" href="<?=e(url('assets/catalogus.css'))?>?v=225"><link rel="stylesheet" href="<?=e(url('assets/public-buttons.css'))?>?v=8">
   <link rel="stylesheet" href="<?=e(url('assets/public-footer.css'))?>?v=1">
 </head>
 <body>
@@ -87,6 +102,7 @@ if ($artistsOverviewEnabled) {
       endif; ?>
       <?php foreach ($artists as $artist):
         $recentlyPublished = public_catalog_recently_published($artist['published_at']);
+        $auctionLots = $auctionLotsByArtist[(int)$artist['id']] ?? [];
         $name = trim((string)$artist['artist_name']);
         $slogan = trim((string)$artist['artist_slogan']);
         $portrait = trim((string)($artist['portrait_path'] ?? ''));
@@ -96,6 +112,7 @@ if ($artistsOverviewEnabled) {
           && preg_match('~^uploads/preview-fixtures/artist-[1-3]-portrait-1\\.webp$~D', $portrait) === 1;
         $portrait = ($validUpload || $validFixture || artist_submission_photo_path($portrait)) ? $portrait : '';
       ?>
+      <article class="artists-overview-entry">
       <a class="artists-overview-card" href="<?=e(url('kunstenaar.php',['id'=>(int)$artist['id'], 'van'=>'kunstenaars']))?>" aria-label="Ontdek kunstenaar <?=e($name)?><?= $recentlyPublished ? ' · Nieuw' : '' ?>">
         <span class="artists-overview-image">
           <?php if ($portrait !== ''): ?>
@@ -110,6 +127,23 @@ if ($artistsOverviewEnabled) {
           <?php if ($slogan !== ''): ?><span class="artists-overview-slogan"><?=e($slogan)?></span><?php endif; ?>
         </span>
       </a>
+      <?php if ($auctionLots): ?>
+        <div class="artists-overview-auction">
+          <ul class="artists-overview-lots" aria-label="Veilingkavels van <?=e($name)?>">
+            <?php foreach ($auctionLots as $lot):
+              $number = (int)$lot['lot_number'];
+              $label = 'Bekijk kavel ' . $number . ': ' . $lot['title'];
+              $cover = catalog_overview_photo_path($lot['cover'] ?: 'assets/placeholder.svg', __DIR__);
+            ?>
+              <li><a href="<?=e(url('kavel.php', ['nr' => $number]))?>" aria-label="<?=e($label)?>" title="<?=e($label)?>">
+                <img src="<?=e(public_photo_url($cover, ['kavel' => (int)$lot['id']]))?>" alt="" loading="lazy" decoding="async" width="52" height="52">
+              </a></li>
+            <?php endforeach; ?>
+          </ul>
+          <p><?=count($auctionLots)?> <?=count($auctionLots) === 1 ? 'kavel' : 'kavels'?> in de veiling</p>
+        </div>
+      <?php endif; ?>
+      </article>
       <?php endforeach; ?>
     </div>
     <?php if ($pages > 1): ?>
