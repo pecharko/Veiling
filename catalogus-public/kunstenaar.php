@@ -113,7 +113,7 @@ try {
   <title><?=e($name)?> · Kunstenaar · 41 Lokeren</title>
   <meta name="description" content="<?=e($slogan!=='' ? $slogan : 'Ontdek kunstenaar '.$name.' bij 41 Lokeren.')?>">
   <?php if (!admin_preview_active()): ?><link rel="canonical" href="<?=e($artistPageUrl)?>"><?php endif; ?>
-  <link rel="stylesheet" href="<?=e(url('assets/catalogus.css'))?>?v=225"><link rel="stylesheet" href="<?=e(url('assets/public-buttons.css'))?>?v=8">
+  <link rel="stylesheet" href="<?=e(url('assets/catalogus.css'))?>?v=226"><link rel="stylesheet" href="<?=e(url('assets/public-buttons.css'))?>?v=8">
   <link rel="stylesheet" href="<?=e(url('assets/public-footer.css'))?>?v=1">
 </head>
 <body>
@@ -184,7 +184,7 @@ try {
       </div>
     <?php endif; ?>
     <?php if ($auctionLots): ?>
-      <section aria-label="Werken in de veiling">
+      <section class="artist-brochure-auction" aria-label="Werken in de veiling">
         <h2>Werken in de veiling</h2>
         <?php public_artist_auction_tiles($auctionLots, $name, ['van' => 'kunstenaar']); ?>
       </section>
