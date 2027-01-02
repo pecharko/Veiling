@@ -1,0 +1,15 @@
+{
+  "schema": 1,
+  "files": [
+    {
+      "path": "private/catalog_popularity_refresh.php",
+      "source_sha256": "af509f74c755b8bc7d8c9fcec473dcad177f4dc3ce3d7c7b41a6ba3d5301800a",
+      "remote_sha256": "5f0d2380f1ae84245eddc1c61d1a4db035c96f6c18cf8b27a69c75752389e8e6"
+    },
+    {
+      "path": "private/catalog_popularity_cron.php",
+      "source_sha256": "99dce8ea56f9f01d4a41b77ab5224601732f273bd9b47465e789a6b5f9a6df3d",
+      "remote_sha256": "94e191beb2d33553b92173af75f96848916984d984fff361f8a0f864989c00a6"
+    }
+  ]
+}

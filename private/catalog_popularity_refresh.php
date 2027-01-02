@@ -6,7 +6,8 @@ require_once __DIR__ . '/catalog_mutex.php';
 const CATALOG_POPULAR_VALID_HOURS = 4;
 const CATALOG_POPULAR_LATE_SECONDS = 7200;
 
-function catalog_popularity_refresh(PDO $pdo): void {
+/** @return array<string,int> Number of committed labels by catalog section. */
+function catalog_popularity_refresh(PDO $pdo): array {
     catalog_data_lock($pdo, 0);
     try {
         restore_journal_require_clear();
@@ -26,6 +27,7 @@ function catalog_popularity_refresh(PDO $pdo): void {
         $pdo->prepare("UPDATE catalog_popularity_refresh SET last_success_at=?, last_attempt_status='success', split_active=?, days=? WHERE id=1")
             ->execute([$success, (int)$split, $days]);
         $pdo->commit();
+        return array_map('count', $groups);
     } catch (Throwable $error) {
         if ($pdo->inTransaction()) $pdo->rollBack();
         try {
